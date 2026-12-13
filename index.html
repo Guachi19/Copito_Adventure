@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Esqueleto de un metroidvania para navegador, listo para GitHub Pages."
+    />
+    <title>Copito Adventure</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">METROIDVANIA / ESQUELETO</p>
+          <h1>Copito Adventure</h1>
+        </div>
+        <button id="pause-button" type="button" aria-label="Pausar juego">
+          Pausar
+        </button>
+      </header>
+
+      <section class="canvas-wrap" aria-label="Juego">
+        <canvas id="game" width="960" height="540">
+          Tu navegador no soporta Canvas.
+        </canvas>
+        <div id="touch-controls" class="touch-controls" aria-label="Controles táctiles">
+          <div class="touch-group">
+            <button data-key="ArrowLeft" aria-label="Mover a la izquierda">◀</button>
+            <button data-key="ArrowRight" aria-label="Mover a la derecha">▶</button>
+          </div>
+          <div class="touch-group">
+            <button data-key="KeyJ" aria-label="Atacar">Ataque</button>
+            <button data-key="KeyK" aria-label="Dash">Dash</button>
+            <button data-key="KeyX" aria-label="Saltar">Saltar</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="help-panel">
+        <div>
+          <h2>Controles</h2>
+          <p><kbd>A</kbd><kbd>D</kbd> / flechas: mover</p>
+          <p><kbd>W</kbd><kbd>Espacio</kbd><kbd>X</kbd>: saltar</p>
+          <p><kbd>J</kbd>: atacar · <kbd>K</kbd>: dash</p>
+          <p><kbd>P</kbd><kbd>Escape</kbd>: pausar</p>
+        </div>
+        <div>
+          <h2>Objetivo del esqueleto</h2>
+          <p>Explora, derrota al enemigo y consigue el orbe para desbloquear el dash.</p>
+          <p>El juego guarda el progreso en este navegador.</p>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./src/game.js"></script>
+  </body>
+</html>

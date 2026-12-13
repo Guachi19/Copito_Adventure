@@ -1,0 +1,182 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  background: #090b12;
+  color: #f5f7ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(70, 92, 220, 0.18), transparent 32rem),
+    #090b12;
+}
+
+button,
+kbd {
+  font: inherit;
+}
+
+.game-shell {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 24px 0 48px;
+}
+
+.game-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 16px;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0;
+  font-size: clamp(1.8rem, 5vw, 3.2rem);
+  line-height: 1;
+}
+
+h2 {
+  margin-bottom: 10px;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.eyebrow {
+  margin-bottom: 8px;
+  color: #8ea2ff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+#pause-button {
+  min-width: 96px;
+  border: 1px solid #5569ba;
+  border-radius: 10px;
+  padding: 10px 16px;
+  background: #182143;
+  color: #fff;
+  cursor: pointer;
+}
+
+#pause-button:hover {
+  background: #253267;
+}
+
+.canvas-wrap {
+  overflow: hidden;
+  border: 1px solid #313960;
+  border-radius: 16px;
+  background: #05060a;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.38);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+}
+
+.help-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.help-panel div {
+  border: 1px solid #252b45;
+  border-radius: 14px;
+  padding: 18px;
+  background: rgba(18, 21, 35, 0.82);
+}
+
+.help-panel p {
+  margin-bottom: 8px;
+  color: #bec5d7;
+  line-height: 1.55;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 26px;
+  margin-right: 5px;
+  border: 1px solid #59627d;
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  padding: 1px 6px;
+  background: #242a3f;
+  color: #fff;
+  text-align: center;
+}
+
+.touch-controls {
+  display: none;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  background: #080a11;
+}
+
+.touch-group {
+  display: flex;
+  gap: 8px;
+}
+
+.touch-controls button {
+  min-width: 48px;
+  min-height: 48px;
+  border: 1px solid #4f5b89;
+  border-radius: 12px;
+  background: #1b2038;
+  color: #fff;
+  touch-action: none;
+}
+
+.touch-controls button.active {
+  background: #4456a5;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
+}
+
+@media (max-width: 650px) {
+  .game-shell {
+    width: min(100% - 16px, 1120px);
+    padding-top: 12px;
+  }
+
+  .help-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .touch-controls {
+    gap: 6px;
+  }
+
+  .touch-controls button {
+    min-width: 42px;
+    padding: 0 8px;
+  }
+}

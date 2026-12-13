@@ -1,0 +1,500 @@
+const canvas = document.querySelector("#game");
+const ctx = canvas.getContext("2d");
+const pauseButton = document.querySelector("#pause-button");
+
+const VIEW_WIDTH = canvas.width;
+const VIEW_HEIGHT = canvas.height;
+const WORLD_WIDTH = 3200;
+const WORLD_HEIGHT = 900;
+const GRAVITY = 1800;
+const SAVE_KEY = "copito-adventure-save-v1";
+
+const keys = new Set();
+const pressed = new Set();
+
+const player = {
+  x: 96,
+  y: 344,
+  width: 34,
+  height: 48,
+  vx: 0,
+  vy: 0,
+  speed: 260,
+  jumpSpeed: 620,
+  grounded: false,
+  facing: 1,
+  health: 5,
+  maxHealth: 5,
+  invulnerable: 0,
+  attackTimer: 0,
+  dashTimer: 0,
+  dashCooldown: 0,
+  hasDash: false,
+  checkpointX: 96,
+  checkpointY: 344,
+};
+
+const platforms = [
+  { x: 0, y: 500, width: 620, height: 400 },
+  { x: 760, y: 500, width: 610, height: 400 },
+  { x: 1490, y: 500, width: 530, height: 400 },
+  { x: 2150, y: 500, width: 1050, height: 400 },
+  { x: 430, y: 390, width: 170, height: 24 },
+  { x: 920, y: 385, width: 180, height: 24 },
+  { x: 1260, y: 320, width: 130, height: 24 },
+  { x: 1580, y: 390, width: 140, height: 24 },
+  { x: 1780, y: 310, width: 150, height: 24 },
+  { x: 2250, y: 390, width: 170, height: 24 },
+  { x: 2550, y: 330, width: 180, height: 24 },
+];
+
+const walls = [
+  { x: 2010, y: 300, width: 34, height: 200, gate: true },
+];
+
+const enemy = {
+  x: 1030,
+  y: 452,
+  width: 42,
+  height: 48,
+  vx: 74,
+  health: 3,
+  alive: true,
+  direction: 1,
+  patrolMin: 850,
+  patrolMax: 1260,
+};
+
+const orb = {
+  x: 1330,
+  y: 270,
+  width: 26,
+  height: 26,
+  collected: false,
+};
+
+const checkpoint = {
+  x: 2340,
+  y: 454,
+  width: 26,
+  height: 46,
+  active: false,
+};
+
+const camera = { x: 0, y: 0 };
+let paused = false;
+let lastTime = performance.now();
+let message = "";
+let messageTimer = 0;
+let shake = 0;
+
+function loadSave() {
+  try {
+    const save = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!save) return;
+    player.hasDash = Boolean(save.hasDash);
+    player.health = save.health ?? player.maxHealth;
+    player.checkpointX = save.checkpointX ?? player.checkpointX;
+    player.checkpointY = save.checkpointY ?? player.checkpointY;
+    player.x = player.checkpointX;
+    player.y = player.checkpointY;
+    orb.collected = Boolean(save.orbCollected);
+    checkpoint.active = Boolean(save.checkpointActive);
+  } catch {
+    localStorage.removeItem(SAVE_KEY);
+  }
+}
+
+function saveGame() {
+  localStorage.setItem(
+    SAVE_KEY,
+    JSON.stringify({
+      hasDash: player.hasDash,
+      health: player.health,
+      checkpointX: player.checkpointX,
+      checkpointY: player.checkpointY,
+      orbCollected: orb.collected,
+      checkpointActive: checkpoint.active,
+    }),
+  );
+}
+
+function showMessage(text, seconds = 2.5) {
+  message = text;
+  messageTimer = seconds;
+}
+
+function rectsOverlap(a, b) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
+function colliders() {
+  return walls.filter((wall) => !wall.gate || !player.hasDash).concat(platforms);
+}
+
+function moveAndCollide(entity, dt) {
+  entity.x += entity.vx * dt;
+  for (const collider of colliders()) {
+    if (!rectsOverlap(entity, collider)) continue;
+    if (entity.vx > 0) entity.x = collider.x - entity.width;
+    else if (entity.vx < 0) entity.x = collider.x + collider.width;
+    entity.vx = 0;
+  }
+
+  entity.y += entity.vy * dt;
+  entity.grounded = false;
+  for (const collider of colliders()) {
+    if (!rectsOverlap(entity, collider)) continue;
+    if (entity.vy > 0) {
+      entity.y = collider.y - entity.height;
+      entity.grounded = true;
+    } else if (entity.vy < 0) {
+      entity.y = collider.y + collider.height;
+    }
+    entity.vy = 0;
+  }
+}
+
+function playerAttack() {
+  if (player.attackTimer > 0) return;
+  player.attackTimer = 0.24;
+  const hitbox = {
+    x: player.facing > 0 ? player.x + player.width : player.x - 42,
+    y: player.y + 8,
+    width: 42,
+    height: 34,
+  };
+
+  if (enemy.alive && rectsOverlap(hitbox, enemy)) {
+    enemy.health -= 1;
+    enemy.x += player.facing * 18;
+    enemy.vx = player.facing * 130;
+    shake = 7;
+    if (enemy.health <= 0) {
+      enemy.alive = false;
+      showMessage("Enemigo derrotado");
+    }
+  }
+}
+
+function damagePlayer() {
+  if (player.invulnerable > 0) return;
+  player.health -= 1;
+  player.invulnerable = 1.2;
+  player.vx = -player.facing * 250;
+  player.vy = -350;
+  shake = 12;
+
+  if (player.health <= 0) {
+    player.health = player.maxHealth;
+    player.x = player.checkpointX;
+    player.y = player.checkpointY;
+    player.vx = 0;
+    player.vy = 0;
+    showMessage("Has regresado al checkpoint");
+  }
+}
+
+function updateEnemy(dt) {
+  if (!enemy.alive) return;
+  enemy.x += enemy.vx * dt;
+  if (enemy.x <= enemy.patrolMin || enemy.x >= enemy.patrolMax) {
+    enemy.direction *= -1;
+    enemy.vx = enemy.direction * 74;
+  }
+  enemy.y = 452;
+  if (rectsOverlap(player, enemy)) damagePlayer();
+}
+
+function updatePlayer(dt) {
+  const left = keys.has("ArrowLeft") || keys.has("KeyA");
+  const right = keys.has("ArrowRight") || keys.has("KeyD");
+  const jump = pressed.has("ArrowUp") || pressed.has("KeyW") || pressed.has("KeyX") || pressed.has("Space");
+  const dash = pressed.has("KeyK");
+
+  if (left) {
+    player.vx = -player.speed;
+    player.facing = -1;
+  } else if (right) {
+    player.vx = player.speed;
+    player.facing = 1;
+  } else {
+    player.vx *= Math.pow(0.001, dt);
+  }
+
+  if (jump && player.grounded) {
+    player.vy = -player.jumpSpeed;
+    player.grounded = false;
+  }
+
+  if (dash && player.hasDash && player.dashCooldown <= 0) {
+    player.dashTimer = 0.16;
+    player.dashCooldown = 0.55;
+    player.vx = player.facing * 760;
+  }
+
+  if (player.dashTimer > 0) {
+    player.dashTimer -= dt;
+    player.vx = player.facing * 760;
+    player.vy = 0;
+  } else {
+    player.vy += GRAVITY * dt;
+  }
+
+  player.attackTimer = Math.max(0, player.attackTimer - dt);
+  player.invulnerable = Math.max(0, player.invulnerable - dt);
+  player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+
+  moveAndCollide(player, dt);
+  player.x = Math.max(0, Math.min(WORLD_WIDTH - player.width, player.x));
+
+  if (player.y > WORLD_HEIGHT) {
+    damagePlayer();
+    player.x = player.checkpointX;
+    player.y = player.checkpointY;
+    player.vy = 0;
+  }
+
+  if (pressed.has("KeyJ")) playerAttack();
+
+  if (!orb.collected && rectsOverlap(player, orb)) {
+    orb.collected = true;
+    player.hasDash = true;
+    showMessage("Dash desbloqueado: pulsa K");
+    saveGame();
+  }
+
+  if (rectsOverlap(player, checkpoint)) {
+    checkpoint.active = true;
+    player.checkpointX = checkpoint.x;
+    player.checkpointY = checkpoint.y;
+    saveGame();
+  }
+}
+
+function update(dt) {
+  if (paused) return;
+  updatePlayer(dt);
+  updateEnemy(dt);
+
+  const targetCameraX = player.x - VIEW_WIDTH * 0.42;
+  camera.x += (targetCameraX - camera.x) * Math.min(1, dt * 5);
+  camera.x = Math.max(0, Math.min(WORLD_WIDTH - VIEW_WIDTH, camera.x));
+
+  messageTimer = Math.max(0, messageTimer - dt);
+  shake = Math.max(0, shake - dt * 30);
+  pressed.clear();
+}
+
+function drawWorld() {
+  const gradient = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+  gradient.addColorStop(0, "#10152a");
+  gradient.addColorStop(1, "#090b12");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+
+  const parallax = camera.x * 0.18;
+  ctx.fillStyle = "#192344";
+  for (let i = 0; i < 12; i += 1) {
+    const x = ((i * 190 - parallax) % 1400 + 1400) % 1400 - 100;
+    ctx.fillRect(x, 80 + (i % 3) * 35, 96, 310);
+  }
+
+  ctx.save();
+  ctx.translate(-camera.x + (shake ? (Math.random() - 0.5) * shake : 0), 0);
+
+  ctx.fillStyle = "#23283d";
+  for (const platform of platforms) {
+    ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+    ctx.fillStyle = "#4b577f";
+    ctx.fillRect(platform.x, platform.y, platform.width, 5);
+    ctx.fillStyle = "#23283d";
+  }
+
+  for (const wall of walls) {
+    if (wall.gate && player.hasDash) continue;
+    ctx.fillStyle = "#8f55d4";
+    ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+    ctx.fillStyle = "#c49af1";
+    ctx.fillRect(wall.x + 5, wall.y + 5, wall.width - 10, 5);
+  }
+
+  drawCheckpoint();
+  drawOrb();
+  drawEnemy();
+  drawPlayer();
+
+  ctx.restore();
+}
+
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(player.x + player.width / 2, player.y);
+  ctx.scale(player.facing, 1);
+  ctx.globalAlpha = player.invulnerable > 0 && Math.floor(player.invulnerable * 12) % 2 ? 0.35 : 1;
+
+  ctx.fillStyle = "#ecf3ff";
+  ctx.fillRect(-13, 12, 26, 31);
+  ctx.fillStyle = "#7694ff";
+  ctx.fillRect(-12, 18, 24, 10);
+  ctx.fillStyle = "#f3c7a5";
+  ctx.fillRect(-10, 0, 20, 17);
+  ctx.fillStyle = "#293449";
+  ctx.fillRect(-12, -3, 24, 7);
+  ctx.fillStyle = "#8ea2ff";
+  ctx.fillRect(5, 7, 5, 4);
+
+  if (player.attackTimer > 0) {
+    ctx.strokeStyle = "#dbe5ff";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(15, 27, 28, -1.1, 1.1);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawEnemy() {
+  if (!enemy.alive) return;
+  ctx.fillStyle = "#ea6178";
+  ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+  ctx.fillStyle = "#ff9daf";
+  ctx.fillRect(enemy.x + 7, enemy.y + 9, 28, 8);
+  ctx.fillStyle = "#281121";
+  ctx.fillRect(enemy.x + 10, enemy.y + 20, 6, 6);
+  ctx.fillRect(enemy.x + 26, enemy.y + 20, 6, 6);
+}
+
+function drawOrb() {
+  if (orb.collected) return;
+  const pulse = 1 + Math.sin(performance.now() / 180) * 0.12;
+  ctx.save();
+  ctx.translate(orb.x + orb.width / 2, orb.y + orb.height / 2);
+  ctx.scale(pulse, pulse);
+  ctx.fillStyle = "#b293ff";
+  ctx.beginPath();
+  ctx.arc(0, 0, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ecddff";
+  ctx.beginPath();
+  ctx.arc(-4, -4, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCheckpoint() {
+  ctx.fillStyle = checkpoint.active ? "#79e6c2" : "#59617c";
+  ctx.fillRect(checkpoint.x, checkpoint.y, checkpoint.width, checkpoint.height);
+  ctx.fillStyle = "#eef9ff";
+  ctx.fillRect(checkpoint.x + 6, checkpoint.y + 8, 14, 10);
+}
+
+function drawHud() {
+  ctx.fillStyle = "rgba(8, 10, 18, 0.78)";
+  ctx.fillRect(22, 20, 230, 66);
+  ctx.fillStyle = "#eaf0ff";
+  ctx.font = "700 14px system-ui";
+  ctx.fillText("COPITO", 38, 42);
+
+  for (let i = 0; i < player.maxHealth; i += 1) {
+    ctx.fillStyle = i < player.health ? "#f06b82" : "#454c67";
+    ctx.fillRect(38 + i * 25, 54, 18, 18);
+  }
+
+  ctx.fillStyle = "#8ea2ff";
+  ctx.font = "600 13px system-ui";
+  ctx.fillText(player.hasDash ? "HABILIDAD: DASH" : "HABILIDAD: ---", 140, 42);
+  ctx.fillStyle = "#bac5e8";
+  ctx.fillText("ORBE " + (orb.collected ? "CONSEGUIDO" : "EN EL MAPA"), 140, 63);
+
+  if (messageTimer > 0) {
+    const width = Math.max(230, ctx.measureText(message).width + 48);
+    ctx.fillStyle = "rgba(15, 18, 32, 0.92)";
+    ctx.fillRect(VIEW_WIDTH / 2 - width / 2, 68, width, 45);
+    ctx.fillStyle = "#fff";
+    ctx.font = "700 16px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText(message, VIEW_WIDTH / 2, 96);
+    ctx.textAlign = "left";
+  }
+
+  if (paused) {
+    ctx.fillStyle = "rgba(4, 5, 9, 0.72)";
+    ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center";
+    ctx.font = "800 44px system-ui";
+    ctx.fillText("PAUSA", VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 12);
+    ctx.font = "500 16px system-ui";
+    ctx.fillStyle = "#bec7df";
+    ctx.fillText("Pulsa P o Escape para continuar", VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 28);
+    ctx.textAlign = "left";
+  }
+}
+
+function render() {
+  drawWorld();
+  drawHud();
+}
+
+function loop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.033);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+function togglePause() {
+  paused = !paused;
+  pauseButton.textContent = paused ? "Continuar" : "Pausar";
+  pressed.clear();
+}
+
+window.addEventListener("keydown", (event) => {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(event.code)) {
+    event.preventDefault();
+  }
+  if (!keys.has(event.code)) pressed.add(event.code);
+  keys.add(event.code);
+  if (event.code === "KeyP" || event.code === "Escape") togglePause();
+});
+
+window.addEventListener("keyup", (event) => {
+  keys.delete(event.code);
+});
+
+window.addEventListener("blur", () => {
+  keys.clear();
+  pressed.clear();
+});
+
+pauseButton.addEventListener("click", togglePause);
+
+document.querySelectorAll("[data-key]").forEach((button) => {
+  const code = button.dataset.key;
+  const release = () => {
+    keys.delete(code);
+    button.classList.remove("active");
+  };
+
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    if (!keys.has(code)) pressed.add(code);
+    keys.add(code);
+    button.classList.add("active");
+  });
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
+});
+
+loadSave();
+showMessage("Encuentra el orbe y desbloquea el dash", 3.5);
+requestAnimationFrame(loop);
