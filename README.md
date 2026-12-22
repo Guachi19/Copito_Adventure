@@ -12,6 +12,14 @@ py -m http.server 8000
 
 Abre `http://localhost:8000`.
 
+Para trabajar antes del 24 de diciembre sin que aparezca el bloqueo, abre:
+
+```text
+http://localhost:8000/?unlock=1
+```
+
+El bloqueo sigue activo en GitHub Pages y en cualquier enlace normal. El parámetro `unlock=1` solo desactiva la pantalla temporalmente en el navegador donde lo abras.
+
 ## Controles
 
 - `A` / `D` o flechas: mover

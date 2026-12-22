@@ -5,6 +5,7 @@ const unlockScreen = document.querySelector("#unlock-screen");
 const unlockCountdown = document.querySelector("#unlock-countdown");
 
 const UNLOCK_DATE = new Date(2026, 11, 24, 0, 0, 0);
+const DEV_UNLOCK = new URLSearchParams(window.location.search).get("unlock") === "1";
 
 const VIEW_WIDTH = canvas.width;
 const VIEW_HEIGHT = canvas.height;
@@ -86,7 +87,7 @@ const checkpoint = {
 };
 
 const camera = { x: 0, y: 0 };
-let locked = Date.now() < UNLOCK_DATE.getTime();
+let locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
 let paused = locked;
 let lastTime = performance.now();
 let message = "";
@@ -94,7 +95,7 @@ let messageTimer = 0;
 let shake = 0;
 
 function updateUnlockScreen() {
-  locked = Date.now() < UNLOCK_DATE.getTime();
+  locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
 
   if (locked) {
     unlockScreen.hidden = false;
