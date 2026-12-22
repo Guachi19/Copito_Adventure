@@ -3,6 +3,20 @@ const ctx = canvas.getContext("2d");
 const pauseButton = document.querySelector("#pause-button");
 const unlockScreen = document.querySelector("#unlock-screen");
 const unlockCountdown = document.querySelector("#unlock-countdown");
+const gameMenu = document.querySelector("#game-menu");
+const continueButton = document.querySelector("#continue-button");
+const saveButton = document.querySelector("#save-button");
+const fullscreenButton = document.querySelector("#fullscreen-button");
+const resetButton = document.querySelector("#reset-button");
+const saveStatus = document.querySelector("#save-status");
+const soundVolume = document.querySelector("#sound-volume");
+
+const spriteCopito = new Image();
+spriteCopito.src = new URL("./assets/sprites/copito_idle.png", import.meta.url).href;
+const spriteXamantha = new Image();
+spriteXamantha.src = new URL("./assets/sprites/xamantha_idle.png", import.meta.url).href;
+
+ctx.imageSmoothingEnabled = false;
 
 const UNLOCK_DATE = new Date(2026, 11, 24, 0, 0, 0);
 const DEV_UNLOCK = new URLSearchParams(window.location.search).get("unlock") === "1";
@@ -20,7 +34,7 @@ const pressed = new Set();
 const player = {
   x: 96,
   y: 344,
-  width: 34,
+  width: 69,
   height: 48,
   vx: 0,
   vy: 0,
@@ -86,6 +100,13 @@ const checkpoint = {
   active: false,
 };
 
+const xamanthaNpc = {
+  x: 560,
+  y: 348,
+  width: 64,
+  height: 152,
+};
+
 const camera = { x: 0, y: 0 };
 let locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
 let paused = locked;
@@ -93,6 +114,7 @@ let lastTime = performance.now();
 let message = "";
 let messageTimer = 0;
 let shake = 0;
+let introActive = true;
 
 function updateUnlockScreen() {
   locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
@@ -115,7 +137,7 @@ function updateUnlockScreen() {
   } else {
     unlockScreen.hidden = true;
     pauseButton.disabled = false;
-    paused = false;
+    if (gameMenu.hidden) paused = false;
   }
 }
 
@@ -131,6 +153,7 @@ function loadSave() {
     player.y = player.checkpointY;
     orb.collected = Boolean(save.orbCollected);
     checkpoint.active = Boolean(save.checkpointActive);
+    enemy.alive = save.enemyAlive !== false;
   } catch {
     localStorage.removeItem(SAVE_KEY);
   }
@@ -146,6 +169,7 @@ function saveGame() {
       checkpointY: player.checkpointY,
       orbCollected: orb.collected,
       checkpointActive: checkpoint.active,
+      enemyAlive: enemy.alive,
     }),
   );
 }
@@ -297,19 +321,20 @@ function updatePlayer(dt) {
     orb.collected = true;
     player.hasDash = true;
     showMessage("Dash desbloqueado: pulsa K");
-    saveGame();
   }
 
   if (rectsOverlap(player, checkpoint)) {
     checkpoint.active = true;
     player.checkpointX = checkpoint.x;
     player.checkpointY = checkpoint.y;
-    saveGame();
   }
 }
 
 function update(dt) {
-  if (paused) return;
+  if (paused || introActive) {
+    pressed.clear();
+    return;
+  }
   updatePlayer(dt);
   updateEnemy(dt);
 
@@ -358,9 +383,26 @@ function drawWorld() {
   drawCheckpoint();
   drawOrb();
   drawEnemy();
+  drawXamantha();
   drawPlayer();
 
   ctx.restore();
+}
+
+function drawXamantha() {
+  if (spriteXamantha.complete && spriteXamantha.naturalWidth) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      spriteXamantha,
+      xamanthaNpc.x,
+      xamanthaNpc.y,
+      xamanthaNpc.width,
+      xamanthaNpc.height,
+    );
+  } else {
+    ctx.fillStyle = "#b77974";
+    ctx.fillRect(xamanthaNpc.x, xamanthaNpc.y, xamanthaNpc.width, xamanthaNpc.height);
+  }
 }
 
 function drawPlayer() {
@@ -369,62 +411,17 @@ function drawPlayer() {
   ctx.scale(player.facing, 1);
   ctx.globalAlpha = player.invulnerable > 0 && Math.floor(player.invulnerable * 12) % 2 ? 0.35 : 1;
 
-  ctx.fillStyle = "#f6f8ff";
-  ctx.beginPath();
-  ctx.roundRect(-15, 17, 30, 24, 10);
-  ctx.fill();
-
-  ctx.fillStyle = "#dce5f5";
-  ctx.beginPath();
-  ctx.roundRect(-12, 23, 24, 13, 6);
-  ctx.fill();
-
-  ctx.fillStyle = "#7694ff";
-  ctx.fillRect(-12, 18, 24, 6);
-
-  ctx.fillStyle = "#f6f8ff";
-  ctx.beginPath();
-  ctx.roundRect(-12, 2, 24, 22, 9);
-  ctx.fill();
-
-  ctx.fillStyle = "#dce5f5";
-  ctx.beginPath();
-  ctx.moveTo(-10, 5);
-  ctx.lineTo(-17, -4);
-  ctx.lineTo(-4, 1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(10, 5);
-  ctx.lineTo(17, -4);
-  ctx.lineTo(4, 1);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#f6f8ff";
-  ctx.beginPath();
-  ctx.roundRect(-10, 10, 22, 13, 7);
-  ctx.fill();
-
-  ctx.fillStyle = "#293449";
-  ctx.beginPath();
-  ctx.arc(7, 10, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(12, 16, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#dce5f5";
-  ctx.fillRect(-12, 38, 7, 10);
-  ctx.fillRect(5, 38, 7, 10);
-
-  ctx.strokeStyle = "#f6f8ff";
-  ctx.lineWidth = 5;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(14, 24);
-  ctx.quadraticCurveTo(25, 18, 21, 10);
-  ctx.stroke();
+  if (spriteCopito.complete && spriteCopito.naturalWidth) {
+    const h = player.height;
+    const w = h * (80 / 56);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(spriteCopito, -w / 2, player.height - h, w, h);
+  } else {
+    ctx.fillStyle = "#f6f8ff";
+    ctx.beginPath();
+    ctx.roundRect(-player.width / 2, 0, player.width, player.height, 10);
+    ctx.fill();
+  }
 
   if (player.attackTimer > 0) {
     ctx.strokeStyle = "#dbe5ff";
@@ -501,17 +498,41 @@ function drawHud() {
     ctx.textAlign = "left";
   }
 
+  if (introActive) {
+    ctx.fillStyle = "rgba(5, 7, 16, 0.82)";
+    ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+
+    if (spriteXamantha.complete && spriteXamantha.naturalWidth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(spriteXamantha, 70, 260, 160, 380);
+    }
+
+    ctx.fillStyle = "rgba(17, 21, 38, 0.98)";
+    ctx.fillRect(250, 170, 620, 230);
+    ctx.strokeStyle = "#7e91d8";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(250, 170, 620, 230);
+
+    ctx.fillStyle = "#9fb0ff";
+    ctx.font = "800 16px system-ui";
+    ctx.fillText("XAMANTHA", 290, 215);
+
+    ctx.fillStyle = "#f5f7ff";
+    ctx.font = "700 24px system-ui";
+    ctx.fillText("Copito, necesito tu ayuda.", 290, 260);
+    ctx.font = "500 18px system-ui";
+    ctx.fillStyle = "#d0d6e8";
+    ctx.fillText("Explora el mapa y encuentra el orbe perdido.", 290, 300);
+    ctx.fillText("Conseguirlo te dara el dash.", 290, 332);
+
+    ctx.fillStyle = "#8ea2ff";
+    ctx.font = "700 16px system-ui";
+    ctx.fillText("Pulsa Enter, E o J para comenzar", 290, 375);
+  }
+
   if (paused) {
     ctx.fillStyle = "rgba(4, 5, 9, 0.72)";
     ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-    ctx.fillStyle = "#fff";
-    ctx.textAlign = "center";
-    ctx.font = "800 44px system-ui";
-    ctx.fillText("PAUSA", VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 12);
-    ctx.font = "500 16px system-ui";
-    ctx.fillStyle = "#bec7df";
-    ctx.fillText("Pulsa P o Escape para continuar", VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 28);
-    ctx.textAlign = "left";
   }
 }
 
@@ -530,12 +551,28 @@ function loop(now) {
 
 function togglePause() {
   if (locked) return;
-  paused = !paused;
-  pauseButton.textContent = paused ? "Continuar" : "Pausar";
+  setMenuOpen(gameMenu.hidden);
+}
+
+function setMenuOpen(open) {
+  if (locked) return;
+  gameMenu.hidden = !open;
+  paused = open;
+  pauseButton.textContent = open ? "Cerrar Menu" : "Menu";
+  if (!open) saveStatus.textContent = "";
   pressed.clear();
 }
 
 window.addEventListener("keydown", (event) => {
+  if (
+    introActive &&
+    (event.code === "Enter" || event.code === "KeyE" || event.code === "KeyJ")
+  ) {
+    event.preventDefault();
+    introActive = false;
+    showMessage("Encuentra el orbe perdido", 3.5);
+    return;
+  }
   if (locked) return;
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(event.code)) {
     event.preventDefault();
@@ -555,6 +592,41 @@ window.addEventListener("blur", () => {
 });
 
 pauseButton.addEventListener("click", togglePause);
+continueButton.addEventListener("click", () => setMenuOpen(false));
+
+saveButton.addEventListener("click", () => {
+  saveGame();
+  saveStatus.textContent = "Partida guardada";
+});
+
+fullscreenButton.addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      fullscreenButton.textContent = "Salir de pantalla completa";
+    } else {
+      await document.exitFullscreen();
+      fullscreenButton.textContent = "Pantalla completa";
+    }
+  } catch {
+    saveStatus.textContent = "No se pudo cambiar la pantalla completa";
+  }
+});
+
+document.addEventListener("fullscreenchange", () => {
+  fullscreenButton.textContent = document.fullscreenElement
+    ? "Salir de pantalla completa"
+    : "Pantalla completa";
+});
+
+soundVolume.addEventListener("input", () => {
+  saveStatus.textContent = `Sonido: ${soundVolume.value}%`;
+});
+
+resetButton.addEventListener("click", () => {
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+});
 
 document.querySelectorAll("[data-key]").forEach((button) => {
   const code = button.dataset.key;

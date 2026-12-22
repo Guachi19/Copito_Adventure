@@ -17,8 +17,8 @@
           <p class="eyebrow">METROIDVANIA / ESQUELETO</p>
           <h1>Copito Adventure</h1>
         </div>
-        <button id="pause-button" type="button" aria-label="Pausar juego">
-          Pausar
+        <button id="pause-button" type="button" aria-label="Abrir menu">
+          Menu
         </button>
       </header>
 
@@ -26,6 +26,21 @@
         <canvas id="game" width="960" height="540">
           Tu navegador no soporta Canvas.
         </canvas>
+        <div id="game-menu" class="game-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
+          <div class="menu-card">
+            <p class="eyebrow">COPITO ADVENTURE</p>
+            <h2 id="menu-title">Menu</h2>
+            <button id="continue-button" type="button">Continuar</button>
+            <button id="save-button" type="button">Guardar partida</button>
+            <button id="fullscreen-button" type="button">Pantalla completa</button>
+            <div class="sound-control">
+              <label for="sound-volume">Sonido</label>
+              <input id="sound-volume" type="range" min="0" max="100" value="70">
+            </div>
+            <p id="save-status" class="save-status" aria-live="polite"></p>
+            <button id="reset-button" class="reset-button" type="button">Resetear partida</button>
+          </div>
+        </div>
         <div id="unlock-screen" class="unlock-screen" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
           <div class="unlock-card">
             <p class="unlock-snow">❄</p>
@@ -54,12 +69,12 @@
           <p><kbd>A</kbd><kbd>D</kbd> / flechas: mover</p>
           <p><kbd>W</kbd><kbd>Espacio</kbd><kbd>X</kbd>: saltar</p>
           <p><kbd>J</kbd>: atacar · <kbd>K</kbd>: dash</p>
-          <p><kbd>P</kbd><kbd>Escape</kbd>: pausar</p>
+          <p><kbd>P</kbd><kbd>Escape</kbd>: abrir Menu</p>
         </div>
         <div>
           <h2>Objetivo del esqueleto</h2>
           <p>Explora, derrota al enemigo y consigue el orbe para desbloquear el dash.</p>
-          <p>El juego guarda el progreso en este navegador.</p>
+          <p>Usa el Menu para guardar. Sin guardar, la recarga pierde el progreso.</p>
         </div>
       </section>
     </main>

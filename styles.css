@@ -110,6 +110,81 @@ h2 {
   display: none;
 }
 
+.game-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(5, 7, 16, 0.82);
+  backdrop-filter: blur(3px);
+}
+
+.game-menu[hidden] {
+  display: none;
+}
+
+.menu-card {
+  width: min(360px, 100%);
+  border: 1px solid #5569ba;
+  border-radius: 16px;
+  padding: 24px;
+  background: rgba(17, 21, 38, 0.98);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+
+.menu-card h2 {
+  font-size: 2rem;
+  text-transform: none;
+}
+
+.menu-card button {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid #5569ba;
+  border-radius: 9px;
+  padding: 11px 14px;
+  background: #182143;
+  color: #fff;
+  cursor: pointer;
+}
+
+.menu-card button:hover {
+  background: #253267;
+}
+
+.menu-card .reset-button {
+  border-color: #9a4d62;
+  background: #3a1723;
+}
+
+.menu-card .reset-button:hover {
+  background: #572131;
+}
+
+.sound-control {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  color: #bec5d7;
+  text-align: left;
+}
+
+.sound-control input {
+  width: 100%;
+}
+
+.save-status {
+  min-height: 20px;
+  margin: 12px 0 4px;
+  color: #aab9ec;
+  font-size: 0.88rem;
+}
+
 .unlock-card {
   max-width: 460px;
 }
