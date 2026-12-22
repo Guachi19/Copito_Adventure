@@ -39,3 +39,5 @@ No necesitas compilar nada: GitHub Pages puede servir estos archivos directament
 - `index.html`: estructura de la página.
 
 El proyecto incluye una habitación horizontal, cámara, plataformas, salto, ataque, enemigo, vida, checkpoint, orbe de habilidad y guardado local. Es una base para reemplazar los gráficos geométricos por sprites y añadir nuevas zonas.
+
+El juego permanece bloqueado hasta el 24 de diciembre de 2026. Desde esa fecha se habilita automáticamente en el navegador.

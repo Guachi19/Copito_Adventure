@@ -1,6 +1,10 @@
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
 const pauseButton = document.querySelector("#pause-button");
+const unlockScreen = document.querySelector("#unlock-screen");
+const unlockCountdown = document.querySelector("#unlock-countdown");
+
+const UNLOCK_DATE = new Date(2026, 11, 24, 0, 0, 0);
 
 const VIEW_WIDTH = canvas.width;
 const VIEW_HEIGHT = canvas.height;
@@ -20,7 +24,7 @@ const player = {
   vx: 0,
   vy: 0,
   speed: 260,
-  jumpSpeed: 620,
+  jumpSpeed: 820,
   grounded: false,
   facing: 1,
   health: 5,
@@ -82,11 +86,37 @@ const checkpoint = {
 };
 
 const camera = { x: 0, y: 0 };
-let paused = false;
+let locked = Date.now() < UNLOCK_DATE.getTime();
+let paused = locked;
 let lastTime = performance.now();
 let message = "";
 let messageTimer = 0;
 let shake = 0;
+
+function updateUnlockScreen() {
+  locked = Date.now() < UNLOCK_DATE.getTime();
+
+  if (locked) {
+    unlockScreen.hidden = false;
+    pauseButton.disabled = true;
+    paused = true;
+
+    const remaining = UNLOCK_DATE.getTime() - Date.now();
+    const totalSeconds = Math.max(0, Math.floor(remaining / 1000));
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    unlockCountdown.textContent =
+      `${days}d ${String(hours).padStart(2, "0")}h ` +
+      `${String(minutes).padStart(2, "0")}m ` +
+      `${String(seconds).padStart(2, "0")}s`;
+  } else {
+    unlockScreen.hidden = true;
+    pauseButton.disabled = false;
+    paused = false;
+  }
+}
 
 function loadSave() {
   try {
@@ -338,16 +368,62 @@ function drawPlayer() {
   ctx.scale(player.facing, 1);
   ctx.globalAlpha = player.invulnerable > 0 && Math.floor(player.invulnerable * 12) % 2 ? 0.35 : 1;
 
-  ctx.fillStyle = "#ecf3ff";
-  ctx.fillRect(-13, 12, 26, 31);
+  ctx.fillStyle = "#f6f8ff";
+  ctx.beginPath();
+  ctx.roundRect(-15, 17, 30, 24, 10);
+  ctx.fill();
+
+  ctx.fillStyle = "#dce5f5";
+  ctx.beginPath();
+  ctx.roundRect(-12, 23, 24, 13, 6);
+  ctx.fill();
+
   ctx.fillStyle = "#7694ff";
-  ctx.fillRect(-12, 18, 24, 10);
-  ctx.fillStyle = "#f3c7a5";
-  ctx.fillRect(-10, 0, 20, 17);
+  ctx.fillRect(-12, 18, 24, 6);
+
+  ctx.fillStyle = "#f6f8ff";
+  ctx.beginPath();
+  ctx.roundRect(-12, 2, 24, 22, 9);
+  ctx.fill();
+
+  ctx.fillStyle = "#dce5f5";
+  ctx.beginPath();
+  ctx.moveTo(-10, 5);
+  ctx.lineTo(-17, -4);
+  ctx.lineTo(-4, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(10, 5);
+  ctx.lineTo(17, -4);
+  ctx.lineTo(4, 1);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#f6f8ff";
+  ctx.beginPath();
+  ctx.roundRect(-10, 10, 22, 13, 7);
+  ctx.fill();
+
   ctx.fillStyle = "#293449";
-  ctx.fillRect(-12, -3, 24, 7);
-  ctx.fillStyle = "#8ea2ff";
-  ctx.fillRect(5, 7, 5, 4);
+  ctx.beginPath();
+  ctx.arc(7, 10, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(12, 16, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#dce5f5";
+  ctx.fillRect(-12, 38, 7, 10);
+  ctx.fillRect(5, 38, 7, 10);
+
+  ctx.strokeStyle = "#f6f8ff";
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(14, 24);
+  ctx.quadraticCurveTo(25, 18, 21, 10);
+  ctx.stroke();
 
   if (player.attackTimer > 0) {
     ctx.strokeStyle = "#dbe5ff";
@@ -452,12 +528,14 @@ function loop(now) {
 }
 
 function togglePause() {
+  if (locked) return;
   paused = !paused;
   pauseButton.textContent = paused ? "Continuar" : "Pausar";
   pressed.clear();
 }
 
 window.addEventListener("keydown", (event) => {
+  if (locked) return;
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(event.code)) {
     event.preventDefault();
   }
@@ -485,6 +563,7 @@ document.querySelectorAll("[data-key]").forEach((button) => {
   };
 
   button.addEventListener("pointerdown", (event) => {
+    if (locked) return;
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
     if (!keys.has(code)) pressed.add(code);
@@ -497,4 +576,6 @@ document.querySelectorAll("[data-key]").forEach((button) => {
 
 loadSave();
 showMessage("Encuentra el orbe y desbloquea el dash", 3.5);
+updateUnlockScreen();
+window.setInterval(updateUnlockScreen, 1000);
 requestAnimationFrame(loop);
