@@ -1,3 +1,5 @@
+import { createCopitoAnimator } from "./entities/copitoAnimation.js";
+
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
 const pauseButton = document.querySelector("#pause-button");
@@ -10,16 +12,29 @@ const fullscreenButton = document.querySelector("#fullscreen-button");
 const resetButton = document.querySelector("#reset-button");
 const saveStatus = document.querySelector("#save-status");
 const soundVolume = document.querySelector("#sound-volume");
+const titleScreen = document.querySelector("#title-screen");
+const newGameButton = document.querySelector("#new-game-button");
+const continueGameButton = document.querySelector("#continue-game-button");
+const titleFullscreenButton = document.querySelector("#title-fullscreen-button");
+const titleSoundVolume = document.querySelector("#title-sound-volume");
+const titleResetButton = document.querySelector("#title-reset-button");
 
 const spriteCopito = new Image();
 spriteCopito.src = new URL("./assets/sprites/copito_idle.png", import.meta.url).href;
 const spriteXamantha = new Image();
 spriteXamantha.src = new URL("./assets/sprites/xamantha_idle.png", import.meta.url).href;
+const spriteJulian = new Image();
+spriteJulian.src = new URL("./assets/sprites/julian_idle.png", import.meta.url).href;
+const spriteGata = new Image();
+spriteGata.src = new URL("./assets/sprites/gata_idle.png", import.meta.url).href;
+
+const copitoAnimator = createCopitoAnimator({ idleImage: spriteCopito });
 
 ctx.imageSmoothingEnabled = false;
 
 const UNLOCK_DATE = new Date(2026, 11, 24, 0, 0, 0);
 const DEV_UNLOCK = new URLSearchParams(window.location.search).get("unlock") === "1";
+const DEBUG_SPRITES = new URLSearchParams(window.location.search).get("debugSprites") === "1";
 
 const VIEW_WIDTH = canvas.width;
 const VIEW_HEIGHT = canvas.height;
@@ -109,12 +124,13 @@ const xamanthaNpc = {
 
 const camera = { x: 0, y: 0 };
 let locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
-let paused = locked;
+let paused = true;
 let lastTime = performance.now();
 let message = "";
 let messageTimer = 0;
 let shake = 0;
 let introActive = true;
+let titleScreenActive = true;
 
 function updateUnlockScreen() {
   locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
@@ -137,7 +153,7 @@ function updateUnlockScreen() {
   } else {
     unlockScreen.hidden = true;
     pauseButton.disabled = false;
-    if (gameMenu.hidden) paused = false;
+    if (gameMenu.hidden && !titleScreenActive) paused = false;
   }
 }
 
@@ -336,6 +352,7 @@ function update(dt) {
     return;
   }
   updatePlayer(dt);
+  copitoAnimator.update(player, dt);
   updateEnemy(dt);
 
   const targetCameraX = player.x - VIEW_WIDTH * 0.42;
@@ -384,6 +401,7 @@ function drawWorld() {
   drawOrb();
   drawEnemy();
   drawXamantha();
+  drawDebugSprites();
   drawPlayer();
 
   ctx.restore();
@@ -405,18 +423,30 @@ function drawXamantha() {
   }
 }
 
+function drawDebugSprites() {
+  if (!DEBUG_SPRITES) return;
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  if (spriteJulian.complete && spriteJulian.naturalWidth) {
+    ctx.drawImage(spriteJulian, 620, 348, 64, 152);
+  }
+
+  if (spriteGata.complete && spriteGata.naturalWidth) {
+    ctx.drawImage(spriteGata, 700, 436, 56, 64);
+  }
+
+  ctx.restore();
+}
+
 function drawPlayer() {
   ctx.save();
   ctx.translate(player.x + player.width / 2, player.y);
   ctx.scale(player.facing, 1);
   ctx.globalAlpha = player.invulnerable > 0 && Math.floor(player.invulnerable * 12) % 2 ? 0.35 : 1;
 
-  if (spriteCopito.complete && spriteCopito.naturalWidth) {
-    const h = player.height;
-    const w = h * (80 / 56);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(spriteCopito, -w / 2, player.height - h, w, h);
-  } else {
+  if (!copitoAnimator.draw(ctx, player)) {
     ctx.fillStyle = "#f6f8ff";
     ctx.beginPath();
     ctx.roundRect(-player.width / 2, 0, player.width, player.height, 10);
@@ -550,7 +580,7 @@ function loop(now) {
 }
 
 function togglePause() {
-  if (locked) return;
+  if (locked || titleScreenActive) return;
   setMenuOpen(gameMenu.hidden);
 }
 
@@ -564,6 +594,7 @@ function setMenuOpen(open) {
 }
 
 window.addEventListener("keydown", (event) => {
+  if (titleScreenActive) return;
   if (
     introActive &&
     (event.code === "Enter" || event.code === "KeyE" || event.code === "KeyJ")
@@ -647,8 +678,97 @@ document.querySelectorAll("[data-key]").forEach((button) => {
   button.addEventListener("pointercancel", release);
 });
 
+function resetCurrentGame() {
+  player.x = 96;
+  player.y = 344;
+  player.vx = 0;
+  player.vy = 0;
+  player.health = player.maxHealth;
+  player.invulnerable = 0;
+  player.attackTimer = 0;
+  player.dashTimer = 0;
+  player.dashCooldown = 0;
+  player.hasDash = false;
+  player.checkpointX = 96;
+  player.checkpointY = 344;
+  orb.collected = false;
+  checkpoint.active = false;
+  enemy.health = 3;
+  enemy.alive = true;
+  enemy.x = 1030;
+  enemy.direction = 1;
+  enemy.vx = 74;
+  camera.x = 0;
+  shake = 0;
+  pressed.clear();
+  keys.clear();
+}
+
+function startTitleScreen() {
+  titleScreen.hidden = false;
+  titleScreenActive = true;
+  paused = true;
+  pauseButton.disabled = locked;
+  const hasSave = Boolean(localStorage.getItem(SAVE_KEY));
+  continueGameButton.disabled = !hasSave;
+  continueGameButton.textContent = hasSave
+    ? "Jugar partida anterior"
+    : "No hay partida anterior";
+}
+
+function enterGame(fromSave) {
+  titleScreen.hidden = true;
+  titleScreenActive = false;
+  paused = false;
+  introActive = !fromSave;
+  pauseButton.disabled = false;
+  if (fromSave) {
+    showMessage("Partida cargada", 2.5);
+  } else {
+    showMessage("Encuentra el orbe perdido", 3.5);
+  }
+}
+
+newGameButton.addEventListener("click", () => {
+  localStorage.removeItem(SAVE_KEY);
+  resetCurrentGame();
+  enterGame(false);
+});
+
+continueGameButton.addEventListener("click", () => {
+  if (!localStorage.getItem(SAVE_KEY)) return;
+  enterGame(true);
+});
+
+titleFullscreenButton.addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch {
+    titleFullscreenButton.textContent = "No disponible";
+  }
+});
+
+titleSoundVolume.addEventListener("input", () => {
+  soundVolume.value = titleSoundVolume.value;
+});
+
+soundVolume.addEventListener("input", () => {
+  titleSoundVolume.value = soundVolume.value;
+});
+
+titleResetButton.addEventListener("click", () => {
+  localStorage.removeItem(SAVE_KEY);
+  resetCurrentGame();
+  startTitleScreen();
+});
+
 loadSave();
-showMessage("Encuentra el orbe y desbloquea el dash", 3.5);
+introActive = true;
 updateUnlockScreen();
+startTitleScreen();
 window.setInterval(updateUnlockScreen, 1000);
 requestAnimationFrame(loop);

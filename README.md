@@ -18,6 +18,13 @@ Para trabajar antes del 24 de diciembre sin que aparezca el bloqueo, abre:
 http://localhost:8000/?unlock=1
 ```
 
+Para probar Copito con sus nuevas animaciones y ver los sprites estáticos de
+Julián y la gata sin cambiar la escena pública:
+
+```text
+http://localhost:8000/?unlock=1&debugSprites=1
+```
+
 El bloqueo sigue activo en GitHub Pages y en cualquier enlace normal. El parámetro `unlock=1` solo desactiva la pantalla temporalmente en el navegador donde lo abras.
 
 ## Controles

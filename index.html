@@ -26,6 +26,33 @@
         <canvas id="game" width="960" height="540">
           Tu navegador no soporta Canvas.
         </canvas>
+        <div id="title-screen" class="title-screen" role="dialog" aria-modal="true" aria-labelledby="title-name">
+          <div class="botanical-sky"></div>
+          <div class="botanical-path"></div>
+          <div class="botanical-flora botanical-flora-left"></div>
+          <div class="botanical-flora botanical-flora-right"></div>
+          <img class="title-copito" src="./src/assets/sprites/copito_idle.png" alt="Copito">
+          <img class="title-xamantha" src="./src/assets/sprites/xamantha_idle.png" alt="Xamantha">
+
+          <div class="title-sign">
+            <p class="title-eyebrow">UNA AVENTURA EN EL JARDIN</p>
+            <h2 id="title-name">Copito<br>Adventure</h2>
+            <p class="title-subtitle">El orbe perdido espera entre las flores</p>
+          </div>
+
+          <div class="title-menu">
+            <button id="new-game-button" type="button" class="title-primary">Iniciar juego</button>
+            <button id="continue-game-button" type="button">Jugar partida anterior</button>
+            <div class="title-options">
+              <button id="title-fullscreen-button" type="button">Pantalla completa</button>
+              <div class="title-sound">
+                <label for="title-sound-volume">Sonido</label>
+                <input id="title-sound-volume" type="range" min="0" max="100" value="70">
+              </div>
+              <button id="title-reset-button" type="button" class="title-reset">Resetear partida</button>
+            </div>
+          </div>
+        </div>
         <div id="game-menu" class="game-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
           <div class="menu-card">
             <p class="eyebrow">COPITO ADVENTURE</p>
