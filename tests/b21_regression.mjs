@@ -36,6 +36,6 @@ step("KeyR");assert(!state().split);step("KeyT");assert(!state().mouseMode);
 step("KeyT");assert(state().mouseMode && state().split);
 d.go("exit_20");d.partnerPos(176,3456);step("KeyE");await d.waitLevel();
 assert.equal(state().area,"bloque_20");assert(state().progression.b21_key);assert(state().visited.includes("bloque_20"));
-d.go("b20_return_b21");step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_21");
+d.go("b20_return_b21");d.partnerPos(112,1760);step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_21");
 assert(state().progression.b21_press && state().progression.b21_key);
 console.log("B21: scent stationary, map states, entry, independent mice, two plates, key, wrap, switch, B20 transition and return OK");

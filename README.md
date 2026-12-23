@@ -139,7 +139,17 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 - Rescata a Algodón y Misky en manufactura. Se separan automáticamente: Algodón usa WASD, J (ataque), K (dash), F (Suga); Misky usa flechas, U (ataque), L (dash), O (Suga). Cada ratón tiene su propio botón de Suga y puede luchar o invocarla sin cambiar la cámara.
 - R reúne o separa a los ratones (deben estar juntos para reunirse); C alterna el seguimiento de cámara; T alterna Copito / ratones cerca de un checkpoint. Comparten cinco corazones y un periodo de invulnerabilidad tras el golpe. Solo recibe el retroceso el ratón golpeado; ambos muestran la misma barra de vida. Cualquiera puede registrar un checkpoint y curarse con Suga en el checkpoint final habilitado; ambos recuperan vida. Suga comparte su cooldown de ataque de 10 s. Una caída o agotar la vida devuelve al equipo al checkpoint.
 - Placas de prensa y electrónica: cada ratón debe sostener su placa correspondiente durante 0,4 s. Los flags se guardan; la llave aparece habilitada después de resolver ambos circuitos.
-- E en la salida con la llave abre el Bloque 20. El regreso al B21 funciona; el resto de la progresión de B20 sigue pendiente.
+- E en la salida con la llave abre el Bloque 20. Se mantiene el equipo entre B21 y B20.
 - Q activa/desactiva el olfato de Copito en tierra: WASD/flechas recorren la cámara; el personaje y la simulación quedan inmóviles. Resalta objetos de progresión y salidas habilitadas. M muestra el mapa de bloques visitados, desbloqueados y bloqueados.
 - Se conserva la velocidad reducida de Copito (240 px/s y dash de 707,2 px/s); la duración del dash del perro pasa a 0,42 s para atravesar la brecha obligatoria de Ágora. Los ratones conservan 0,30 s.
 - Pruebas: `node tests/agora_regression.mjs`, `node tests/support_regression.mjs`, `node tests/b21_regression.mjs`, `node tests/mice_combat_regression.mjs`. Las pruebas simulan entradas y posiciones en puntos del mapa; no sustituyen una partida completa manual.
+
+## Bloque 20 — guía de juego
+
+- El pasillo inferior es seguro y el nivel no tiene enemigos. No hay recorrido circular aquí.
+- El checkpoint de comercio está a x=4784 (42,5 % del mapa), en el piso inferior. Allí T cambia Copito / ratones (si ya fueron rescatados), R reúne o divide, F y O permiten invocar a Suga para curar al equipo.
+- La escalera derecha empieza aproximadamente en x=10400; salta hacia la izquierda mientras subes. En la pasarela superior, avanza a la derecha hasta la cinta lila de Xamantha en x=10992. Pulsa E con cualquiera de los personajes para recogerla y desbloquear B14 en el mapa M.
+- Desde la cinta, vuelve a la izquierda hasta el hueco x≈10256; mantén S (abajo) para atravesar las plataformas unidireccionales y descender hasta el piso inferior. Camina a la derecha: la salida a B14 está en x=11088. E con el equipo reunido abre B14. También se puede regresar al B21 por la salida oeste (x=112).
+- El equipo de ratones se conserva entre B21 y B20 y en la carga de partidas de estos bloques. Al entrar en B14 se recupera temporalmente Copito; la misión de B14 y la tienda de Julián siguen pendientes de integración.
+- [Mapa guía completo de B20 (con ampliación de las escaleras orientales)](docs/Bloque20_guia.svg).
+- Verificación específica: `node tests/b20_regression.mjs`.

@@ -139,6 +139,7 @@ const touchMice = document.querySelector("#touch-mice");
 const touchScout = document.querySelector("#touch-scout");
 const mapNodes = document.querySelector("#map-nodes");
 const wrap = () => currentArea === "bloque_21";
+const miceAllowed = (area=currentArea) => area==="bloque_21" || area==="bloque_20";
 const mod = (x,w) => ((x%w)+w)%w;
 const deltaX = (a,b) => wrap() ? mod(a-b+WORLD_WIDTH/2,WORLD_WIDTH)-WORLD_WIDTH/2 : a-b;
 const mouseSprites = Object.fromEntries(["algodon","misky"].map(id=>[id,
@@ -238,7 +239,7 @@ function loadSave() {
     money = save.money || 0;
     for(const area of save.visited || []) if(LEVEL_PATHS[area]) visited.add(area);
     visited.add(currentArea);
-    mouseMode = currentArea === "bloque_21" && progression.mouse_roster && save.mouseMode !== false;
+    mouseMode = miceAllowed(currentArea) && progression.mouse_roster && save.mouseMode !== false;
     split = mouseMode && Boolean(save.split);
     foodKills = progression.food ? Math.max(0, Math.min(FOOD_KILLS, Math.floor(Number(save.foodKills) || 0))) : 0;
     sugaCooldown = progression.suga ? Math.max(0, Math.min(SUGA_COOLDOWN, Number(save.sugaCooldown) || 0)) : 0;
@@ -343,7 +344,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
       id: item.id, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
     }));
     scout = false; focusMouse = false; puzzleHold = {}; checkpointContacts.clear();
-    if(area !== "bloque_21") { mouseMode=false; split=false; }
+    if(!miceAllowed(area)) { mouseMode=false; split=false; }
     setBody(mouseMode);
     partner=null; visited.add(area);
     sugaCast = null;
@@ -475,7 +476,7 @@ function sharedPlatform(a, b, collisionList) {
 }
 function nearHealingCheckpoint(actor=player) {
   return activeActors().includes(actor) && (activeLevel?.objects.checkpoint || []).some(cp =>
-    cp.properties.sugaHeal === true && requirementsMet(cp.properties.requires) &&
+    (cp.properties.sugaHeal === true || (currentArea==="bloque_20" && cp.properties.heal === true)) && requirementsMet(cp.properties.requires) &&
     actor.grounded && actorNear(actor, cp, 24));
 }
 function summonSuga(actor=player) {
@@ -617,8 +618,8 @@ function createPartner() {
     grounded:player.grounded,facing:1,dashTimer:0,attackTimer:0,hurtTimer:0,knockback:0,dashReady:true,dropTimer:0};
 }
 function toggleMice(force=false) {
-  if(!progression.mouse_roster || currentArea!=="bloque_21") return;
-  if(!force && !(activeLevel.objects.checkpoint||[]).some(cp=>near(cp,48)&&requirementsMet(cp.properties.requires))) {
+  if(!progression.mouse_roster || !miceAllowed()) return;
+  if(!force && !(activeLevel.objects.checkpoint||[]).some(cp=>requirementsMet(cp.properties.requires)&&activeActors().some(a=>actorNear(a,cp,48)))) {
     showMessage("Cambia de personaje junto a un checkpoint"); return;
   }
   if(partner && !actorNear(partner,{x:player.x+player.width/2,y:player.y+player.height},48)){
@@ -738,14 +739,26 @@ function interactMap() {
     const id = currentArea+":"+coin.id;
     if ((near(coin,20)||(partner&&actorNear(partner,coin,20))) && !collectedCoins.has(id)) { collectedCoins.add(id); money += coin.properties.value || 1; }
   }
+  // The B20 clue is the objective that unlocks the next area. It is persistent,
+  // and either playable mouse can collect it without requiring the camera.
+  if(currentArea==="bloque_20" && pressed.has("KeyE")){
+    for(const clue of activeLevel.objects.clue||[]){
+      if(!clue.properties.sets || requirementsMet(clue.properties.sets) ||
+        !requirementsMet(clue.properties.requires) || !activeActors().some(a=>actorNear(a,clue,28))) continue;
+      grantFlags(clue.properties.sets);
+      saveGame();
+      showMessage("¡Cinta lila de Xamantha! Bloque 14 desbloqueado.",5);
+    }
+  }
   for (const exit of activeLevel.objects.worldExit || []) {
-    if (!near(exit,24) || !pressed.has("KeyE")) continue;
+    if (!activeActors().some(a=>actorNear(a,exit,24)) || !pressed.has("KeyE")) continue;
     if (!requirementsMet(exit.properties.requires)) { showMessage("Salida todavía bloqueada"); continue; }
     const target = exit.properties.targetArea;
     if ((currentArea==="agora" && target==="bloque_21")||
         (currentArea==="bloque_21" && target==="bloque_20")||
-        (currentArea==="bloque_20" && target==="bloque_21")){
-      if(partner && !actorNear(partner,exit,64)){showMessage("Reúne al equipo antes de salir");continue;}
+        (currentArea==="bloque_20" && (target==="bloque_21"||target==="bloque_14"))||
+        (currentArea==="bloque_14" && target==="bloque_20")){
+      if(!activeActors().every(a=>actorNear(a,exit,64))){showMessage("Reúne al equipo antes de salir");continue;}
       switchLevel(target,exit.properties.targetSpawn); return;
     }
     showMessage("Salida a "+String(target).replaceAll("_"," ")+" · pendiente de integración",4);
@@ -902,6 +915,14 @@ function drawMapObjects() {
   for(const o of activeLevel.objects.key||[]){
     if(requirementsMet(o.properties.grants))continue;
     ctx.fillStyle=requirementsMet(o.properties.requires)?"#f5d278":"#68717a";ctx.fillRect(o.x-10,o.y-22,20,7);ctx.fillRect(o.x+4,o.y-22,5,14);label(o.x,o.y-28,"LLAVE B20");
+  }
+  if(currentArea==="bloque_20"){
+    for(const clue of activeLevel.objects.clue||[]){
+      if(requirementsMet(clue.properties.sets) || !requirementsMet(clue.properties.requires))continue;
+      ctx.fillStyle="#bb80ec";ctx.fillRect(clue.x-7,clue.y-15,14,5);
+      ctx.fillRect(clue.x+2,clue.y-10,5,9);
+      label(clue.x,clue.y-22,"E · CINTA LILA");
+    }
   }
   if(scout){
     const targets=[...(activeLevel.objects.unlock||[]).filter(o=>!requirementsMet(o.properties.grants)),
@@ -1078,7 +1099,7 @@ function syncQuickActions() {
     !activeDialogue && gameMenu.hidden && inventoryBox.hidden && worldMapBox.hidden;
   quickActions.hidden = !available;
   quickScout.hidden=mouseMode;quickScout.textContent=scout?"Volver (Q)":"Olfato (Q)";
-  quickMice.hidden=!progression.mouse_roster||currentArea!=="bloque_21";quickMice.textContent=mouseMode?"Copito (T)":"Ratones (T)";
+  quickMice.hidden=!progression.mouse_roster||!miceAllowed();quickMice.textContent=mouseMode?"Copito (T)":"Ratones (T)";
   quickSplit.hidden=!mouseMode;quickSplit.textContent=split?"Reunir (R)":"Dividir (R)";quickFocus.hidden=!partner;touchMice.hidden=!split;touchScout.hidden=!scout;
   inventoryButton.hidden = !progression.backpack;
   quickMap.hidden = !progression.world_map;
