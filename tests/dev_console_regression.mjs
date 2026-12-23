@@ -34,6 +34,9 @@ const key=(code,target)=>{const event={code,key:code==="KeyJ"?"j":code,preventDe
 await import(pathToFileURL(root+"/src/game.js").href);
 assert(window.__copitoDev,"El modo desarrollador debe exponerse solo con dev=1");
 
+assert.equal(await window.__copitoDev.executeCommand("unlock character algodon"),"Desbloqueado: character/algodon");
+assert.equal(await window.__copitoDev.executeCommand("unlock character misty"),"Desbloqueado: character/misty");
+assert(window.__copitoDebug.state().progression.mouse_dash&&window.__copitoDebug.state().progression.misty_dash,"dev roster unlock includes innate dash");
 assert.equal(await window.__copitoDev.executeCommand("unlock all"),"Desbloqueado: todo");
 assert.equal(mem.has("copito-adventure-save-v1"),false,"Debe haber una partida normal independiente");
 assert(mem.has("copito-adventure-dev-save-v1"),"Debió guardarse la partida de prueba");

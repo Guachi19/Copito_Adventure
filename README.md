@@ -142,7 +142,7 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 - Placas de prensa y electrónica: cada ratón debe sostener su placa correspondiente durante 0,4 s. Los flags se guardan; la llave aparece habilitada después de resolver ambos circuitos.
 - E en la salida con la llave abre el Bloque 20. Se mantiene el equipo entre B21 y B20.
 - Q activa/desactiva el olfato de Copito en tierra: WASD/flechas recorren la cámara; el personaje y la simulación quedan inmóviles. Resalta objetos de progresión y salidas habilitadas. M muestra el mapa de bloques visitados, desbloqueados y bloqueados.
-- Se conserva la velocidad reducida de Copito (240 px/s y dash de 707,2 px/s); la duración del dash del perro pasa a 0,42 s para atravesar la brecha obligatoria de Ágora. Los ratones conservan 0,30 s.
+- Se conserva la velocidad reducida de Copito (240 px/s y dash de 707,2 px/s); la duración del dash del perro pasa a 0,42 s para atravesar la brecha obligatoria de Ágora. Los ratones conservan 0,30 s; Misty usa 0,42 s. Desde el rescate, el dash de cada compañero es permanente y se restaura también en guardados antiguos. Copito conserva su propio desbloqueo por orbe.
 - Pruebas: `node tests/agora_regression.mjs`, `node tests/support_regression.mjs`, `node tests/b21_regression.mjs`, `node tests/mice_combat_regression.mjs`. Las pruebas simulan entradas y posiciones en puntos del mapa; no sustituyen una partida completa manual.
 
 ## Bloque 20 — guía de juego

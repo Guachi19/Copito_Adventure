@@ -146,6 +146,7 @@ const player = {
   knockback: 0,
   attackTimer: 0,
   dashTimer: 0,
+  dashReady: true,
   dashCooldown: 0,
   hasDash: false,
   checkpointX: 96,
@@ -180,7 +181,6 @@ let activeLevel = null;
 let loadingLevel = false;
 let saveCheckpointId = null;
 let dropTimer = 0;
-let dashReady = true;
 const collectedCoins = new Set();
 let money = 0;
 const GADGET_IDS = ["double_jump","long_dash","wall_grip","pebble","barrier"];
@@ -285,7 +285,7 @@ const progression = {
   b21_key: false,
   b20_clue: false,
   misty_roster: false,
-  misty_claw: false,
+  misty_claw: false, misty_dash: false,
   b14_arena_clear: false,
   b14_coliseo_clue: false,
   coliseo_suggestion_seen: false,
@@ -358,6 +358,7 @@ function loadSave() {
       progression.hasDash = player.hasDash || Boolean(progression.dash);
     }
     player.hasDash = progression.hasDash;
+    syncCompanionDashFlags();
     // Saves created before narrative support must not replay the opening in later areas.
     if (currentArea !== "agora" || progression.hasDash || progression.backpack || progression.suga) {
       for (const flag of ["story_agora_intro","story_agora_husky_encounter","story_agora_husky_defeated"]) {
@@ -393,6 +394,7 @@ function loadSave() {
 }
 
 function saveGame() {
+  syncCompanionDashFlags();
   localStorage.setItem(
     ACTIVE_SAVE_KEY,
     JSON.stringify({
@@ -432,6 +434,32 @@ function actorOverlap(a,b) {
   return rectsOverlap(a,{...b,x:bx});
 }
 
+// Companion dash is an innate ability after rescue, independent of the map,
+// Copito's orb, Misty's claw and the optional Long Dash gadget. Keep legacy
+// flags in sync for existing map requirements, dev commands and old saves.
+function syncCompanionDashFlags(){
+  if(progression.mouse_roster)progression.mouse_dash=true;
+  if(progression.misty_roster)progression.misty_dash=true;
+}
+function canActorDash(actor){
+  if(actor===partner||mouseMode)return Boolean(progression.mouse_roster);
+  if(mistyMode)return Boolean(progression.misty_roster);
+  return player.hasDash;
+}
+function resetActorDash(actor){
+  actor.dashReady=true;
+  actor.dashTimer=0;
+}
+function beginActorDash(actor,requested){
+  if(!requested||actor.hurtTimer>0||actor.dashTimer>0||!actor.dashReady||!canActorDash(actor))return false;
+  actor.dashTimer=((actor===partner||mouseMode) ? .30 : .42)+(equipped("long_dash")?.16:0);
+  actor.dashReady=false;actor.grounded=false;actor.vy=0;
+  return true;
+}
+function updateActorDash(actor,wasDashing,dt){
+  if(wasDashing)actor.dashTimer=actor.vx===0?0:Math.max(0,actor.dashTimer-dt);
+  if(actor.grounded){resetActorDash(actor);actor.extraJump=false;}
+}
 function requirementsMet(requirement) {
   if (!requirement) return true;
   return (Array.isArray(requirement) ? requirement : [requirement])
@@ -445,6 +473,7 @@ function grantFlags(grants) {
     if (flag === "dash") progression.hasDash = true;
     if (flag === "world_map") progression.map_gadget = true;
   }
+  syncCompanionDashFlags();
   player.hasDash = Boolean(progression.hasDash);
 }
 function isGateOpen(gate) {
@@ -461,7 +490,7 @@ function placeAt(point) {
   player.x = point.x - player.width / 2;
   player.y = point.y - player.height;
   player.vx = player.vy = player.dashTimer = 0;
-  player.grounded = true; player.extraJump=false; dashReady = true; dropTimer = 0;
+  player.grounded = true; player.extraJump=false; resetActorDash(player); dropTimer = 0;
 }
 async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
   if (!LEVEL_PATHS[area] || loadingLevel) return false;
@@ -915,9 +944,9 @@ function selectCharacter(character,force=false){
   }
   if(partner && !actorNear(partner,{x:centerX(player),y:player.y+player.height},48)){showMessage("Reúne a los ratones primero");return;}
   mouseMode=character==="mice";mistyMode=character==="misty";split=mouseMode;
-  setBody(mouseMode);partner=null;if(split)createPartner();
+  setBody(mouseMode);resetActorDash(player);partner=null;if(split)createPartner();
   scout=false;focusMouse=false;puzzleHold={};sugaCast=null;saveGame();
-  showMessage(mouseMode?"Algodón: WASD · Misky: flechas · R: reunir":mistyMode?"Misty activa · J: garra":"Copito activo · Q: olfato",4);
+  showMessage(mouseMode?"Algodón: WASD/K · Misky: flechas/L · R: reunir":mistyMode?"Misty activa · J: garra · K: dash":"Copito activo · Q: olfato",4);
 }
 function toggleMice(force=false){
   selectCharacter(mouseMode?(teamOnly()?"misty":"copito"):"mice",force);
@@ -992,15 +1021,14 @@ function updatePartner(dt){
   if(move && !a.dashTimer && !a.hurtTimer)a.facing=move;
   jumpActor(a,pressed.has("ArrowUp"),move,416);
   if(!a.hurtTimer && pressed.has("ArrowDown")){a.dropTimer=.24;a.vy=Math.max(a.vy,64);}
-  if(!a.hurtTimer && pressed.has("KeyL")&&progression.mouse_dash&&a.dashReady){a.dashTimer=equipped("long_dash")?.46:.30;a.dashReady=false;a.vy=0;}
+  beginActorDash(a,pressed.has("KeyL"));
   for(let i=0,n=Math.max(1,Math.ceil(dt*120));i<n;i++){
     const h=dt/n; a.dropTimer=Math.max(0,a.dropTimer-h);
     const dash=a.dashTimer>0;
     a.vx=a.hurtTimer>0?a.knockback:dash?a.facing*707.2:move*player.speed;
     a.hurtTimer=Math.max(0,a.hurtTimer-h);
     a.vy=dash?0:Math.min(touchingWall(a,move)?85:1056,a.vy+GRAVITY*h);moveAndCollide(a,h);
-    if(dash)a.dashTimer=a.vx?Math.max(0,a.dashTimer-h):0;
-    if(a.grounded){a.dashReady=true;a.dashTimer=0;a.extraJump=false;}
+    updateActorDash(a,dash,h);
   }
   a.attackTimer=Math.max(0,a.attackTimer-dt);
   if(pressed.has("KeyU")&&!mousePogo(a,keys.has("ArrowDown")))playerAttack(a);
@@ -1049,7 +1077,7 @@ function respawn() {
   sugaCast = null;barrierTimer=0;
   player.x = player.checkpointX; player.y = player.checkpointY;
   player.vx = player.vy = player.dashTimer = player.hurtTimer = player.knockback = player.attackTimer = 0;
-  player.grounded = true; player.extraJump=false; dashReady = true; dropTimer = 0;
+  player.grounded = true; player.extraJump=false; resetActorDash(player); dropTimer = 0;
   scout=false;focusMouse=false;puzzleHold={};checkpointContacts.clear();if(split)createPartner();
   snapCamera();
 }
@@ -1213,9 +1241,7 @@ function updatePlayer(dt) {
   if (!player.hurtTimer && ((!split && pressed.has("ArrowDown")) || pressed.has("KeyS"))) {
     dropTimer = .24; player.grounded = false; player.vy = Math.max(player.vy,64);
   }
-  if (!player.hurtTimer && dash && (mouseMode?progression.mouse_dash:mistyMode?progression.misty_claw:player.hasDash) && dashReady) {
-    player.dashTimer = (mouseMode ? .30 : .42) + (equipped("long_dash")?.16:0); dashReady = false; player.grounded = false; player.vy = 0;
-  }
+  beginActorDash(player,dash);
   player.attackTimer = Math.max(0, player.attackTimer - dt);
   player.invulnerable = Math.max(0, player.invulnerable - dt);
   const steps = Math.max(1, Math.ceil(dt*120));
@@ -1227,8 +1253,7 @@ function updatePlayer(dt) {
     player.hurtTimer=Math.max(0,player.hurtTimer-h);
     player.vy = dashing ? 0 : Math.min(touchingWall(player,move)?85:1056,player.vy+GRAVITY*h);
     moveAndCollide(player,h);
-    if (dashing) player.dashTimer = player.vx === 0 ? 0 : Math.max(0, player.dashTimer-h);
-    if (player.grounded) { dashReady=true; player.dashTimer=0; player.extraJump=false; }
+    updateActorDash(player,dashing,h);
   }
   if(!wrapsActor(player))player.x = Math.max(0,Math.min(WORLD_WIDTH-player.width,player.x));
   if (player.y + player.height >= WORLD_HEIGHT-(wrapsActor(player)?0:96) || player.y < -player.height ||
@@ -2033,7 +2058,7 @@ function resetCurrentGame() {
   player.health = player.maxHealth;
   player.invulnerable = 0;
   player.attackTimer = 0;
-  player.dashTimer = 0;
+  resetActorDash(player);
   player.dashCooldown = 0;
   player.hasDash = false;
   player.checkpointX = 96;
@@ -2237,6 +2262,7 @@ if (DEV_ENABLED) {
       }
     }
     if(progression.b16_permit_b19)progression.b16_professor_defeated=true;
+    syncCompanionDashFlags();
     player.hasDash=Boolean(progression.hasDash||progression.dash);
   }
 
@@ -2393,7 +2419,7 @@ if (DEV_ENABLED) {
       if(!GADGET_IDS.includes(id))throw new Error("Objeto desconocido: "+id);
       progression["gadget_owned_"+id]=true;equippedGadget=id;
     }else if(type==="ability"){
-      const abilities={dash:"hasDash",double_jump:"gadget_owned_double_jump",long_dash:"gadget_owned_long_dash",wall_grip:"gadget_owned_wall_grip",pebble:"gadget_owned_pebble",barrier:"gadget_owned_barrier",mouse_dash:"mouse_dash",mouse_pogo:"mouse_pogo",mouse_charge:"mouse_charge",suga:"suga"};
+      const abilities={dash:"hasDash",double_jump:"gadget_owned_double_jump",long_dash:"gadget_owned_long_dash",wall_grip:"gadget_owned_wall_grip",pebble:"gadget_owned_pebble",barrier:"gadget_owned_barrier",mouse_dash:"mouse_dash",misty_dash:"misty_dash",mouse_pogo:"mouse_pogo",mouse_charge:"mouse_charge",suga:"suga"};
       const flag=abilities[id];if(!flag)throw new Error("Habilidad desconocida: "+id);progression[flag]=true;if(id==="double_jump")progression.gadget_owned_double_jump=true;if(id==="long_dash")progression.gadget_owned_long_dash=true;if(id==="wall_grip")progression.gadget_owned_wall_grip=true;if(id==="pebble")progression.gadget_owned_pebble=true;if(id==="barrier")progression.gadget_owned_barrier=true;if(flag==="hasDash")player.hasDash=true;
     }else if(type==="permission"){
       if(!id)throw new Error("Permiso requerido");
@@ -2457,7 +2483,7 @@ if (DEV_ENABLED) {
     if(command==="event")return parts.length===2?["list","activate","reset"].filter(v=>v.startsWith(parts[1])):devRegistries.events.map(e=>e.id).filter(v=>v.startsWith(parts[2]||""));
     if(command==="dialogue")return parts.length===2?["list","activate","reset"]:devRegistries.dialogues.map(d=>d.id);
     if(command==="combat")return parts.length===2?["list","start","reset"]:devRegistries.combats.map(c=>c.id);
-    if(command==="unlock")return parts.length===2?["all","character","item","ability","permission"]:parts[1]==="character"?["copito","algodon","misky","suga","misty","julian"]:parts[1]==="item"?GADGET_IDS:["dash","double_jump","long_dash","wall_grip","pebble","barrier","mouse_dash","mouse_pogo","mouse_charge","suga"];
+    if(command==="unlock")return parts.length===2?["all","character","item","ability","permission"]:parts[1]==="character"?["copito","algodon","misky","suga","misty","julian"]:parts[1]==="item"?GADGET_IDS:["dash","double_jump","long_dash","wall_grip","pebble","barrier","mouse_dash","misty_dash","mouse_pogo","mouse_charge","suga"];
     if(command==="invincible")return ["on","off"];
     if(command==="debug")return parts.length===2?["hitboxes","collisions","coords","fps","state"]:["on","off"];
     if(command==="panel")return ["maps","checkpoints","events","combat"];
