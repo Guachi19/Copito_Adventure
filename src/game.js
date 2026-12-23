@@ -1,6 +1,12 @@
+import {drawLaserBeam} from "./combat/laserEffects.js";
+import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase} from "./combat/alcidesbotLaser.js";
+import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards } from "./combat/b16Professor.js";
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
-import { drawCampusArt } from "./world/campusArt.js?v=1";
+import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
+import { storyScenes } from "./data/storyScenes.js?v=3";
+import { playXamanthaFlashback, preloadXamanthaFlashback, xamanthaAnimation } from "./cinematics/xamanthaFlashback.js";
+import { drawCampusArt } from "./world/campusArt.js?v=2";
 import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
 
 const canvas = document.querySelector("#game");
@@ -46,14 +52,17 @@ const dialoguePortrait = document.querySelector("#dialogue-portrait");
 const dialogueName = document.querySelector("#dialogue-name");
 const dialogueEnsemble = document.querySelector("#dialogue-ensemble");
 const dialogueScene = document.querySelector("#dialogue-scene");
+const dialogueVignette = document.querySelector("#dialogue-vignette");
+const dialogueMemory = document.querySelector("#dialogue-memory");
 const dialogueText = document.querySelector("#dialogue-text");
 const dialogueButton = document.querySelector("#dialogue-button");
+const agoraControls = document.querySelector("#agora-controls");
 dialoguePortrait.addEventListener("error", () => {
   dialoguePortrait.hidden = true;
   dialogueBox.classList.add("portrait-fallback");
 });
 dialoguePortrait.addEventListener("load", () => {
-  dialoguePortrait.hidden = false;
+  dialoguePortrait.hidden = Boolean(activeDialogue?.portraits?.length);
   dialogueBox.classList.remove("portrait-fallback");
 });
 
@@ -78,6 +87,11 @@ const campusArtImage = new Image();
 campusArtImage.src = new URL("./assets/maps/campus_art.webp", import.meta.url).href;
 let campusArtLoaded=false;
 const campusArtReady=campusArtImage.decode().then(()=>{campusArtLoaded=true;}).catch(()=>{});
+const spriteAlcides = spriteAsset("alcides_idle.png");
+const laserBotAttackSprite = spriteAsset("alcidesbot_laser_attack.png");
+const spriteNachito = spriteAsset("nachito.webp", "items");
+const spriteXamanthaBag = spriteAsset("xamantha_backpack.png", "items");
+const spriteIntercampusBus = spriteAsset("bus_intercampus.webp", "maps/intercampus");
 const backpackOverlay = spriteAsset("backpack_dog_overlay_right.png", "items");
 const sugaAttackSprite = spriteAsset("gata_attack.png");
 const sugaHealSprite = spriteAsset("suga_heal.png");
@@ -107,6 +121,7 @@ const LEVEL_PATHS = {
   bloque_20: "./src/assets/maps/bloque_20/bloque_20.tmj",
   bloque_14: "./src/assets/maps/bloque_14/bloque_14.tmj",
   coliseo: "./src/assets/maps/coliseo/coliseo.tmj",
+  intercampus: "./src/assets/maps/intercampus/intercampus.tmj",
   bloque_16: "./src/assets/maps/bloque_16/bloque_16.tmj",
 };
 
@@ -131,6 +146,7 @@ const player = {
   knockback: 0,
   attackTimer: 0,
   dashTimer: 0,
+  dashReady: true,
   dashCooldown: 0,
   hasDash: false,
   checkpointX: 96,
@@ -165,7 +181,6 @@ let activeLevel = null;
 let loadingLevel = false;
 let saveCheckpointId = null;
 let dropTimer = 0;
-let dashReady = true;
 const collectedCoins = new Set();
 let money = 0;
 const GADGET_IDS = ["double_jump","long_dash","wall_grip","pebble","barrier"];
@@ -185,6 +200,9 @@ function syncGadgets(){
   document.querySelector("#inventory-empty").hidden=shopMode||GADGET_IDS.some(ownedGadget);
   inventoryMapButton.hidden=shopMode||!progression.world_map;
   inventoryFoodButton.hidden=shopMode||!progression.food;
+  document.querySelector("#inventory-bracelet").hidden=shopMode||!progression.b20_clue;
+  document.querySelector("#inventory-xamantha-backpack").hidden=shopMode||!progression.b14_coliseo_clue;
+  document.querySelector("#inventory-nachito").hidden=shopMode||!progression.intercampus_nachito;
   for(const id of GADGET_IDS){
     const item=gadgetCatalog.find(i=>i.id===id), button=gadgetButtons[id];
     button.hidden=!item||(!shopMode&&!ownedGadget(id));
@@ -238,10 +256,22 @@ let sugaCast = null;
 const SUGA_COOLDOWN = 10;
 let currentArea = "agora";
 let levelLoadError = "";
+let agoraSurfaces = [], agoraFloor = 1;
 let levelEnemies = [];
+let professorFight = null;
+const professorSprite = new Image();
+professorSprite.src = "./src/assets/sprites/b16_professor.png";
 const levelTileImages = {};
 const progression = {
   hasDash: false,
+  story_agora_intro: false,
+  story_farewell: false, story_b21_arrival: false, story_b21_end: false,
+  story_b20_alcides: false, story_misty_memory: false, story_b14_backpack: false,
+  coliseo_julian_seen: false, intercampus_unlocked: false,
+  intercampus_scent: false, intercampus_mice: false, intercampus_claw: false,
+  intercampus_nachito: false, story_nachito_letter: false, backpack_second_pocket: false,
+  story_agora_husky_encounter: false,
+  story_agora_husky_defeated: false,
   suga: false,
   world_map: false,
   map_gadget: false,
@@ -255,12 +285,12 @@ const progression = {
   b21_key: false,
   b20_clue: false,
   misty_roster: false,
-  misty_claw: false,
+  misty_claw: false, misty_dash: false,
   b14_arena_clear: false,
   b14_coliseo_clue: false,
   coliseo_suggestion_seen: false,
   coliseo_scene_seen: false,
-  b16_permit_b19: false,
+  b16_permit_b19: false, b16_professor_defeated: false,
 };
 let locked = !DEV_UNLOCK && !DEV_ENABLED && Date.now() < UNLOCK_DATE.getTime();
 let paused = true;
@@ -271,6 +301,7 @@ let shake = 0;
 let introActive = true;
 let titleScreenActive = true;
 let activeDialogue = null;
+let flashbackRunning = false, devConsoleVisible = false, devMistyManual = false;
 let dialogueLineIndex = 0;
 let coliseoArrivalX = null;
 const devOverlay = {
@@ -305,7 +336,7 @@ function updateUnlockScreen() {
   } else {
     unlockScreen.hidden = true;
     pauseButton.disabled = false;
-    if (gameMenu.hidden && worldMapBox.hidden && inventoryBox.hidden && !titleScreenActive && !activeDialogue && !loadingLevel) paused = false;
+    if (gameMenu.hidden && worldMapBox.hidden && inventoryBox.hidden && !titleScreenActive && !activeDialogue && !loadingLevel && !devConsoleVisible) paused = false;
   }
 }
 
@@ -327,6 +358,19 @@ function loadSave() {
       progression.hasDash = player.hasDash || Boolean(progression.dash);
     }
     player.hasDash = progression.hasDash;
+    syncCompanionDashFlags();
+    // Saves created before narrative support must not replay the opening in later areas.
+    if (currentArea !== "agora" || progression.hasDash || progression.backpack || progression.suga) {
+      for (const flag of ["story_agora_intro","story_agora_husky_encounter","story_agora_husky_defeated"]) {
+        if (!(flag in (save.progression || {}))) progression[flag] = true;
+      }
+    }
+    if (progression.story_agora_intro || currentArea !== "agora") progression.story_farewell = true;
+    if (visited.has("bloque_21") || currentArea !== "agora") progression.story_b21_arrival = true;
+    if (progression.b20_clue) progression.story_b21_end = true;
+    if (progression.b14_coliseo_clue && !("story_misty_memory" in (save.progression||{}))) progression.story_misty_memory = progression.story_b14_backpack = true;
+    // Legacy saves already holding the permit must not repeat the new boss.
+    if(progression.b16_permit_b19)progression.b16_professor_defeated=true;
     saveCheckpointId = save.checkpointId || null;
     money = Math.max(0,Number(save.money)||0);
     equippedGadget=GADGET_IDS.includes(save.equippedGadget)&&ownedGadget(save.equippedGadget)?save.equippedGadget:null;
@@ -350,6 +394,7 @@ function loadSave() {
 }
 
 function saveGame() {
+  syncCompanionDashFlags();
   localStorage.setItem(
     ACTIVE_SAVE_KEY,
     JSON.stringify({
@@ -389,6 +434,32 @@ function actorOverlap(a,b) {
   return rectsOverlap(a,{...b,x:bx});
 }
 
+// Companion dash is an innate ability after rescue, independent of the map,
+// Copito's orb, Misty's claw and the optional Long Dash gadget. Keep legacy
+// flags in sync for existing map requirements, dev commands and old saves.
+function syncCompanionDashFlags(){
+  if(progression.mouse_roster)progression.mouse_dash=true;
+  if(progression.misty_roster)progression.misty_dash=true;
+}
+function canActorDash(actor){
+  if(actor===partner||mouseMode)return Boolean(progression.mouse_roster);
+  if(mistyMode)return Boolean(progression.misty_roster);
+  return player.hasDash;
+}
+function resetActorDash(actor){
+  actor.dashReady=true;
+  actor.dashTimer=0;
+}
+function beginActorDash(actor,requested){
+  if(!requested||actor.hurtTimer>0||actor.dashTimer>0||!actor.dashReady||!canActorDash(actor))return false;
+  actor.dashTimer=((actor===partner||mouseMode) ? .30 : .42)+(equipped("long_dash")?.16:0);
+  actor.dashReady=false;actor.grounded=false;actor.vy=0;
+  return true;
+}
+function updateActorDash(actor,wasDashing,dt){
+  if(wasDashing)actor.dashTimer=actor.vx===0?0:Math.max(0,actor.dashTimer-dt);
+  if(actor.grounded){resetActorDash(actor);actor.extraJump=false;}
+}
 function requirementsMet(requirement) {
   if (!requirement) return true;
   return (Array.isArray(requirement) ? requirement : [requirement])
@@ -402,6 +473,7 @@ function grantFlags(grants) {
     if (flag === "dash") progression.hasDash = true;
     if (flag === "world_map") progression.map_gadget = true;
   }
+  syncCompanionDashFlags();
   player.hasDash = Boolean(progression.hasDash);
 }
 function isGateOpen(gate) {
@@ -418,7 +490,7 @@ function placeAt(point) {
   player.x = point.x - player.width / 2;
   player.y = point.y - player.height;
   player.vx = player.vy = player.dashTimer = 0;
-  player.grounded = true; player.extraJump=false; dashReady = true; dropTimer = 0;
+  player.grounded = true; player.extraJump=false; resetActorDash(player); dropTimer = 0;
 }
 async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
   if (!LEVEL_PATHS[area] || loadingLevel) return false;
@@ -426,6 +498,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
   levelLoadError = "";
   try {
     const next = await loadTiledMap(LEVEL_PATHS[area]);
+    if(area==="bloque_14") void preloadXamanthaFlashback();
     if(!gadgetCatalog.length){
       try{const response=await fetch("./src/assets/items/gadgets.json");if(response.ok)gadgetCatalog=(await response.json()).items.filter(i=>i.stock==="julian_shop");}catch{}
     }
@@ -438,14 +511,23 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     const saved = preserveCheckpoint && Object.values(next.objects).flat().find(item => item.id === saveCheckpointId && ((next.objects.checkpoint||[]).includes(item)||(next.objects.spawn||[]).includes(item)||(next.objects.worldExit||[]).includes(item)));
     const spawn = saved || [...(next.objects.spawn||[]),...(next.objects.worldExit||[])].find(item => item.id === spawnId) || next.objects.spawn?.[0];
     if (!spawn) throw new Error("Falta el punto de inicio del mapa");
+    if (area === "agora") {
+      try {
+        const response = await fetch("./src/assets/maps/agora/agora_progression.json");
+        if (response.ok) agoraSurfaces = (await response.json()).surfaces || [];
+      } catch { agoraSurfaces = []; }
+    }
     activeLevel = next;
     currentArea = area;
     WORLD_WIDTH = next.width; WORLD_HEIGHT = next.height;
+    professorFight=null;
     levelEnemies = (next.objects.enemy || []).map(item => ({
       x: item.x - 12, y: item.y - 26, width: 24, height: 26,
       kind: item.properties.kind||item.properties.enemyType, vx: 45, vy:0, health: 3, alive: !defeatedEnemies.has(area+":"+item.id), persistent:!!item.properties.persistentDefeat, spawnX:item.x-12, spawnY:item.y-26,
-      id: item.id, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
+      id: item.id, respawnSeconds: Number(item.properties.respawnSeconds)||0, respawnTimer:0, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
     }));
+    const professor=levelEnemies.find(e=>e.kind==="professor");
+    if(professor)Object.assign(professor,{width:44,height:68,x:professor.spawnX+12-22,y:professor.spawnY+26-68,health:PROFESSOR_HP,alive:false});
     scout = false; focusMouse = false; puzzleHold = {}; checkpointContacts.clear();
     // Once rescued, the duo is a global playable roster; portals do not change selection.
     if(!progression.mouse_roster) mouseMode=false;
@@ -461,6 +543,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     partner=null; visited.add(area);
     sugaCast = null;barrierTimer=0;
     placeAt(spawn);
+    if (area === "agora") agoraFloor = agoraFloorAt(player, agoraSurfaces, next.tileSize);
     coliseoArrivalX = area==="coliseo"?centerX(player):null;
     player.hurtTimer=player.knockback=player.invulnerable=player.attackTimer=0;
     saveCheckpointId = spawn.id;
@@ -481,7 +564,8 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
 function colliders(actor=focusMouse&&partner?partner:player) {
   if (!activeLevel) return [];
   const base = activeLevel.solid.concat(activeLevel.oneway,
-    (activeLevel.objects.abilityGate || []).filter(g => !isGateOpen(g)));
+    (activeLevel.objects.abilityGate || []).filter(g => !isGateOpen(g)),
+    professorFight ? arenaWalls(professorFight.arena) : []);
   if(!wrapsActor(actor)) return base;
   const seam=base.filter(c=>currentArea!=="bloque_14"||c.y>=1344);
   return base.concat(seam.filter(c=>c.x<64).map(c=>({...c,x:c.x+WORLD_WIDTH})),seam.filter(c=>c.x+c.width>WORLD_WIDTH-64).map(c=>({...c,x:c.x-WORLD_WIDTH})));
@@ -558,6 +642,17 @@ function checkArena(){
 }
 function hurtEnemy(e, amount, direction) {
   if (!e.alive) return false;
+  if(e.kind==="professor"){
+    if(!professorFight || e.hurtTimer>0)return false;
+    e.health=Math.max(0,e.health-amount);e.hurtTimer=.18;
+    if(!e.health){
+      e.alive=false;professorFight=null;sugaCast=null;
+      grantFlags("b16_professor_defeated");saveGame();
+      openDialogue({name:"PROFESOR",portrait:"./src/assets/portraits/b16_professor.png",lines:["¡Está bien, está bien! Llévense los permisos del Bloque 19. ¡Pero fuera de mi laboratorio!"],onClose:()=>showMessage("Recoge los permisos con E",5)});
+    }
+    return true;
+  }
+  if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);
   e.health = Math.max(0, e.health - amount);
   e.hurtTimer = .48;
   e.knockback = direction * 145;
@@ -565,6 +660,7 @@ function hurtEnemy(e, amount, direction) {
   e.mode = "hurt";
   if (e.health === 0) {
     e.alive = false;
+    e.respawnTimer=e.respawnSeconds;
     if(e.persistent)defeatedEnemies.add(currentArea+":"+e.id);
     money += e.reward;
     if (progression.food) {
@@ -572,6 +668,9 @@ function hurtEnemy(e, amount, direction) {
       if (foodKills === FOOD_KILLS) showMessage("Ración lista · pulsa H");
       else showMessage("Comida: " + foodKills + "/" + FOOD_KILLS);
     } else showMessage("Enemigo derrotado");
+    if (currentArea === "agora" && e.id === "enemy_1" && !progression.backpack) {
+      playAgoraStory("firstHuskyDefeated", "story_agora_husky_defeated");
+    }
     checkArena();saveGame();
   }
   return true;
@@ -590,11 +689,11 @@ function clawObject(actor){
   const target=objects.find(o=>!requirementsMet(o.properties.sets)&&actorNear(actor,o,56)&&actor.facing*deltaX(o.x,centerX(actor),actor.y+actor.height)>=-12);
   if(!target)return false;
   const p=target.properties;
-  if(!requirementsMet(p.requires||p.requiresFlags)){showMessage("Primero desactiva el ojo mágico con los ratones");return true;}
+  if(!requirementsMet(p.requires||p.requiresFlags)){showMessage(currentArea==="intercampus"?"Primero activa las placas con los ratones":"Primero desactiva el ojo mágico con los ratones");return true;}
   if(p.actor!=="misty"||p.hitType!=="claw")return false;
   const id=currentArea+":"+target.id;
   objectHits[id]=Math.min(p.hits,(objectHits[id]||0)+1);
-  if(objectHits[id]===p.hits){grantFlags(p.sets);showMessage(target.id==="b14_safe"?"¡Caja abierta! Pulsa E para leer la pista.":"¡Alarma de fantasía rota!",4);}
+  if(objectHits[id]===p.hits){grantFlags(p.sets);showMessage(target.id==="b14_safe"?"¡Caja abierta! Pulsa E para recoger la mochila.":target.id==="intercampus_crate"?"¡Caja abierta! Recupera a Nachito con E.":"¡Alarma de fantasía rota!",4);}
   else showMessage("Garra de Misty · "+objectHits[id]+"/"+p.hits);
   saveGame();return true;
 }
@@ -615,6 +714,7 @@ function playerAttack(actor=player) {
   };
   for (const e of levelEnemies) {
     if (e.alive && actorOverlap(hitbox, e)) hurtEnemy(e, 1, actor.facing);
+    if (activeDialogue) break;
   }
 }
 
@@ -711,10 +811,40 @@ function damagePlayer(actor=player, source=null) {
   saveGame();
 }
 
+function laserBotSurfaces(bot) {
+  let list=colliders(bot);
+  if(wrapsActor(bot)){
+    const range=LASER_BOT_RANGE+32;
+    const local=list.filter(c=>c.x>=0&&c.x<WORLD_WIDTH&&(currentArea!=="bloque_14"||c.y>=1344));
+    list=list.concat(local.filter(c=>c.x<range).map(c=>({...c,x:c.x+WORLD_WIDTH})),
+      local.filter(c=>c.x+c.width>WORLD_WIDTH-range).map(c=>({...c,x:c.x-WORLD_WIDTH})));
+  }
+  const x=centerX(bot),y=bot.y;
+  return list.filter(c=>c.x<=x+LASER_BOT_RANGE+40&&c.x+c.width>=x-LASER_BOT_RANGE-40&&c.y<=y+80&&c.y+c.height>=y-80);
+}
 function updateLevelEnemies(dt) {
   const surfaces = colliders();
   for (const e of levelEnemies) {
-    if (!e.alive) continue;
+    if(e.kind==="professor"){updateProfessor(dt,e);continue;}
+    if (!e.alive) {
+      if(e.respawnSeconds>0){
+        e.respawnTimer=Math.max(0,e.respawnTimer-dt);
+        const nearSpawn=activeActors().some(a=>Math.abs(centerX(a)-e.spawnX)<160&&Math.abs(a.y-e.spawnY)<100);
+        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0});
+      }
+      continue;
+    }
+    const laserBot=e.kind===LASER_BOT_KIND;
+    const distanceX=(a,b)=>deltaX(a,b,e.y+e.height);
+    if(laserBot){
+      e.laserCooldown=Math.max(0,(e.laserCooldown||0)-dt);
+      if(!e.laserAttack&&e.laserCooldown===0&&e.hurtTimer<=0){
+        const nearby=activeActors().filter(a=>Math.abs(distanceX(centerX(a),centerX(e)))<=LASER_BOT_RANGE&&Math.abs(a.y+a.height-e.y-e.height)<=36);
+        if(nearby.length&&actorSupport(e,colliders(e))){
+          startBotLaser(e,nearby.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX);
+        }
+      }
+    }
     const steps = Math.max(1, Math.ceil(dt*120));
     for (let i=0;i<steps;i++) {
       const h = dt/steps;
@@ -725,9 +855,12 @@ function updateLevelEnemies(dt) {
         e.mode = "hurt";
         e.vx = e.knockback;
         e.knockback *= Math.pow(.04,h);
+      } else if(laserBot&&e.laserAttack){
+        e.vx=0;
+        e.mode=botLaserPhase(e.laserAttack);
       } else {
         const support = actorSupport(e,surfaces);
-        const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&(currentArea!=="bloque_14"||actorDistance(e,a)<=260))
+        const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&(!["bloque_14","bloque_20","intercampus"].includes(currentArea)||actorDistance(e,a)<=260))
           .sort((a,b)=>actorDistance(e,a)-actorDistance(e,b))[0];
         const chase = Boolean(target);
         e.mode = chase ? "chase" : "patrol";
@@ -762,8 +895,19 @@ function updateLevelEnemies(dt) {
       }
     }
     if (e.y > WORLD_HEIGHT-(wrapsActor(e)?0:96)) {
-      if(e.persistent){e.x=e.spawnX;e.y=e.spawnY;e.vx=e.vy=0;e.hurtTimer=0;}else e.alive=false;
+      if(laserBot)cancelBotLaser(e);
+      if(e.persistent){e.x=e.spawnX;e.y=e.spawnY;e.vx=e.vy=0;e.hurtTimer=0;}else {e.alive=false;e.respawnTimer=e.respawnSeconds;}
       continue;
+    }
+    if(laserBot&&e.laserAttack){
+      const shot=e.laserAttack;
+      const actors=activeActors();
+      const hitIds=stepBotLaser(e,dt,actors.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX);
+      if(e.laserAttack)e.mode=botLaserPhase(e.laserAttack);
+      for(const id of hitIds){
+        const actor=activeActors().find(a=>actorName(a)===id);
+        if(actor)damagePlayer(actor,{...shot.origin,width:0,height:0});
+      }
     }
     // Select the actor that actually made contact; damage is shared, recoil is local.
     const hit = activeActors().filter(a=>actorOverlap(a,e))
@@ -791,6 +935,7 @@ function createPartner() {
 function insideB16(x,feet){return x>768||feet<3072;}
 function teamOnly(){return currentArea==="bloque_16"&&insideB16(centerX(player),player.y+player.height);}
 function selectCharacter(character,force=false){
+  if(professorFight){showMessage("Termina el combate antes de cambiar de mascota");return;}
   if(!activeLevel||loadingLevel)return;
   if(character==="mice"&&!progression.mouse_roster||character==="misty"&&!progression.misty_roster)return;
   if(character==="copito"&&teamOnly()){showMessage("Copito espera en la entrada");return;}
@@ -799,9 +944,9 @@ function selectCharacter(character,force=false){
   }
   if(partner && !actorNear(partner,{x:centerX(player),y:player.y+player.height},48)){showMessage("Reúne a los ratones primero");return;}
   mouseMode=character==="mice";mistyMode=character==="misty";split=mouseMode;
-  setBody(mouseMode);partner=null;if(split)createPartner();
+  setBody(mouseMode);resetActorDash(player);partner=null;if(split)createPartner();
   scout=false;focusMouse=false;puzzleHold={};sugaCast=null;saveGame();
-  showMessage(mouseMode?"Algodón: WASD · Misky: flechas · R: reunir":mistyMode?"Misty activa · J: garra":"Copito activo · Q: olfato",4);
+  showMessage(mouseMode?"Algodón: WASD/K · Misky: flechas/L · R: reunir":mistyMode?"Misty activa · J: garra · K: dash":"Copito activo · Q: olfato",4);
 }
 function toggleMice(force=false){
   selectCharacter(mouseMode?(teamOnly()?"misty":"copito"):"mice",force);
@@ -811,6 +956,7 @@ function toggleMisty(){
   selectCharacter(mistyMode?(teamOnly()?"mice":"copito"):"misty");
 }
 function toggleSplit(){
+  if(professorFight){showMessage("Los ratones deben mantenerse separados durante el combate");return;}
   if(!mouseMode || !progression.mouse_split)return;
   if(split && !actorNear(partner,{x:player.x+player.width/2,y:player.y+player.height},48)){
     showMessage("Acerca a ambos ratones para reunirlos");return;
@@ -822,6 +968,9 @@ function toggleSplit(){
 function toggleScout(){
   if(mouseMode || mistyMode || !progression.copito_scent || !activeLevel)return;
   if(!scout && (!player.grounded || player.dashTimer>0)){showMessage("Detente en el suelo para buscar pistas");return;}
+  if(!scout&&currentArea==="intercampus"&&!progression.intercampus_scent&&(activeLevel.objects.scent||[]).some(o=>near(o,65))){
+    grantFlags("intercampus_scent");saveGame();showMessage("¡Rastro de Nachito localizado! Ahora activa las dos placas con los ratones.",5);return;
+  }
   scout=!scout; keys.clear();pressed.clear();
   if(scout){player.vx=player.vy=0;showMessage("Olfato · mueve la cámara con WASD o flechas · Q para volver",5);}
   else snapCamera();
@@ -834,6 +983,14 @@ function updateScout(dt){
   camera.x=wrap()?mod(camera.x+dx*speed,WORLD_WIDTH):Math.max(0,Math.min(WORLD_WIDTH-CAM_W,camera.x+dx*speed));
 }
 function updatePuzzles(dt){
+  if(currentArea==="intercampus"){
+    if(!progression.intercampus_scent||progression.intercampus_mice)return;
+    const plates=(activeLevel.objects.switch||[]).filter(o=>o.properties.puzzleId==="intercampus_mice");
+    const held=mouseMode&&split&&partner&&plates.length===2&&plates.every(o=>{const a=o.properties.acceptedActor==="algodon"?player:partner;return a.grounded&&actorNear(a,o,18);});
+    puzzleHold.intercampus_mice=held?(puzzleHold.intercampus_mice||0)+dt:0;
+    if(puzzleHold.intercampus_mice>=.5){grantFlags("intercampus_mice");saveGame();showMessage("¡Circuito encendido! Reúne los ratones y cambia a Misty (V) en el checkpoint.",5);}
+    return;
+  }
   if(currentArea==="bloque_16"){
     for(const eye of activeLevel.objects.fantasyCamera||[]){
       const p=eye.properties;
@@ -864,28 +1021,69 @@ function updatePartner(dt){
   if(move && !a.dashTimer && !a.hurtTimer)a.facing=move;
   jumpActor(a,pressed.has("ArrowUp"),move,416);
   if(!a.hurtTimer && pressed.has("ArrowDown")){a.dropTimer=.24;a.vy=Math.max(a.vy,64);}
-  if(!a.hurtTimer && pressed.has("KeyL")&&progression.mouse_dash&&a.dashReady){a.dashTimer=equipped("long_dash")?.46:.30;a.dashReady=false;a.vy=0;}
+  beginActorDash(a,pressed.has("KeyL"));
   for(let i=0,n=Math.max(1,Math.ceil(dt*120));i<n;i++){
     const h=dt/n; a.dropTimer=Math.max(0,a.dropTimer-h);
     const dash=a.dashTimer>0;
     a.vx=a.hurtTimer>0?a.knockback:dash?a.facing*707.2:move*player.speed;
     a.hurtTimer=Math.max(0,a.hurtTimer-h);
     a.vy=dash?0:Math.min(touchingWall(a,move)?85:1056,a.vy+GRAVITY*h);moveAndCollide(a,h);
-    if(dash)a.dashTimer=a.vx?Math.max(0,a.dashTimer-h):0;
-    if(a.grounded){a.dashReady=true;a.dashTimer=0;a.extraJump=false;}
+    updateActorDash(a,dash,h);
   }
   a.attackTimer=Math.max(0,a.attackTimer-dt);
   if(pressed.has("KeyU")&&!mousePogo(a,keys.has("ArrowDown")))playerAttack(a);
   if(a.y+a.height>=WORLD_HEIGHT||a.y<-a.height||(activeLevel.objects.hazard||[]).some(h=>rectsOverlap(a,h))){respawn();showMessage("Los dos ratones vuelven al checkpoint");}
 }
 
+function resetProfessorFight(){
+  professorFight=null;
+  const e=levelEnemies.find(e=>e.kind==="professor");
+  if(e)Object.assign(e,{alive:false,health:PROFESSOR_HP,hurtTimer:0,mode:"idle",x:e.spawnX+12-e.width/2,y:e.spawnY+26-e.height});
+}
+function startProfessorFight(){
+  if(currentArea!=="bloque_16"||professorFight||progression.b16_professor_defeated||activeDialogue||(!mistyMode&&!mouseMode))return false;
+  const arena=activeLevel.objects.bossArena?.[0],boss=levelEnemies.find(e=>e.kind==="professor");
+  if(!arena||!boss||!requirementsMet(arena.properties.requiresFlags))return false;
+  if(!activeActors().every(a=>a.x>=arena.x+6&&a.x+a.width<=arena.x+arena.width-6&&a.y>=arena.y&&a.y+a.height<=arena.y+arena.height+2&&a.y+a.height>arena.y+arena.height-130))return false;
+  const cp=activeLevel.objects.checkpoint.find(o=>o.id==="b16_checkpoint_professor");
+  saveCheckpointId=cp.id;player.checkpointX=cp.x-player.width/2;player.checkpointY=cp.y-player.height;
+  resetProfessorFight();boss.alive=true;boss.direction=1;
+  professorFight=createProfessorFight(arena,activeLevel.objects.bossCamera);
+  saveGame();
+  openDialogue({name:"PROFESOR",portrait:"./src/assets/portraits/b16_professor.png",lines:["¡¿Animales en mi laboratorio?! ¡Aquí no se admiten mascotas!","¡A ver si logran esquivar mis reactivos y las cámaras!"],onClose:()=>showMessage("Cámaras: apuntan a tu posición de hace 2 segundos. ¡Muévete!",5)});
+  return true;
+}
+function updateProfessor(dt,boss){
+  if(!professorFight||!boss.alive||activeDialogue)return;
+  const fight=professorFight,actors=activeActors();
+  const closest=actors.slice().sort((a,b)=>Math.abs(centerX(a)-centerX(boss))-Math.abs(centerX(b)-centerX(boss)))[0];
+  const difference=centerX(closest)-centerX(boss);
+  boss.direction=Math.sign(difference)||boss.direction;
+  boss.hurtTimer=Math.max(0,boss.hurtTimer-dt);
+  if(!fight.windup && !boss.hurtTimer && Math.abs(difference)>45){
+    boss.mode="walk";
+    boss.x=Math.max(fight.arena.x+4,Math.min(fight.arena.x+fight.arena.width-boss.width-4,boss.x+boss.direction*52*dt));
+  }else boss.mode="idle";
+  const hits=stepProfessorFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})));
+  for(const hit of hits){
+    if(professorFight!==fight)break;
+    const actor=actors.find(a=>actorName(a)===hit.actorId);
+    if(actor)damagePlayer(actor,{x:hit.source.x,y:hit.source.y,width:0,height:0});
+  }
+}
 function respawn() {
+  if(professorFight)resetProfessorFight();
+  for(const e of levelEnemies)if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);
   sugaCast = null;barrierTimer=0;
   player.x = player.checkpointX; player.y = player.checkpointY;
   player.vx = player.vy = player.dashTimer = player.hurtTimer = player.knockback = player.attackTimer = 0;
-  player.grounded = true; player.extraJump=false; dashReady = true; dropTimer = 0;
+  player.grounded = true; player.extraJump=false; resetActorDash(player); dropTimer = 0;
   scout=false;focusMouse=false;puzzleHold={};checkpointContacts.clear();if(split)createPartner();
   snapCamera();
+}
+function playStory(scene,flag,onComplete){
+  if(progression[flag]||activeDialogue)return false;
+  return playColiseoCards(openDialogue,storyScenes[scene],()=>{grantFlags(flag);saveGame();onComplete?.();});
 }
 function playColiseoSuggestion(onComplete){
   if(progression.coliseo_suggestion_seen)return false;
@@ -895,9 +1093,8 @@ function playColiseoSuggestion(onComplete){
 }
 function startColiseoPunchline(event){
   const finish=()=>{
-    const alreadyRewarded=requirementsMet(event.properties.reward);
-    grantFlags([event.properties.sets,event.properties.reward,"coliseo_scene_seen"]);
-    saveGame();if(!alreadyRewarded)showMessage("¡Segundo bolsillo de la mochila recibido!",5);
+    grantFlags([event.properties.sets,"coliseo_scene_seen"]);
+    saveGame();
   };
   const play=()=>playColiseoCards(openDialogue,coliseoPunchline,finish);
   if(!progression.coliseo_suggestion_seen)return playColiseoSuggestion(play);
@@ -913,7 +1110,15 @@ function checkColiseoScene(){
 }
 
 function interactMap() {
+  if(startProfessorFight())return;
   if(checkColiseoScene())return;
+  if(currentArea==="bloque_14"&&progression.b14_coliseo_clue&&!progression.story_b14_backpack&&playStory("b14Backpack","story_b14_backpack",()=>playColiseoSuggestion()))return;
+  if(currentArea==="bloque_14"&&progression.misty_roster&&!progression.story_misty_memory&&!(DEV_ENABLED&&devMistyManual)&&playStory("mistyMemory","story_misty_memory"))return;
+  for(const npc of activeLevel.objects.storyNpc||[]){
+    const p=npc.properties;
+    if(!requirementsMet(p.requires)||progression[p.flag]||!activeActors().some(a=>actorNear(a,npc,80)))continue;
+    if(playStory(p.scene,p.flag,()=>{if(p.grants){grantFlags(p.grants);saveGame();showMessage("¡Mochila y mapa actualizados! Intercampus o Bloque 16.",5);}}))return;
+  }
   const contacts = new Set();
   const previousContacts = checkpointContacts;
   checkpointContacts = contacts;
@@ -931,16 +1136,20 @@ function interactMap() {
       grantFlags(cp.properties.grants);
       if (cp.id === "cp_dash") showMessage("Orbe adquirido: dash con K o Shift", 4);
       else if (cp.id === "cp_suga") {
-        openDialogue({name:"SUGA",portrait:"./src/assets/portraits/gata_portrait.png",portraitAlt:"Suga",theme:"cat",lines:["¿Todavía aquí, Copito?","Si quieres encontrar a Xamantha, sube por la escalera oriental."]});
+        openDialogue({...agoraDialogues.suga, onClose: () => showMessage("F: invoca a Suga · cura en los checkpoints", 4)});
       } else showMessage("Checkpoint activado");
     } else if (changed) showMessage("Checkpoint guardado");
     if (changed || first) saveGame();
+    if (activeDialogue) return;
   }
   for (const npc of activeLevel.objects.npcShop || []) {
     if (!near(npc) || !requirementsMet(npc.properties.requires) || requirementsMet(npc.properties.grants)) continue;
     grantFlags(npc.properties.grants);
-    if (npc.id === "julian") openDialogue({name:"JULIÁN",portrait:"./src/assets/portraits/julian_excited.png",portraitAlt:"Julián",lines:["¡Copito! Te preparé esta mochila.","Toma el mapa de El Volador. Abre la mochila con I o con su icono. Pulsa M o toca el mapa plegable. Busca la rampa oeste."]});
+    if (currentArea === "agora" && npc.id === "julian") {
+      openDialogue({...agoraDialogues.backpack, onClose: () => showMessage("I: mochila · M: mapa · busca el Bloque 21", 5)});
+    }
     saveGame();
+    if (activeDialogue) return;
   }
   if(pressed.has("KeyE")&&merchantNearby()){openMerchant();return;}
   if(pressed.has("KeyE")){
@@ -949,7 +1158,8 @@ function interactMap() {
       if(p.character!=="misty"||!near(o,56)||requirementsMet(p.sets))continue;
       if(!requirementsMet(p.requires)){showMessage("Derrota los 12 robots de la arena");continue;}
       if(partner&&!actorNear(partner,{x:centerX(player),y:player.y+player.height},48)){showMessage("Reúne al equipo para rescatar a Misty");continue;}
-      grantFlags(p.sets);selectCharacter("misty",true);saveGame();showMessage("¡Misty rescatada! J: garra · V: cambiar en checkpoints",5);
+      grantFlags(p.sets);selectCharacter("misty",true);saveGame();
+      if(playStory("mistyMemory","story_misty_memory",()=>showMessage("¡Misty rescatada! J: garra · V: cambiar en checkpoints",5)))return;
     }
     for(const o of [...(activeLevel.objects.event||[]),...(activeLevel.objects.permit||[])]){
       if(o.id==="coliseo_laugh_event")continue; // automatic cinematic, never an E pickup
@@ -986,16 +1196,20 @@ function interactMap() {
         !requirementsMet(clue.properties.requires) || !activeActors().some(a=>actorNear(a,clue,56))) continue;
       grantFlags(clue.properties.sets);
       saveGame();
-      showMessage(currentArea==="bloque_20"?"¡Cinta lila de Xamantha! Bloque 14 desbloqueado.":"¡Pista de Xamantha! Coliseo y Bloque 16 desbloqueados.",5);
-      if(currentArea==="bloque_14"&&clue.id==="b14_coliseo_clue"&&playColiseoSuggestion())return;
+      if(currentArea==="intercampus"){playStory("nachito","story_nachito_letter");return;}
+      showMessage(currentArea==="bloque_20"?"¡Manilla lila XKHC de Xamantha! Bloque 14 desbloqueado.":"¡Mochila de Xamantha! Coliseo y Bloque 16 desbloqueados.",5);
+      if(currentArea==="bloque_14"&&clue.id==="b14_coliseo_clue"&&playStory("b14Backpack","story_b14_backpack",()=>playColiseoSuggestion()))return;
     }
   }
   for (const exit of activeLevel.objects.worldExit || []) {
     if (!activeActors().some(a=>actorNear(a,exit,24)) || !pressed.has("KeyE")) continue;
     if (!requirementsMet(exit.properties.requires)) { showMessage("Salida todavía bloqueada"); continue; }
     const target = exit.properties.targetArea;
+    if(currentArea==="agora"&&target==="coliseo"&&!progression.b14_coliseo_clue){showMessage("Primero sigue las pistas de Xamantha");continue;}
     if(LEVEL_PATHS[target]){
       if(!activeActors().every(a=>actorNear(a,exit,64))){showMessage("Reúne al equipo antes de salir");continue;}
+      if(currentArea==="agora"&&target==="bloque_21"&&playStory("b21Arrival","story_b21_arrival",()=>switchLevel(target,exit.properties.targetSpawn)))return;
+      if(currentArea==="bloque_21"&&target==="bloque_20"&&playStory("b21End","story_b21_end",()=>switchLevel(target,exit.properties.targetSpawn)))return;
       if(currentArea==="bloque_14"&&target==="coliseo"&&!progression.coliseo_suggestion_seen){
         if(playColiseoSuggestion(()=>switchLevel(target,exit.properties.targetSpawn)))return;
       }
@@ -1027,9 +1241,7 @@ function updatePlayer(dt) {
   if (!player.hurtTimer && ((!split && pressed.has("ArrowDown")) || pressed.has("KeyS"))) {
     dropTimer = .24; player.grounded = false; player.vy = Math.max(player.vy,64);
   }
-  if (!player.hurtTimer && dash && (mouseMode?progression.mouse_dash:mistyMode?progression.misty_claw:player.hasDash) && dashReady) {
-    player.dashTimer = (mouseMode ? .30 : .42) + (equipped("long_dash")?.16:0); dashReady = false; player.grounded = false; player.vy = 0;
-  }
+  beginActorDash(player,dash);
   player.attackTimer = Math.max(0, player.attackTimer - dt);
   player.invulnerable = Math.max(0, player.invulnerable - dt);
   const steps = Math.max(1, Math.ceil(dt*120));
@@ -1041,13 +1253,19 @@ function updatePlayer(dt) {
     player.hurtTimer=Math.max(0,player.hurtTimer-h);
     player.vy = dashing ? 0 : Math.min(touchingWall(player,move)?85:1056,player.vy+GRAVITY*h);
     moveAndCollide(player,h);
-    if (dashing) player.dashTimer = player.vx === 0 ? 0 : Math.max(0, player.dashTimer-h);
-    if (player.grounded) { dashReady=true; player.dashTimer=0; player.extraJump=false; }
+    updateActorDash(player,dashing,h);
   }
   if(!wrapsActor(player))player.x = Math.max(0,Math.min(WORLD_WIDTH-player.width,player.x));
   if (player.y + player.height >= WORLD_HEIGHT-(wrapsActor(player)?0:96) || player.y < -player.height ||
       (activeLevel.objects.hazard||[]).some(h=>rectsOverlap(player,h))) { respawn(); return; }
+  if (currentArea === "agora" && !mouseMode && !progression.backpack && !progression.story_agora_husky_encounter) {
+    const husky = levelEnemies.find(e => e.id === "enemy_1" && e.alive);
+    if (husky && actorDistance(player, husky) <= 175 &&
+        Math.abs(player.y + player.height - husky.y - husky.height) <= 100 &&
+        playAgoraStory("firstHusky", "story_agora_husky_encounter")) return;
+  }
   if (pressed.has("KeyJ")&&!mousePogo(player,keys.has("KeyS")||(!split&&keys.has("ArrowDown")))) playerAttack();
+  if (activeDialogue) return;
   updatePartner(dt);updatePuzzles(dt);
   interactMap();
   if (!activeDialogue && inventoryBox.hidden) {
@@ -1059,12 +1277,13 @@ function updatePlayer(dt) {
 }
 
 function update(dt) {
-  if (paused || introActive || activeDialogue || loadingLevel || !activeLevel) {
+  if (paused || devConsoleVisible || introActive || activeDialogue || loadingLevel || !activeLevel) {
     syncQuickActions();
     pressed.clear();
     return;
   }
   updatePlayer(dt);
+  if(activeDialogue){syncQuickActions();pressed.clear();return;}
   if(scout){syncQuickActions();messageTimer=Math.max(0,messageTimer-dt);pressed.clear();return;}
   copitoAnimator.update(player, dt);
 
@@ -1114,6 +1333,10 @@ function drawWorld() {
       ctx.drawImage(tileImage,(n%ts.columns)*tile,Math.floor(n/ts.columns)*tile,tile,tile,col*tile,row*tile,tile,tile);
     }
   }
+  if(currentArea==="intercampus"&&spriteIntercampusBus.complete&&spriteIntercampusBus.naturalWidth){
+    // Parked shuttles are scenery; their pixels never change collision geometry.
+    for(const x of [384,1680,3008])if(x+350>camera.x&&x<camera.x+CAM_W)ctx.drawImage(spriteIntercampusBus,x,414,350,174);
+  }
   // A gate is an object: opening it never erases the solid/decor layers.
   for(const gate of activeLevel.objects.abilityGate||[]) {
     if(isGateOpen(gate)) continue;
@@ -1127,6 +1350,12 @@ function drawWorld() {
     }
   }
   drawMapObjects();drawLevelEnemies();drawPlayer();drawSuga();if(partner)drawMouse(partner,"misky");
+  for(const e of levelEnemies){
+    if(!e.alive||!e.laserAttack)continue;
+    const phase=botLaserPhase(e.laserAttack);
+    if(phase==="charge"||phase==="fire")drawLaserBeam(ctx,e.laserAttack,phase==="fire");
+  }
+  if(professorFight)drawProfessorHazards(ctx,professorFight);
   if (devOverlay.hitboxes) {
     ctx.strokeStyle="#ff4bd8";ctx.lineWidth=1;
     for(const actor of activeActors()){
@@ -1201,21 +1430,23 @@ function drawMapObjects() {
       const collected=requirementsMet(clue.properties.sets);
       const x=clue.x,y=clue.y-26+Math.sin(performance.now()/250)*3;
       ctx.save();ctx.globalAlpha=.22;ctx.fillStyle="#edb1ff";ctx.beginPath();ctx.arc(x,y,43,0,Math.PI*2);ctx.fill();ctx.restore();
-      // High-contrast bow with two tails, ~60 world pixels wide.
-      ctx.strokeStyle="#54295f";ctx.lineWidth=3;ctx.fillStyle="#da9aff";
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-28,y-19);ctx.lineTo(x-31,y+8);ctx.lineTo(x-8,y+4);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+28,y-19);ctx.lineTo(x+31,y+8);ctx.lineTo(x+8,y+4);ctx.closePath();ctx.fill();ctx.stroke();
-      ctx.beginPath();ctx.moveTo(x-7,y+1);ctx.lineTo(x-17,y+25);ctx.lineTo(x-6,y+19);ctx.lineTo(x+1,y+25);ctx.lineTo(x+6,y+2);ctx.fill();ctx.stroke();
-      ctx.beginPath();ctx.moveTo(x+7,y+1);ctx.lineTo(x+17,y+25);ctx.lineTo(x+6,y+19);ctx.lineTo(x-1,y+25);ctx.lineTo(x-6,y+2);ctx.fill();ctx.stroke();
-      ctx.fillStyle="#f8d6ff";ctx.fillRect(x-6,y-6,12,12);
-      label(x,y-52,"CINTA DE XAMANTHA");label(x,y-39,collected?"PISTA REGISTRADA":"E · RECOGER PISTA");
+      if(collected)continue;
+      ctx.strokeStyle="#54295f";ctx.lineWidth=15;ctx.beginPath();ctx.ellipse(x,y,28,16,0,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle="#c99aef";ctx.lineWidth=10;ctx.beginPath();ctx.ellipse(x,y,28,16,0,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle="#e6c1fa";ctx.fillRect(x-24,y-6,48,15);
+      ctx.fillStyle="#482651";ctx.font="bold 12px monospace";ctx.textAlign="center";ctx.fillText("XKHC",x,y+5);ctx.textAlign="left";
+      label(x,y-43,"MANILLA DE XAMANTHA");label(x,y-30,"E · RECOGER");
     }
   }
   for(const o of activeLevel.objects.breakable||[]){
     const broken=requirementsMet(o.properties.sets);
     ctx.fillStyle=broken?"#6d9580":"#4e596f";ctx.fillRect(o.x-24,o.y-48,48,48);
     ctx.strokeStyle="#dfcaff";ctx.lineWidth=2;ctx.strokeRect(o.x-19,o.y-43,38,38);
-    label(o.x,o.y-57,broken?"E · PISTA DE XAMANTHA":"CAJA FUERTE · MISTY");
+    const isNachito=o.id==="intercampus_crate";
+    if(o.id==="b14_safe"&&broken&&!progression.b14_coliseo_clue){
+      if(spriteXamanthaBag.complete&&spriteXamanthaBag.naturalWidth)ctx.drawImage(spriteXamanthaBag,o.x-17,o.y-43,34,38);else{ctx.fillStyle="#764b87";ctx.fillRect(o.x-17,o.y-37,34,32);ctx.fillStyle="#bd91dc";ctx.fillRect(o.x-13,o.y-20,26,11);ctx.strokeStyle="#ead3fa";ctx.strokeRect(o.x-8,o.y-44,16,8);}
+    }
+    label(o.x,o.y-57,broken?(isNachito?"CAJA ABIERTA":progression.b14_coliseo_clue?"MOCHILA RECOGIDA":"E · MOCHILA DE XAMANTHA"):(isNachito?"MISTY · J: GARRA":"CAJA FUERTE · MISTY"));
     if(!broken)label(o.x,o.y-69,(objectHits[currentArea+":"+o.id]||0)+"/"+o.properties.hits+" GARRAS");
   }
   const device=(o,id,w=44,h=44)=>{const im=deviceSprites[id];if(im?.complete&&im.naturalWidth)ctx.drawImage(im,o.x-w/2,o.y-h,w,h);else{ctx.fillStyle="#b7a4d4";ctx.fillRect(o.x-w/2,o.y-h,w,h);}};
@@ -1237,6 +1468,27 @@ function drawMapObjects() {
   for(const o of activeLevel.objects.permit||[]){
     if(requirementsMet(o.properties.sets))continue;
     device(o,"permit_0");label(o.x,o.y-49,requirementsMet(o.properties.requiresFlags)?"E · PERMISOS B19":"PERMISOS BLOQUEADOS");
+  }
+  for(const o of activeLevel.objects.storyNpc||[]){
+    const p=o.properties;if(!requirementsMet(p.requires))continue;
+    const im=p.npc==="julian"?spriteJulian:spriteAlcides;
+    if(im.complete&&im.naturalWidth)ctx.drawImage(im,o.x-24,o.y-64,48,64);
+    label(o.x,o.y-72,p.npc==="julian"?"JULIÁN":"ALCIDES");
+  }
+  for(const o of activeLevel.objects.scent||[]){
+    const done=progression.intercampus_scent;ctx.fillStyle=done?"#77dba1":"#c8a4e8";ctx.fillRect(o.x-12,o.y-32,24,32);
+    label(o.x,o.y-41,done?"RASTRO ENCONTRADO":"COPITO · Q: OLFATO");
+  }
+  if(currentArea==="intercampus"){
+    for(const o of activeLevel.objects.clue||[]){
+      if(requirementsMet(o.properties.sets))continue;
+      const ready=requirementsMet(o.properties.requires);
+      if(ready&&spriteNachito.complete&&spriteNachito.naturalWidth)ctx.drawImage(spriteNachito,o.x-26,o.y-55,52,52);
+      else {ctx.fillStyle="#78543f";ctx.fillRect(o.x-18,o.y-27,36,27);}
+      label(o.x,o.y-56,ready?"E · NACHITO Y CARTA":"NACHITO · CIRCUITO BLOQUEADO");
+    }
+    label(2560,450,"1. COPITO  ·  2. ALGODÓN + MISKY  ·  3. MISTY");
+    label(3040,520,"INTERCAMPUS → BLOQUE 16");
   }
   for(const o of activeLevel.objects.npc||[]){
     if(o.id==="b16_copito_wait"&&(mouseMode||mistyMode)){
@@ -1354,6 +1606,30 @@ function drawSuga() {
 function drawLevelEnemies() {
   for (const currentEnemy of levelEnemies) {
     if (!currentEnemy.alive) continue;
+    if(currentEnemy.kind==="professor"){
+      ctx.save();ctx.translate(centerX(currentEnemy),currentEnemy.y+currentEnemy.height);
+      ctx.scale(currentEnemy.direction,1);ctx.imageSmoothingEnabled=false;
+      const frame=currentEnemy.hurtTimer>0?3:professorFight?.windup?1:professorFight?.vials.some(v=>professorFight.time-v.start<.2)?2:currentEnemy.mode==="walk"&&Math.floor(professorFight.time*7)%2?1:0;
+      if(professorSprite.complete&&professorSprite.naturalWidth===384){
+        ctx.drawImage(professorSprite,frame*96,0,96,128,-33,-82,66,82);
+      }else{
+        ctx.fillStyle="#f0e0c6";ctx.fillRect(-22,-54,44,54);ctx.fillStyle="#81757d";ctx.fillRect(-17,-70,34,24);
+        ctx.fillStyle="#803d4e";ctx.fillRect(-4,-48,8,32);ctx.fillStyle="#3b233a";ctx.fillRect(-16,-62,12,4);ctx.fillRect(4,-62,12,4);
+      }
+      ctx.restore();continue;
+    }
+    if(currentEnemy.kind===LASER_BOT_KIND){
+      const idle=robotSprites[LASER_BOT_KIND],frame=botLaserFrame(currentEnemy.laserAttack);
+      const attack=frame!==null&&laserBotAttackSprite.complete&&laserBotAttackSprite.naturalWidth===512&&laserBotAttackSprite.naturalHeight===96;
+      const image=attack?laserBotAttackSprite:idle,scale=currentEnemy.height/80;
+      ctx.save();ctx.translate(centerX(currentEnemy),currentEnemy.y+currentEnemy.height);
+      ctx.scale(-currentEnemy.direction,1);ctx.imageSmoothingEnabled=false;
+      if(currentEnemy.hurtTimer>0)ctx.globalAlpha=.65;
+      if(attack)ctx.drawImage(image,frame*128,0,128,96,-64*scale,-88*scale,128*scale,96*scale);
+      else if(idle.complete&&idle.naturalWidth)ctx.drawImage(idle,-48*scale,-72*scale,96*scale,80*scale);
+      else{ctx.fillStyle="#ea6178";ctx.fillRect(-currentEnemy.width/2,-currentEnemy.height,currentEnemy.width,currentEnemy.height);}
+      ctx.restore();continue;
+    }
     const husky = !robotSprites[currentEnemy.kind];
     const hurt = husky && currentEnemy.hurtTimer>0 && huskyHurtSprite.complete && huskyHurtSprite.naturalWidth===288;
     const image = hurt ? huskyHurtSprite : robotSprites[currentEnemy.kind] || spriteHusky;
@@ -1381,10 +1657,10 @@ function drawLevelEnemies() {
 
 function drawHud() {
   ctx.save();
-  const areaName=({agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",coliseo:"COLISEO"})[currentArea]||"CAMPUS";
+  const areaName=({agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",coliseo:"COLISEO",intercampus:"INTERCAMPUS"})[currentArea]||"CAMPUS";
   const objective=currentArea==="bloque_14"&&!progression.misty_roster
     ?"Arena · "+levelEnemies.filter(e=>e.persistent&&!e.alive).length+"/12"
-    :currentArea==="bloque_16"?"Circuitos · "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3":"";
+    :currentArea==="bloque_16"?(professorFight?"Combate · archivo":progression.b16_professor_defeated?"Profesor derrotado":"Circuitos · "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3"):"";
   const w=mouseMode?248:225,h=objective?133:110;
   ctx.fillStyle="#1b3027";ctx.fillRect(15,15,w,h);
   ctx.fillStyle="#dcae58";ctx.fillRect(15,15,w,3);ctx.fillRect(15,18,3,h-3);
@@ -1418,6 +1694,12 @@ function drawHud() {
     ctx.textAlign = "left";
   }
 
+  if(professorFight){
+    const enemy=levelEnemies.find(e=>e.kind==="professor"),x=VIEW_WIDTH/2-155,y=20;
+    ctx.fillStyle="#30263e";ctx.fillRect(x,y,310,46);
+    ctx.fillStyle="#ead4af";ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillText("PROFESOR · ARCHIVO",VIEW_WIDTH/2,y+16);
+    ctx.fillStyle="#685267";ctx.fillRect(x+10,y+24,290,11);ctx.fillStyle="#e46b72";ctx.fillRect(x+10,y+24,290*enemy.health/PROFESSOR_HP,11);ctx.textAlign="left";
+  }
   if (devOverlay.coords || devOverlay.fps || devOverlay.state) {
     ctx.fillStyle="rgba(5, 8, 18, 0.88)";
     ctx.fillRect(VIEW_WIDTH-286,18,268,devOverlay.state?112:78);
@@ -1452,6 +1734,8 @@ function syncQuickActions() {
   const available = !!activeLevel && !loadingLevel && !locked && !titleScreenActive &&
     !activeDialogue && gameMenu.hidden && inventoryBox.hidden && worldMapBox.hidden;
   quickActions.hidden = !available;
+  if (currentArea === "agora" && activeLevel) agoraFloor = agoraFloorAt(player, agoraSurfaces, activeLevel.tileSize, agoraFloor);
+  agoraControls.hidden = !available || paused || currentArea !== "agora" || agoraFloor !== 1 || mouseMode || scout;
   quickBarrier.hidden=!equipped("barrier");quickBarrier.textContent=barrierCooldown>0?"Barrera · "+Math.ceil(barrierCooldown)+"s":"Barrera (B)";
   quickScout.hidden=mouseMode||mistyMode;quickScout.textContent=scout?"Volver (Q)":"Olfato (Q)";
   quickMice.hidden=!progression.mouse_roster;quickMice.textContent=mouseMode?(teamOnly()?"Misty (T)":"Copito (T)"):"Ratones (T)";
@@ -1490,13 +1774,13 @@ function useQuickAction(action) {
 }
 
 function togglePause() {
-  if (locked || titleScreenActive) return;
+  if (locked || titleScreenActive || activeDialogue) return;
   setMenuOpen(gameMenu.hidden);
 }
 
 function setMenuOpen(open) {
-  if (locked || activeDialogue?.cinematic) return;
-  if (open && activeDialogue) closeDialogue();
+  if (locked) return;
+  if (open && activeDialogue) return;
   if (open && !worldMapBox.hidden) closeWorldMap();
   if (open && !inventoryBox.hidden) closeInventory();
   gameMenu.hidden = !open;
@@ -1506,48 +1790,99 @@ function setMenuOpen(open) {
   keys.clear();pressed.clear();
 }
 
+let stopFlashback = () => {};
 function renderDialogueEnsemble(config){
+  stopFlashback();
+  stopFlashback = () => {};
+  flashbackRunning = false;
   const group=Array.isArray(config.portraits)&&config.portraits.length>0;
   dialogueBox.classList.toggle("ensemble-dialogue",group);
   dialogueBox.classList.toggle("coliseo-cutaway",Boolean(config.scene));
   dialogueEnsemble.hidden=!group;
   dialogueScene.hidden=!config.scene;
   dialogueScene.textContent=config.scene||"";
+  dialogueBox.classList.toggle("story-vignette",Boolean(config.vignette));
+  dialogueVignette.hidden=!config.vignette;
+  dialogueVignette.innerHTML=config.vignette==="pat-head"?'<img class="cinematic-art" src="'+config.illustration+'" alt="Xamantha acaricia a Copito">':config.vignette==="xamantha-flashback"?'<canvas class="flashback-canvas" data-clip="'+config.flashbackClip+'" width="'+xamanthaAnimation.stage.width+'" height="'+xamanthaAnimation.stage.height+'" role="img" aria-label="Recuerdo de Xamantha: deja su mochila y sale con ropa casual"></canvas>':"";
+  if (config.vignette==="xamantha-flashback") {
+    flashbackRunning = Boolean(config.timedLines);
+    const finish = () => {
+      if (activeDialogue !== config) return;
+      flashbackRunning = false;
+      dialogueLineIndex = config.lines.length - 1;
+      renderDialogueLine();
+    };
+    stopFlashback=playXamanthaFlashback(dialogueVignette.querySelector?.("canvas"),config.flashbackClip,{
+      isVisible: () => activeDialogue === config && !dialogueBox.hidden && !devConsoleVisible,
+      onProgress: elapsed => {
+        if (activeDialogue !== config || !config.timedLines) return;
+        let index = 0;
+        while (index + 1 < config.timedLines.length && elapsed >= config.timedLines[index+1]) index++;
+        if (index !== dialogueLineIndex) {dialogueLineIndex=index;renderDialogueLine();}
+      },
+      onComplete: finish,
+      onError: () => {
+        // Still allow reading both original lines if graphics cannot be decoded.
+        queueMicrotask(() => {if (activeDialogue === config) {flashbackRunning=false;renderDialogueLine();}});
+      },
+    });
+  }
+  dialogueMemory.hidden=true;dialogueMemory.innerHTML="";
   dialogueEnsemble.innerHTML=group?config.portraits.map(p=>'<figure><img src="'+p.src+'" alt="'+p.name+' riéndose"><figcaption>'+p.name+'</figcaption></figure>').join(""):"";
   return group;
 }
+function renderDialogueLine() {
+  const config = activeDialogue;
+  const line = config.lines[dialogueLineIndex];
+  const data = typeof line === "string" ? {text: line} : line;
+  dialogueName.textContent = data.name || config.name;
+  if (!config.portraits?.length) dialoguePortrait.src = data.portrait || config.portrait;
+  dialoguePortrait.alt = (data.portraitAlt || config.portraitAlt || config.name) +
+    (data.expression ? " · " + data.expression : "");
+  dialogueText.textContent = data.text;
+  dialogueBox.classList.toggle("cat-dialogue", (data.theme || config.theme) === "cat");
+  dialogueMemory.hidden=!data.memory;
+  dialogueMemory.innerHTML=data.memory?'<img src="'+data.memory+'" alt="Recuerdo de Xamantha">':"";
+  dialogueButton.disabled = flashbackRunning;
+  dialogueButton.textContent = flashbackRunning ? "Recuerdo en curso…" : dialogueLineIndex === config.lines.length - 1 ? (config.continueLabel || "Cerrar") : "Continuar";
+}
+
 function openDialogue(config) {
   if (locked || titleScreenActive || activeDialogue) return false;
   activeDialogue = config;
   dialogueLineIndex = 0;
-  dialogueName.textContent = config.name;
   const group=renderDialogueEnsemble(config);
   dialoguePortrait.hidden=group;
-  if(!group){dialoguePortrait.src=config.portrait;dialoguePortrait.alt=config.portraitAlt||config.name;}
   dialogueBox.classList.toggle("cat-dialogue", config.theme === "cat");
   dialogueBox.hidden = false;
-  dialogueText.textContent = config.lines[dialogueLineIndex];
-  dialogueButton.textContent = config.continueLabel||(config.lines.length > 1 ? "Continuar" : "Cerrar");
+  renderDialogueLine();
   paused = true;
   keys.clear();
   pressed.clear();
-  dialogueButton.focus();
+  syncQuickActions();
+  if(!flashbackRunning)dialogueButton.focus();
+  return true;
+}
+
+function playAgoraStory(scene, flag) {
+  if (currentArea !== "agora" || progression[flag]) return false;
+  if (!openDialogue(agoraDialogues[scene])) return false;
+  progression[flag] = true;
+  saveGame();
   return true;
 }
 
 function advanceDialogue() {
-  if (!activeDialogue) return;
+  if (!activeDialogue || flashbackRunning || devConsoleVisible) return;
   if (dialogueLineIndex < activeDialogue.lines.length - 1) {
     dialogueLineIndex += 1;
-    dialogueText.textContent = activeDialogue.lines[dialogueLineIndex];
-    dialogueButton.textContent =
-      dialogueLineIndex === activeDialogue.lines.length - 1 ? "Cerrar" : "Continuar";
+    renderDialogueLine();
     return;
   }
   closeDialogue();
 }
 
-function closeDialogue() {
+function closeDialogue(complete = true) {
   if (!activeDialogue) return;
   const onClose = activeDialogue.onClose;
   activeDialogue = null;
@@ -1561,7 +1896,8 @@ function closeDialogue() {
   keys.clear();
   pressed.clear();
   lastTime = performance.now();
-  if (onClose) onClose();
+  if (complete && onClose) onClose();
+  syncQuickActions();
 }
 
 function openWorldMap() {
@@ -1576,7 +1912,7 @@ function openWorldMap() {
   paused = true;
   keys.clear();
   pressed.clear();
-  const nodes=[["intercampus","Intercampus",136,195,false],["bloque_16","Bloque 16",402,190,progression.b14_coliseo_clue],["bloque_19","Bloque 19",652,132,progression.b16_permit_b19],["bloque_14","Bloque 14",263,419,progression.b20_clue],["bloque_20","Bloque 20",487,438,progression.b21_key],["bloque_21","Bloque 21",660,580,progression.food],["agora","Ágora",825,346,true],["coliseo","Coliseo",1000,580,progression.b14_coliseo_clue]];
+  const nodes=[["intercampus","Intercampus",136,195,progression.intercampus_unlocked],["bloque_16","Bloque 16",402,190,progression.b14_coliseo_clue],["bloque_19","Bloque 19",652,132,progression.b16_permit_b19],["bloque_14","Bloque 14",263,419,progression.b20_clue],["bloque_20","Bloque 20",487,438,progression.b21_key],["bloque_21","Bloque 21",660,580,progression.food],["agora","Ágora",825,346,true],["coliseo","Coliseo",1000,580,progression.b14_coliseo_clue]];
   const status=([id,,x,y,unlocked])=>id===currentArea?"current":visited.has(id)?"visited":unlocked?"unlocked":"locked";
   mapNodes.innerHTML=nodes.map(n=>`<g class="campus-node ${status(n)}" transform="translate(${n[2]} ${n[3]})"><circle r="19"/><text y="39">${n[1]}</text><text y="56" class="node-status">${({current:"Estás aquí",visited:"Visitado",unlocked:"Desbloqueado",locked:"Bloqueado"})[status(n)]}</text></g>`).join("");
   worldMapStatus.textContent="Zona actual: "+nodes.find(n=>n[0]===currentArea)?.[1]+" · Verde: visitado · Dorado: desbloqueado · Gris: bloqueado";
@@ -1592,7 +1928,7 @@ function closeWorldMap() {
 }
 
 window.addEventListener("keydown", (event) => {
-  if (titleScreenActive || locked) return;
+  if (titleScreenActive || locked || devConsoleVisible || event.defaultPrevented || event.code === "F2") return;
   if (event.code === "Escape" && !activeDialogue) {
     if (!inventoryBox.hidden) { closeInventory(); return; }
     if (!worldMapBox.hidden) { closeWorldMap(); return; }
@@ -1712,6 +2048,8 @@ document.querySelectorAll("[data-key]").forEach((button) => {
 });
 
 function resetCurrentGame() {
+  if(activeDialogue) closeDialogue(false);
+  devMistyManual=false;
   mistyMode=false;setBody(false);mouseMode=false;split=false;partner=null;scout=false;focusMouse=false;puzzleHold={};visited.clear();visited.add("agora");
   player.x = 96;
   player.y = 344;
@@ -1720,7 +2058,7 @@ function resetCurrentGame() {
   player.health = player.maxHealth;
   player.invulnerable = 0;
   player.attackTimer = 0;
-  player.dashTimer = 0;
+  resetActorDash(player);
   player.dashCooldown = 0;
   player.hasDash = false;
   player.checkpointX = 96;
@@ -1732,7 +2070,8 @@ function resetCurrentGame() {
   currentArea = "agora";
   saveCheckpointId = null; money = 0; collectedCoins.clear(); defeatedEnemies.clear();for(const id of Object.keys(objectHits))delete objectHits[id]; equippedGadget=equippedGadget2=null;shopMode=false;barrierTimer=barrierCooldown=0;
   foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
-  levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
+  professorFight=null;levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
+  agoraFloor = 1; agoraControls.hidden = true;
   player.hurtTimer=player.knockback=0;
   Object.keys(progression).forEach((key) => {
     progression[key] = key==="copito_scent";
@@ -1751,26 +2090,21 @@ function startTitleScreen() {
     : "No hay partida anterior";
 }
 
-function enterGame(fromSave) {
+async function enterGame(fromSave) {
   titleScreen.hidden = true;
   titleScreenActive = false;
-  paused = false;
-  introActive = !fromSave;
+  paused = true;
+  introActive = true;
   pauseButton.disabled = false;
-  if (fromSave) {
-    showMessage("Partida cargada", 2.5);
-  } else {
-    openDialogue({
-      name: "XAMANTHA",
-      portrait: "./src/assets/portraits/xamantha_portrait.png",
-      portraitAlt: "Retrato de Xamantha",
-      lines: [
-        "Copito, necesito tu ayuda.",
-        "Explora el campus y encuentra el orbe perdido. Con él podrás desbloquear el dash.",
-      ],
-    });
-  }
-  switchLevel(currentArea, null, fromSave);
+  const loaded = await switchLevel(currentArea, null, fromSave);
+  if (!loaded) { introActive = false; paused = false; return; }
+  if(currentArea==="agora"&&!progression.story_agora_intro&&playStory("farewell","story_farewell",()=>playAgoraStory("intro","story_agora_intro")))return;
+  if (playAgoraStory("intro", "story_agora_intro")) return;
+  if(currentArea==="intercampus"&&progression.intercampus_nachito&&!progression.story_nachito_letter&&playStory("nachito","story_nachito_letter"))return;
+  introActive = false;
+  paused = false;
+  if (fromSave) showMessage("Partida cargada", 2.5);
+  syncQuickActions();
 }
 
 newGameButton.addEventListener("click", () => {
@@ -1820,7 +2154,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},
@@ -1851,11 +2185,20 @@ if (DEV_ENABLED) {
     coliseo: "./src/assets/maps/coliseo/coliseo_progression.json",
     bloque_16: "./src/assets/maps/bloque_16/bloque_16_progression.json",
   };
-  const devRegistries = { maps:Object.keys(DEV_MAPS), checkpoints:[], events:[], dialogues:[], combats:[], rooms:[] };
+  const devRegistries = { maps:Object.keys(DEV_MAPS), checkpoints:[], events:[{area:"bloque_14",id:"misty_memory",record:{type:"event",id:"misty_memory",properties:{sets:"story_misty_memory"}}}], dialogues:[], combats:[], rooms:[] };
   const devHistory=[];
   let devUi=null;
   let devHistoryIndex=-1;
   let devPanelTab="maps";
+
+  function setDevConsoleVisible(open) {
+    devConsoleVisible = open;
+    if (devUi) devUi.root.hidden = !open;
+    paused = open || Boolean(activeDialogue) || !gameMenu.hidden || !worldMapBox.hidden || !inventoryBox.hidden;
+    keys.clear();pressed.clear();
+    if (open && devUi) {devUi.input.focus();devRenderPanel();}
+    else if (activeDialogue && !flashbackRunning) dialogueButton.focus();
+  }
 
   function devEnableGame() {
     titleScreen.hidden=true;
@@ -1908,7 +2251,7 @@ if (DEV_ENABLED) {
       bloque_20:["b21_key"],
       bloque_14:["b20_clue"],
       coliseo:["b14_coliseo_clue"],
-      bloque_16:["b16_permit_b19","b14_coliseo_clue"],
+      bloque_16:["b14_coliseo_clue","misty_roster","misty_claw","mouse_roster","mouse_split"],
     };
     for(const flag of mapChain[area]||[])progression[flag]=true;
     progression.backpack=true;progression.world_map=true;progression.map_gadget=true;
@@ -1918,6 +2261,8 @@ if (DEV_ENABLED) {
         if(key){progression[key]=true;if(key==="dash")player.hasDash=true;}
       }
     }
+    if(progression.b16_permit_b19)progression.b16_professor_defeated=true;
+    syncCompanionDashFlags();
     player.hasDash=Boolean(progression.hasDash||progression.dash);
   }
 
@@ -1981,6 +2326,30 @@ if (DEV_ENABLED) {
 
   async function devEvent(action,id) {
     if(action==="list")return devRegistries.events.map(e=>e.area+"/"+e.id).join("\n");
+
+    if(id==="misty_memory"){
+      if(action==="activate"){
+        devEnableGame();
+        if(activeDialogue)closeDialogue(false);
+        if (!activeLevel) await devMap(currentArea);
+        gameMenu.hidden=worldMapBox.hidden=inventoryBox.hidden=true;
+        devMistyManual=true;
+        // Release the overlay before beginning the first visible frame.
+        setDevConsoleVisible(false);
+        if(!playColiseoCards(openDialogue,storyScenes.mistyMemory)){
+          throw new Error("No se pudo iniciar el recuerdo de Misty");
+        }
+        return "Cinemática de Xamantha iniciada";
+      }
+      if(action==="reset"){
+        if(activeDialogue?.flashbackClip==="mistyMemory")closeDialogue(false);
+        devMistyManual=true;
+        progression.story_misty_memory=false;
+        paused=devConsoleVisible||Boolean(activeDialogue);
+        saveGame();
+        return "Recuerdo de Misty reiniciado";
+      }
+    }
     if(!id)throw new Error("Uso: event activate|reset|list [id]");
     const event=devRegistries.events.find(e=>e.id===id);
     if(!event)throw new Error("Evento desconocido: "+id);
@@ -2008,6 +2377,22 @@ if (DEV_ENABLED) {
     if(!id)throw new Error("Uso: combat start|reset|list [id]");
     const combat=devRegistries.combats.find(c=>c.id===id);
     if(!combat)throw new Error("Combate desconocido: "+id);
+    if(id==="b16_professor"&&(action==="start"||action==="reset")){
+      if(activeDialogue)closeDialogue(false);
+      resetProfessorFight();
+      devGrantPrerequisites("bloque_16");
+      progression.b16_professor_defeated=progression.b16_permit_b19=false;
+      for(let i=1;i<=3;i++)grantFlags(["b16_eye_"+i+"_off","b16_alarm_"+i+"_broken"]);
+      await devMap("bloque_16");
+      selectCharacter("misty",true);
+      const cp=activeLevel.objects.checkpoint.find(o=>o.id==="b16_checkpoint_professor");
+      placeAt(cp);saveCheckpointId=cp.id;player.checkpointX=player.x;player.checkpointY=player.y;
+      if(action==="start"){
+        setDevConsoleVisible(false);
+        placeAt({x:735,y:896});startProfessorFight();
+      }
+      saveGame();snapCamera();syncQuickActions();return action==="start"?"Combate iniciado: bloque_16/b16_professor":"Combate reiniciado: b16_professor";
+    }
     if(action==="reset"){for(const key of combat.record.requiredDefeatedIds||[])progression[key]=false;if(combat.record.sets)progression[combat.record.sets]=false;await devMap(combat.area);saveGame();return "Combate reiniciado: "+id;}
     if(action!=="start")throw new Error("Acción de combate desconocida: "+action);
     devEnableGame();
@@ -2023,7 +2408,7 @@ if (DEV_ENABLED) {
 
   function devUnlock(type,id) {
     if(!type||type==="all"){
-      for(const key of ["backpack","world_map","map_gadget","suga","mouse_roster","mouse_split","mouse_charge","mouse_pogo","mouse_dash","food","b21_press","b21_circuit","b21_key","b20_clue","b14_arena_clear","b14_coliseo_clue","b16_permit_b19","misty_roster","misty_claw","hasDash","dashGateOpened"])progression[key]=true;
+      for(const key of ["backpack","world_map","map_gadget","suga","mouse_roster","mouse_split","mouse_charge","mouse_pogo","mouse_dash","food","b21_press","b21_circuit","b21_key","b20_clue","b14_arena_clear","b14_coliseo_clue","b16_professor_defeated","b16_permit_b19","misty_roster","misty_claw","hasDash","dashGateOpened"])progression[key]=true;
       player.hasDash=true;player.health=player.maxHealth;
       for(const gadget of GADGET_IDS)progression["gadget_owned_"+gadget]=true;
       equippedGadget="double_jump";
@@ -2034,11 +2419,11 @@ if (DEV_ENABLED) {
       if(!GADGET_IDS.includes(id))throw new Error("Objeto desconocido: "+id);
       progression["gadget_owned_"+id]=true;equippedGadget=id;
     }else if(type==="ability"){
-      const abilities={dash:"hasDash",double_jump:"gadget_owned_double_jump",long_dash:"gadget_owned_long_dash",wall_grip:"gadget_owned_wall_grip",pebble:"gadget_owned_pebble",barrier:"gadget_owned_barrier",mouse_dash:"mouse_dash",mouse_pogo:"mouse_pogo",mouse_charge:"mouse_charge",suga:"suga"};
+      const abilities={dash:"hasDash",double_jump:"gadget_owned_double_jump",long_dash:"gadget_owned_long_dash",wall_grip:"gadget_owned_wall_grip",pebble:"gadget_owned_pebble",barrier:"gadget_owned_barrier",mouse_dash:"mouse_dash",misty_dash:"misty_dash",mouse_pogo:"mouse_pogo",mouse_charge:"mouse_charge",suga:"suga"};
       const flag=abilities[id];if(!flag)throw new Error("Habilidad desconocida: "+id);progression[flag]=true;if(id==="double_jump")progression.gadget_owned_double_jump=true;if(id==="long_dash")progression.gadget_owned_long_dash=true;if(id==="wall_grip")progression.gadget_owned_wall_grip=true;if(id==="pebble")progression.gadget_owned_pebble=true;if(id==="barrier")progression.gadget_owned_barrier=true;if(flag==="hasDash")player.hasDash=true;
     }else if(type==="permission"){
       if(!id)throw new Error("Permiso requerido");
-      progression[id]=true;
+      progression[id]=true;if(id==="b16_permit_b19")progression.b16_professor_defeated=true;
     }else throw new Error("Tipo desbloqueable desconocido: "+type);
     player.hasDash=Boolean(progression.hasDash);saveGame();syncQuickActions();return "Desbloqueado: "+(type==="all"?"todo":type+"/"+id);
   }
@@ -2080,7 +2465,7 @@ if (DEV_ENABLED) {
       case "heal": player.health=player.maxHealth;saveGame();return "Vida recuperada";
       case "speed": {const speed=Number(rest[0]);if(!Number.isFinite(speed)||speed<=0)throw new Error("Velocidad inválida");devOverlay.speed=speed;player.speed=speed;return "Velocidad: "+speed+" px/s";}
       case "debug": {const name=rest[0],value=rest[1];if(!(name in devOverlay)||value===undefined)throw new Error("Uso: debug <hitboxes|collisions|coords|fps|state> on|off");devOverlay[name]=value==="on";return "Debug "+name+": "+(devOverlay[name]?"on":"off");}
-      case "panel": devPanelTab=rest[0]||"maps";devRenderPanel();if(devUi)devUi.root.hidden=false;return "Panel visual abierto";
+      case "panel": devPanelTab=rest[0]||"maps";devRenderPanel();if(devUi)setDevConsoleVisible(true);return "Panel visual abierto";
       case "save": saveGame();return "Partida de prueba guardada en "+DEV_SAVE_KEY;
       case "reset": localStorage.removeItem(DEV_SAVE_KEY);resetCurrentGame();devEnableGame();switchLevel("agora");return "Partida de prueba reiniciada";
       default: throw new Error("Comando desconocido: "+command+" (usa help)");
@@ -2095,10 +2480,10 @@ if (DEV_ENABLED) {
     if(command==="map")return devRegistries.maps.filter(v=>v.startsWith(parts[1]||""));
     if(command==="tp"){const activeIds=Object.values(activeLevel?.objects||{}).flat().map(o=>o.id).filter(Boolean);return [...devRegistries.maps,...activeIds].filter(v=>String(v).startsWith(parts[1]||""));}
     if(command==="checkpoint")return parts.length===2?["list","load","reset"]:devRegistries.checkpoints.map(c=>c.id);
-    if(command==="event")return parts.length===2?["list","activate","reset"]:devRegistries.events.map(e=>e.id);
+    if(command==="event")return parts.length===2?["list","activate","reset"].filter(v=>v.startsWith(parts[1])):devRegistries.events.map(e=>e.id).filter(v=>v.startsWith(parts[2]||""));
     if(command==="dialogue")return parts.length===2?["list","activate","reset"]:devRegistries.dialogues.map(d=>d.id);
     if(command==="combat")return parts.length===2?["list","start","reset"]:devRegistries.combats.map(c=>c.id);
-    if(command==="unlock")return parts.length===2?["all","character","item","ability","permission"]:parts[1]==="character"?["copito","algodon","misky","suga","misty","julian"]:parts[1]==="item"?GADGET_IDS:["dash","double_jump","long_dash","wall_grip","pebble","barrier","mouse_dash","mouse_pogo","mouse_charge","suga"];
+    if(command==="unlock")return parts.length===2?["all","character","item","ability","permission"]:parts[1]==="character"?["copito","algodon","misky","suga","misty","julian"]:parts[1]==="item"?GADGET_IDS:["dash","double_jump","long_dash","wall_grip","pebble","barrier","mouse_dash","misty_dash","mouse_pogo","mouse_charge","suga"];
     if(command==="invincible")return ["on","off"];
     if(command==="debug")return parts.length===2?["hitboxes","collisions","coords","fps","state"]:["on","off"];
     if(command==="panel")return ["maps","checkpoints","events","combat"];
@@ -2141,9 +2526,11 @@ if (DEV_ENABLED) {
     const canvasWrap=document.querySelector(".canvas-wrap");if(canvasWrap)canvasWrap.appendChild(root);
     devUi={root,tabs:{},output:root.querySelector("#dev-output"),input:root.querySelector("#dev-input"),list:root.querySelector("#dev-panel-list")};
     root.querySelectorAll("[data-tab]").forEach(button=>{devUi.tabs[button.dataset.tab]=button;button.addEventListener("click",()=>{devPanelTab=button.dataset.tab;devRenderPanel();});});
-    root.querySelector(".dev-close").addEventListener("click",()=>{root.hidden=true;paused=false;});
+    root.querySelector(".dev-close").addEventListener("click",()=>setDevConsoleVisible(false));
     devUi.input.addEventListener("keydown",(event)=>{
-      if(event.key==="Enter"){event.preventEventDefault?.();event.preventDefault();const line=devUi.input.value.trim();if(line){void devRun(line);}devUi.input.value="";}
+      if(event.code==="F2")return;
+      event.stopPropagation();
+      if(event.key==="Enter"){event.preventDefault();const line=devUi.input.value.trim();if(line){void devRun(line);}devUi.input.value="";}
       else if(event.key==="ArrowUp"){event.preventDefault();if(devHistoryIndex>0)devHistoryIndex-=1;devUi.input.value=devHistory[devHistoryIndex]||"";devUi.input.setSelectionRange(devUi.input.value.length,devUi.input.value.length);}
       else if(event.key==="ArrowDown"){event.preventDefault();if(devHistoryIndex<devHistory.length)devHistoryIndex+=1;devUi.input.value=devHistoryIndex<devHistory.length?devHistory[devHistoryIndex]:"";devUi.input.setSelectionRange(devUi.input.value.length,devUi.input.value.length);}
       else if(event.key==="Tab"){event.preventDefault();const candidates=devCandidates(devUi.input.value);if(candidates.length===1)devUi.input.value=devUi.input.value.trim().split(/\s+/).slice(0,-1).concat(candidates[0]).join(" ").replace(/ $/,"");}
@@ -2156,16 +2543,13 @@ if (DEV_ENABLED) {
       event.preventDefault();
       if(!devUi)return;
       devEnableGame();
-      devUi.root.hidden=!devUi.root.hidden;
-      paused=!devUi.root.hidden;
-      keys.clear();pressed.clear();
-      if(!devUi.root.hidden){devUi.input.focus();devRenderPanel();}
-      else{paused=false;}
+      setDevConsoleVisible(!devConsoleVisible);
     }
   });
 
   window.__copitoDev = {
     registries:devRegistries,
+    candidates:devCandidates,
     execute:devRun,
     executeCommand:devExecute,
     overlay:devOverlay,

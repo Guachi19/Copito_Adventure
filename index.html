@@ -8,9 +8,9 @@
       content="Esqueleto de un metroidvania para navegador, listo para GitHub Pages."
     />
     <title>Copito Adventure</title>
-    <link rel="stylesheet" href="./styles.css?v=24" />
+    <link rel="stylesheet" href="./styles.css?v=28" />
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
-    <link rel="stylesheet" href="./src/world/coliseoScene.css?v=1" />
+    <link rel="stylesheet" href="./src/world/coliseoScene.css?v=3" />
   </head>
   <body>
     <main class="game-shell">
@@ -28,6 +28,12 @@
         <canvas id="game" width="960" height="540">
           Tu navegador no soporta Canvas.
         </canvas>
+        <aside id="agora-controls" class="agora-controls" aria-label="Controles básicos" hidden>
+          <span><kbd>A</kbd> <kbd>D</kbd> Mover</span>
+          <span><kbd>W</kbd> Saltar</span>
+          <span><kbd>S</kbd> Bajar</span>
+          <span><kbd>J</kbd> Atacar</span>
+        </aside>
         <nav id="quick-actions" class="quick-actions" aria-label="Objetos y habilidades" hidden>
           <button id="inventory-button" type="button" title="Mochila (I)" aria-label="Abrir mochila (I)" hidden>
             <img src="./src/assets/items/dog_backpack.png" alt=""><span>Mochila <kbd>I</kbd></span>
@@ -59,6 +65,9 @@
             <div class="inventory-grid">
               <button id="inventory-map" type="button" class="inventory-slot" hidden><img src="./src/assets/items/map_gadget.png" alt=""><strong>Mapa plegable</strong><span>Abrir mapa · M</span></button>
               <button id="inventory-food" type="button" class="inventory-slot" hidden><span class="food-icon">♥</span><strong>Ración de comida</strong><span id="inventory-food-status">0/5</span></button>
+              <div id="inventory-bracelet" class="inventory-slot" hidden><span class="bracelet-icon">XKHC</span><strong>Manilla lila</strong></div>
+              <div id="inventory-xamantha-backpack" class="inventory-slot" hidden><img src="./src/assets/items/xamantha_backpack.png" alt=""><strong>Mochila de Xamantha</strong></div>
+              <div id="inventory-nachito" class="inventory-slot" hidden><img src="./src/assets/items/nachito.webp" alt=""><strong>Nachito</strong><small>Esto pondrá muy feliz a Xama</small></div>
               <div id="inventory-empty" class="inventory-slot empty-slot"><span>＋</span><strong>Bolsillo de gadgets vacío</strong><small>Visita a Julián en el Bloque 20</small></div>
               <button id="gadget-double_jump" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/double_jump.png" alt=""><strong id="gadget-name-double_jump"></strong><small id="gadget-desc-double_jump"></small><span id="gadget-status-double_jump"></span></button>
               <button id="gadget-long_dash" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/long_dash.png" alt=""><strong id="gadget-name-long_dash"></strong><small id="gadget-desc-long_dash"></small><span id="gadget-status-long_dash"></span></button>
@@ -86,6 +95,8 @@
             <p id="dialogue-scene" class="dialogue-scene" hidden></p>
             <img id="dialogue-portrait" class="dialogue-portrait" alt="">
             <div id="dialogue-ensemble" class="dialogue-ensemble" hidden></div>
+            <div id="dialogue-vignette" class="dialogue-vignette" hidden></div>
+            <div id="dialogue-memory" class="dialogue-memory" hidden></div>
             <div class="dialogue-content">
               <p id="dialogue-name" class="dialogue-name"></p>
               <p id="dialogue-text" class="dialogue-text"></p>
@@ -178,6 +189,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=24"></script>
+    <script type="module" src="./src/game.js?v=28"></script>
   </body>
 </html>

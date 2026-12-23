@@ -9,13 +9,23 @@ const center=a=>a.x+a.width/2, feet=a=>a.y+a.height;
 d.go("exit_20");d.partnerPos(176,3456);step("KeyE");await d.waitLevel();
 assert.equal(state().area,"bloque_20");
 assert(state().mouseMode && state().split && state().partner);
-assert.equal(state().enemies.length,0);
+assert.equal(state().enemies.length,14);
+assert(state().enemies.every(e=>e.spawnY+26===1120&&e.respawnSeconds===18));
+// The regeneration clock only affects B20 bots, and never creates duplicates.
+const regen=state().enemies[0];for(let i=0;i<3;i++)d.hitEnemy(regen.id);
+assert(!state().enemies.find(e=>e.id===regen.id).alive);
+for(let i=0;i<17;i++)d.tick(1);
+assert(!state().enemies.find(e=>e.id===regen.id).alive);
+d.tick(1.1);assert(state().enemies.find(e=>e.id===regen.id).alive);
+assert.equal(state().enemies.length,14);
 step("KeyT");assert(state().mouseMode,"switching away from a checkpoint is forbidden");
 
 // Both can be selected right at the B20 checkpoint, using T or the UI button.
 d.go("b20_checkpoint");d.partnerPos(4784,1760);step();
 assert.equal(state().checkpoint,"b20_checkpoint");
 step("KeyT");assert(!state().mouseMode);assert.equal(state().partner,null);
+d.go("b20_alcides");step();assert(el("#dialogue-text").textContent.includes("compre unos chumrus"));el("#dialogue-button").events.click();assert(state().progression.story_b20_alcides);
+d.go("b20_checkpoint");step();
 d.sync();assert.equal(el("#quick-mice").hidden,false);
 el("#quick-mice").events.click();assert(state().mouseMode && state().split && state().partner);
 assert.equal(state().player.width,14.4);
@@ -134,4 +144,4 @@ d.go("checkpoint_entry");step("KeyB");assert(state().barrierTimer>0);
 const e=state().enemies.find(e=>e.alive);d.pos(center(e),feet(e));
 const hp=state().player.health;d.tick();assert.equal(state().player.health,hp);assert.equal(state().barrierTimer,0);
 console.log("Shop: all five purchases, one equipped, persisted reload, double jump, long dash and barrier OK");
-console.log("B20: team switching, healing, reload, real input stairs, ribbon, B14 unlock and safe return OK");
+console.log("B20: team switching, healing, reload, real input stairs, bracelet, B14 unlock and safe return OK");

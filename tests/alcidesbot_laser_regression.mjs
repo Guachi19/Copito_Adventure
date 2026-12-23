@@ -1,0 +1,70 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {startBotLaser,stepBotLaser,botLaserFrame,botLaserPhase,cancelBotLaser,LASER_BOT_CHARGE,LASER_BOT_FIRE,LASER_BOT_RECOVERY,LASER_BOT_COOLDOWN} from "../src/combat/alcidesbotLaser.js";
+import {clipLaser,drawLaserBeam} from "../src/combat/laserEffects.js";
+
+const actor=(id,x,y=74)=>({id,x,y,width:22,height:26});
+const robot=()=>({x:0,y:74,width:24,height:26,direction:1,hurtTimer:0,laserCooldown:0});
+const dx=(a,b)=>a-b;
+const bot=robot(),a=actor("Copito",130),b=actor("Misky",80,84);
+assert(startBotLaser(bot,[a],[],dx));
+assert.equal(botLaserFrame(bot.laserAttack),0);
+assert.deepEqual(stepBotLaser(bot,.5,[a],[],dx),[]);
+assert.equal(botLaserFrame(bot.laserAttack),1);
+const aim={...bot.laserAttack.aim};
+assert.deepEqual(stepBotLaser(bot,LASER_BOT_CHARGE-.5+.01,[{...a,y:30},b],[],dx),["Misky"]);
+assert.equal(botLaserFrame(bot.laserAttack),2);
+assert.deepEqual(bot.laserAttack.aim,aim,"the warning line stays fixed after the target moves");
+assert.deepEqual(stepBotLaser(bot,.05,[a,b],[],dx),["Copito"],"a character entering the active ray can be hit once");
+assert.deepEqual(stepBotLaser(bot,.05,[a,b],[],dx),[]);
+stepBotLaser(bot,LASER_BOT_FIRE,[a,b],[],dx);
+assert.equal(botLaserPhase(bot.laserAttack),"recovery");
+assert.equal(botLaserFrame(bot.laserAttack),3);
+stepBotLaser(bot,LASER_BOT_RECOVERY,[a,b],[],dx);
+assert.equal(bot.laserAttack,null);
+assert.equal(bot.laserCooldown,LASER_BOT_COOLDOWN);
+assert(!startBotLaser(bot,[a],[],dx));
+
+const wall={x:65,y:50,width:10,height:50,kind:"solid"};
+assert(!startBotLaser(robot(),[a],[wall],dx),"walls block acquisition");
+assert.equal(clipLaser({x:0,y:80},{x:100,y:80},[wall]).x,65);
+const shutterBot=robot();assert(startBotLaser(shutterBot,[a],[],dx));
+assert.deepEqual(stepBotLaser(shutterBot,LASER_BOT_CHARGE+.01,[a],[wall],dx),[],"closing a gate during charge blocks the shot");
+assert(shutterBot.laserAttack.target.blocked);
+cancelBotLaser(shutterBot);assert.equal(shutterBot.laserAttack,null);
+
+const seamBot={...robot(),x:970};
+const seamDx=(a,b)=>((a-b+1500)%1000)-500;
+const seamActor=actor("Algodón",20);
+assert(startBotLaser(seamBot,[seamActor],[],seamDx));
+assert(seamBot.laserAttack.aim.x>1000);
+assert.deepEqual(stepBotLaser(seamBot,.8,[seamActor],[],seamDx),["Algodón"]);
+const fallBot=robot();assert(startBotLaser(fallBot,[a],[],dx));fallBot.y+=12;
+assert.deepEqual(stepBotLaser(fallBot,.8,[a],[],dx),[]);assert.equal(fallBot.laserAttack,null);
+
+// The available attack sheet is four 128x96 poses and we use all four.
+const atlas=fs.readFileSync(new URL("../src/assets/sprites/alcidesbot_laser_attack.png",import.meta.url));
+assert.equal(atlas.readUInt32BE(16),512);assert.equal(atlas.readUInt32BE(20),96);
+const calls=[];
+const ctx=new Proxy({}, {get:(o,k)=>o[k]??((...args)=>calls.push([k,...args]))});
+drawLaserBeam(ctx,{origin:{x:1,y:2},target:{x:10,y:20}},false);
+assert(calls.some(c=>c[0]==="setLineDash"&&c[1].length===2));
+calls.length=0;
+drawLaserBeam(ctx,{origin:{x:1,y:2},target:{x:10,y:20}},true);
+assert(calls.filter(c=>c[0]==="lineTo").length===2);
+console.log("Alcidesbot laser: four attack poses, fixed warning, range, cover, seam, one hit/actor, cancellation and shared beam OK");
+
+await import("./agora_regression.mjs");
+const d=window.__copitoDebug, state=()=>d.state();
+const e=()=>state().enemies.find(e=>e.id==="enemy_5");
+const place=()=>{const bot=e();d.pos(bot.x+bot.width/2+100,bot.y+bot.height);};
+place();d.tick(1/120);
+assert(e().laserAttack,"real Alcidesbot enters the charge phase");
+const hp=state().player.health;
+for(let i=0;i<85;i++)d.tick(1/120);
+assert.equal(state().player.health,hp,"warning does no damage");
+for(let i=0;i<12;i++)d.tick(1/120);
+assert.equal(state().player.health,hp-1,"beam damage reaches existing shared-heart system");
+d.hitEnemy(e().id);
+assert.equal(e().laserAttack,null,"hitting the real bot cancels firing");
+console.log("Actual game integration: charge, beam damage, and interruption OK");

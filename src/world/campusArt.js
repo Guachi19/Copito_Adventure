@@ -6,6 +6,7 @@ const THEMES = {
   bloque_20: { number:"20", name:"BLOQUE 20", ink:"#994d31", stone:"#c4ac91", shadow:"#8b6a52", sky:"#b9dfe3" },
   bloque_14: { number:"14", name:"BLOQUE 14", ink:"#465c76", stone:"#bcb2a1", shadow:"#73685d", sky:"#b5dbe5" },
   bloque_16: { number:"16", name:"BLOQUE 16", ink:"#376c66", stone:"#bac4b7", shadow:"#667970", sky:"#b3dcd6" },
+  intercampus: {number:"I",name:"INTERCAMPUS",ink:"#427d5f",stone:"#b5b3a0",shadow:"#657868",sky:"#b6dde4"},
   coliseo: { number:"C", name:"COLISEO", ink:"#426d42", stone:"#c4bba5", shadow:"#82765e", sky:"#b9dce5" }
 };
 // Exact nine-cell source artwork coordinates; slight edge inset avoids grid seams.
@@ -21,7 +22,7 @@ const FIXED_FLOORS={
   bloque_14:{1:3456,2:2656,3:1728,4:800},
   bloque_16:{1:3200,2:2432,3:1664,4:896},
   bloque_20:{1:1760,2:1120},
-  coliseo:{1:864}
+  coliseo:{1:864}, intercampus:{1:576}
 };
 const B21_FLOORS={1:3456,2:2688,3:1792,4:800};
 
@@ -55,6 +56,7 @@ function roomStyle(area,room){
     if(/control/.test(id))return {art:"electronics",label:"LABORATORIO"};
     return {art:"biochem",label:/microscop/.test(id)?"MICROSCOPÍA":/reactiv/.test(id)?"REACTIVOS":"BIOQUÍMICA"};
   }
+  if(area==="intercampus")return {art:"corridor",label:/equipaje/.test(id)?"EQUIPAJE · CIRCUITO":"PARADERO INTERCAMPUS"};
   if(area==="coliseo")return {art:"sports",label:/court/.test(id)?"CANCHA":"GRADERÍA"};
   if(floor===3||/ramp|bridge|upper|sunken/.test(id))return {art:"corridor",label:floor===3?"JARDÍN DE CUBIERTA":"PASAJE"};
   if(/shop/.test(id))return {art:"workshop",label:"TALLER"};

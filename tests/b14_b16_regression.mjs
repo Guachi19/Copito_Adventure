@@ -62,6 +62,8 @@ for(const e of state().enemies.filter(e=>e.persistent&&e.alive)){
 }
 assert(state().progression.b14_arena_clear);
 d.go("b14_misty");step("KeyE");assert(state().mistyMode&&state().progression.misty_claw);
+assert.equal(el("#dialogue-text").textContent,"Ay no, que pereza no quiero ir Juli...");assert(el("#dialogue-vignette").innerHTML.includes('data-clip="mistyMemory"'));el("#dialogue-button").events.click();assert.equal(el("#dialogue-name").textContent,"XAMANTHA");await advanceTestFilm(4800);
+assert.equal(el("#dialogue-name").textContent,"MISTY");assert(el("#dialogue-vignette").innerHTML.includes('data-clip="mistyMemory"'));assert(el("#dialogue-text").textContent.includes("Encontré a Xamantha guardando algo"));el("#dialogue-button").events.click();assert(!state().progression.story_misty_memory);await advanceTestFilm(4800);el("#dialogue-button").events.click();assert(state().progression.story_misty_memory);
 d.go("b14_checkpoint_rescue");step();assert.equal(state().checkpoint,"b14_checkpoint_rescue");
 d.hurtPlayer(2);step("KeyF");assert.equal(state().castActor,"Misty");for(let i=0;i<180;i++)d.tick();assert.equal(state().player.health,5);
 step("KeyV");assert(!state().mistyMode);step("KeyT");assert(state().mouseMode);
@@ -77,6 +79,7 @@ await resume();assert.equal(state().objectHits["bloque_14:b14_safe"],2);
 d.go("b14_safe");hitHere(1);assert(state().progression.b14_safe_broken);
 step("KeyE");assert(state().progression.b14_coliseo_clue);
 assert.equal(el("#dialogue-name").textContent,"SUGA");
+assert(el("#dialogue-text").textContent.includes("mochila de Xamantha"));el("#dialogue-button").events.click();
 assert.equal(el("#dialogue-text").textContent,"Seguramente estén en un lugar donde Julián y Xamantha irían juntos");
 el("#dialogue-button").events.click();
 assert.equal(el("#dialogue-name").textContent,"COPITO");
@@ -104,7 +107,8 @@ assert.equal(el("#dialogue-name").textContent,"XAMANTHA");
 assert.equal(el("#dialogue-text").textContent,"No sé que ocurrió, pero seguramente algo muy chistoso ha pasado");
 assert(el("#dialogue-ensemble").innerHTML.includes("julian_risa.png")&&el("#dialogue-ensemble").innerHTML.includes("xamantha_risa.png"));
 el("#dialogue-button").events.click();
-assert(state().progression.coliseo_scene_seen&&state().progression.coliseo_laugh_complete&&state().progression.backpack_second_pocket);
+assert(state().progression.coliseo_scene_seen&&state().progression.coliseo_laugh_complete&&!state().progression.backpack_second_pocket);
+d.go("coliseo_julian");step();assert.equal(el("#dialogue-text").textContent,"ay... Tal vez fue a traer algo a minas?");el("#dialogue-button").events.click();assert.equal(el("#dialogue-text").textContent,"vayan rápido antes de que parta el intercampus");el("#dialogue-button").events.click();assert(state().progression.backpack_second_pocket&&state().progression.intercampus_unlocked);
 assert(el("#dialogue-box").hidden);
 
 const saved=JSON.parse(localStorage.getItem(SAVE));saved.progression.gadget_owned_double_jump=true;saved.progression.gadget_owned_barrier=true;
@@ -114,7 +118,26 @@ assert.equal(state().equippedGadget,"double_jump");assert.equal(state().equipped
 el("#close-inventory").events.click();await resume();assert.equal(state().equippedGadget2,"barrier");for(let i=0;i<70;i++)step("KeyD");assert(el("#dialogue-box").hidden,"cinematic stays completed after reload");
 el("#inventory-button").events.click();el("#gadget-double_jump").events.click();el("#gadget-barrier").events.click();el("#close-inventory").events.click();
 assert.equal(state().equippedGadget,null);assert.equal(state().equippedGadget2,null);
+// Optional Intercampus branch: every pet must participate, and the reward persists.
+await exit("coliseo_exit_intercampus");assert.equal(state().area,"intercampus");
+assert.equal(state().enemies.length,13);
+d.go("intercampus_nachito");step("KeyE");assert(!state().progression.intercampus_nachito);
+d.go("intercampus_cp_circuit");step();assert(state().mistyMode);
+d.go("intercampus_scent_terminal");step("KeyQ");assert(!state().progression.intercampus_scent);
+d.go("intercampus_cp_circuit");step("KeyV");assert(!state().mistyMode&&!state().mouseMode);
+d.go("intercampus_scent_terminal");step("KeyQ");assert(state().progression.intercampus_scent&&!state().scout);
+d.go("intercampus_cp_circuit");step("KeyT");assert(state().split);
+d.go("intercampus_plate_algodon");d.partnerPos(2592,576);
+for(let i=0;i<70;i++)step();assert(!state().progression.intercampus_mice);
+d.partnerPos(2656,576);for(let i=0;i<70;i++)step();assert(state().progression.intercampus_mice);
+d.go("intercampus_cp_circuit");d.partnerPos(2624,576);step("KeyV");assert(state().mistyMode);
+d.go("intercampus_crate");hitHere(3);assert(state().progression.intercampus_claw);
+d.go("intercampus_nachito");step("KeyE");assert.equal(el("#dialogue-text").textContent,"Esto pondrá muy feliz a Xama");
+el("#dialogue-button").events.click();assert(state().progression.intercampus_nachito);
+await resume();assert(state().progression.intercampus_nachito&&state().progression.story_nachito_letter);
+await exit("intercampus_return_coliseo");assert.equal(state().area,"coliseo");
 await exit("coliseo_exit_b16");assert.equal(state().area,"bloque_16");
+console.log("Intercampus: optional route, thirteen robots, Copito scent, independent mouse plates, Misty claw, Nachito and letter saved, return and B16 exit OK");
 d.go("b16_checkpoint_entry");step("KeyV");assert(!state().mistyMode&&!state().mouseMode);
 for(let i=0;i<200;i++)step("KeyD");assert(x()<768,"Copito cannot enter");
 d.go("b16_checkpoint_entry");step("KeyV");assert(state().mistyMode);
@@ -131,7 +154,35 @@ for(const [n,cp,sunX,moonX,y] of [[1,"b16_checkpoint_puzzle_1",3888,4144,2432],[
  d.go("b16_alarmbot_"+n);hitHere(2);assert(state().progression["b16_alarm_"+n+"_broken"]);
  await resume();assert(state().mistyMode);assert(state().progression["b16_alarm_"+n+"_broken"]);
 }
+d.go("b16_permits_b19");step("KeyE");assert(!state().progression.b16_permit_b19);
+assert(state().professorFight,"archive locks only after all three puzzles");
+assert.equal(state().checkpoint,"b16_checkpoint_professor");
+assert.equal(el("#dialogue-name").textContent,"PROFESOR");
+el("#dialogue-button").events.click();el("#dialogue-button").events.click();
+// Try escaping through the right shutter.
+d.pos(765,896);for(let i=0;i<55;i++)step("KeyD");assert(x()<800);
+step("KeyV");assert(state().mistyMode,"cannot switch mid fight");
+// Losing a fight reopens the room, keeps the three puzzles, and retries safely.
+d.hurtPlayer(1);
+d.pos(520,896);
+for(let i=0;i<1800&&state().professorFight;i++)d.frame([],1/120);
+assert(!state().professorFight,"hazards must actually damage stationary player and reset on death");
+assert.equal(state().checkpoint,"b16_checkpoint_professor");
+assert(!state().progression.b16_professor_defeated);
+assert(state().progression.b16_alarm_3_broken);
+// Return and use the normal claw hitbox to defeat the professor.
+d.go("b16_permits_b19");step();assert(state().professorFight);
+el("#dialogue-button").events.click();el("#dialogue-button").events.click();
+for(let i=0;i<24&&!state().progression.b16_professor_defeated;i++){
+ const e=state().enemies.find(e=>e.id==="b16_professor");
+ d.pos(e.x-25,896);step("KeyD");step("KeyJ");
+ for(let j=0;j<30;j++){step();d.tick(1/120);}
+}
+assert(state().progression.b16_professor_defeated,"Misty's real attack defeats boss");
+assert(!state().professorFight);assert(!state().progression.b16_permit_b19);
+el("#dialogue-button").events.click();
 d.go("b16_permits_b19");step("KeyE");assert(state().progression.b16_permit_b19);
+await resume();assert(state().progression.b16_professor_defeated&&!state().professorFight);
 d.go("b16_checkpoint_final");step();assert.equal(state().checkpoint,"b16_checkpoint_final");
 el("#quick-map").events.click();assert.match(el("#map-nodes").innerHTML,/Bloque 19<\/text><text[^>]*>Desbloqueado/);el("#close-world-map").events.click();
 d.go("b16_exit_b19");step("KeyE");assert(!state().mouseMode&&!state().mistyMode);assert.equal(state().area,"bloque_16");

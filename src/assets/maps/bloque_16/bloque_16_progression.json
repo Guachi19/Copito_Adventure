@@ -1,6 +1,6 @@
 {
   "mapId": "bloque_16",
-  "version": 1,
+  "version": 2,
   "topology": {
     "type": "linear_four_storey_zigzag",
     "widthPixels": 6144,
@@ -1348,7 +1348,8 @@
         "requiresFlags": [
           "b16_alarm_1_broken",
           "b16_alarm_2_broken",
-          "b16_alarm_3_broken"
+          "b16_alarm_3_broken",
+          "b16_professor_defeated"
         ],
         "sets": "b16_permit_b19",
         "unlocksAreas": [
@@ -1561,6 +1562,17 @@
       "properties": {
         "value": 1
       }
+    },
+    {
+      "id": "b16_checkpoint_professor",
+      "type": "checkpoint",
+      "x": 1104,
+      "y": 832,
+      "floor": 4,
+      "properties": {
+        "safe": true,
+        "canSwitch": true
+      }
     }
   ],
   "route": [
@@ -1568,6 +1580,7 @@
     "Piso 2: apagar ojo de cristal con placas sol/luna, Misty rompe alarma-bot",
     "Piso 3: repetir circuito con posiciones distintas",
     "Piso 4: resolver circuito final",
+    "Archivo: derrota al profesor y evita los reactivos y cámaras de recuerdo retardado",
     "Recoger pase de B19 en archivo ficticio",
     "Regresar al vestíbulo, reunir equipo y salir a B19"
   ],
@@ -1645,6 +1658,20 @@
     "unlocksAreas": [
       "bloque_19"
     ],
-    "persistFlags": true
+    "persistFlags": true,
+    "arena": {
+      "id": "b16_professor",
+      "enemy": "b16_professor",
+      "floor": 4,
+      "sets": "b16_professor_defeated",
+      "requiresFlags": [
+        "b16_alarm_1_broken",
+        "b16_alarm_2_broken",
+        "b16_alarm_3_broken"
+      ],
+      "checkpoint": "b16_checkpoint_professor",
+      "laserHistorySeconds": 2,
+      "health": 14
+    }
   }
 }

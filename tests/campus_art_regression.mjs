@@ -14,7 +14,7 @@ const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),drawImage:(..
 const expected={
   agora:["arena","corridor"],bloque_21:["workshop","computers","electronics","cafe","corridor"],
   bloque_20:["corridor","cafe","library"],bloque_14:["arena","library","electronics","workshop","corridor"],
-  bloque_16:["biochem","electronics","library","corridor"],coliseo:["sports"]
+  bloque_16:["biochem","electronics","library","corridor"],coliseo:["sports"],intercampus:["corridor"]
 };
 for(const area of Object.keys(expected)){
   const level=await loadTiledMap("src/assets/maps/"+area+"/"+area+".tmj");

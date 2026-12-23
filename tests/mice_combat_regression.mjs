@@ -8,7 +8,7 @@ const center=e=>e.x+e.width/2, feet=e=>e.y+e.height;
 const at=()=>state().player;
 const partner=()=>state().partner;
 
-d.go("exit_21");step("KeyE");await d.waitLevel();
+d.go("exit_21");step("KeyE");while(!el("#dialogue-box").hidden)el("#dialogue-button").events.click();await d.waitLevel();
 d.go("mouse_unlock");step();assert(state().split);
 d.sync();assert.equal(el("#quick-suga-misky").hidden,false);
 assert.equal(el("#suga-name").textContent,"Suga · Algodón");

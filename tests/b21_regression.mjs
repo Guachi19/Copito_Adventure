@@ -10,7 +10,7 @@ d.frame(["KeyQ"]);assert(!state().scout);
 el("#quick-map").events.click();
 assert.match(el("#map-nodes").innerHTML,/Bloque 21<\/text><text[^>]*>Desbloqueado/);
 el("#close-world-map").events.click();
-d.go("exit_21");step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_21");
+d.go("exit_21");step("KeyE");while(!el("#dialogue-box").hidden)el("#dialogue-button").events.click();await d.waitLevel();assert.equal(state().area,"bloque_21");
 assert(state().visited.includes("bloque_21"));
 d.go("mouse_unlock");step();assert(state().split && state().mouseMode && state().progression.mouse_roster);
 const a=state().player.x,b=state().partner.x;
@@ -34,7 +34,7 @@ assert(state().player.x<300 && state().partner.x<300);assert(Math.abs(state().pl
 d.go("checkpoint_final");d.partnerPos(400,3456);step();assert.equal(state().checkpoint,"checkpoint_final");
 step("KeyR");assert(!state().split);step("KeyT");assert(!state().mouseMode);
 step("KeyT");assert(state().mouseMode && state().split);
-d.go("exit_20");d.partnerPos(176,3456);step("KeyE");await d.waitLevel();
+d.go("exit_20");d.partnerPos(176,3456);step("KeyE");assert.equal(el("#dialogue-text").textContent,"Agh, alguien rompió las computadoras del 2do y 4to piso, ahora hay que repararlo");el("#dialogue-button").events.click();await d.waitLevel();
 assert.equal(state().area,"bloque_20");assert(state().progression.b21_key);assert(state().visited.includes("bloque_20"));
 d.go("b20_return_b21");d.partnerPos(112,1760);step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_21");
 assert(state().progression.b21_press && state().progression.b21_key);

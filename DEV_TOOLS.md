@@ -69,3 +69,11 @@ Los comandos no distinguen mayúsculas/minúsculas solo por coincidencia exacta;
 - El panel visual permite pulsar mapas, checkpoints, eventos y combates sin escribir.
 
 Los listados se generan al cargar los archivos reales `*_progression.json` y los mapas Tiled registrados.
+
+### Pruebas directas de historia y combate
+
+- `event activate misty_memory`: reproduce el recuerdo completo desde cualquier mapa y cierra F2. Al reabrir F2 la animación se pausa; no se marca el evento narrativo real como completado.
+- `event reset misty_memory`: cancela/reinicia la escena de prueba; `event list` y la pestaña Eventos la incluyen.
+- `combat start b16_professor`: prepara los tres circuitos en la partida de desarrollo, selecciona Misty y comienza el combate en el archivo.
+- `combat reset b16_professor`: reinicia el jefe y deja al equipo en el checkpoint exterior; aquí puedes seleccionar a los ratones con T.
+- Prueba de navegador: instala Playwright y ejecuta `node tests/misty_memory_browser.mjs` con el servidor local en el puerto 8765. Genera las cinco capturas del recuerdo.
