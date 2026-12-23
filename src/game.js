@@ -1,3 +1,4 @@
+import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards } from "./combat/b16Professor.js";
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
 import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
@@ -254,6 +255,9 @@ let currentArea = "agora";
 let levelLoadError = "";
 let agoraSurfaces = [], agoraFloor = 1;
 let levelEnemies = [];
+let professorFight = null;
+const professorSprite = new Image();
+professorSprite.src = "./src/assets/sprites/b16_professor.png";
 const levelTileImages = {};
 const progression = {
   hasDash: false,
@@ -283,7 +287,7 @@ const progression = {
   b14_coliseo_clue: false,
   coliseo_suggestion_seen: false,
   coliseo_scene_seen: false,
-  b16_permit_b19: false,
+  b16_permit_b19: false, b16_professor_defeated: false,
 };
 let locked = !DEV_UNLOCK && !DEV_ENABLED && Date.now() < UNLOCK_DATE.getTime();
 let paused = true;
@@ -361,6 +365,8 @@ function loadSave() {
     if (visited.has("bloque_21") || currentArea !== "agora") progression.story_b21_arrival = true;
     if (progression.b20_clue) progression.story_b21_end = true;
     if (progression.b14_coliseo_clue && !("story_misty_memory" in (save.progression||{}))) progression.story_misty_memory = progression.story_b14_backpack = true;
+    // Legacy saves already holding the permit must not repeat the new boss.
+    if(progression.b16_permit_b19)progression.b16_professor_defeated=true;
     saveCheckpointId = save.checkpointId || null;
     money = Math.max(0,Number(save.money)||0);
     equippedGadget=GADGET_IDS.includes(save.equippedGadget)&&ownedGadget(save.equippedGadget)?save.equippedGadget:null;
@@ -482,11 +488,14 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     activeLevel = next;
     currentArea = area;
     WORLD_WIDTH = next.width; WORLD_HEIGHT = next.height;
+    professorFight=null;
     levelEnemies = (next.objects.enemy || []).map(item => ({
       x: item.x - 12, y: item.y - 26, width: 24, height: 26,
       kind: item.properties.kind||item.properties.enemyType, vx: 45, vy:0, health: 3, alive: !defeatedEnemies.has(area+":"+item.id), persistent:!!item.properties.persistentDefeat, spawnX:item.x-12, spawnY:item.y-26,
       id: item.id, respawnSeconds: Number(item.properties.respawnSeconds)||0, respawnTimer:0, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
     }));
+    const professor=levelEnemies.find(e=>e.kind==="professor");
+    if(professor)Object.assign(professor,{width:44,height:68,x:professor.spawnX+12-22,y:professor.spawnY+26-68,health:PROFESSOR_HP,alive:false});
     scout = false; focusMouse = false; puzzleHold = {}; checkpointContacts.clear();
     // Once rescued, the duo is a global playable roster; portals do not change selection.
     if(!progression.mouse_roster) mouseMode=false;
@@ -523,7 +532,8 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
 function colliders(actor=focusMouse&&partner?partner:player) {
   if (!activeLevel) return [];
   const base = activeLevel.solid.concat(activeLevel.oneway,
-    (activeLevel.objects.abilityGate || []).filter(g => !isGateOpen(g)));
+    (activeLevel.objects.abilityGate || []).filter(g => !isGateOpen(g)),
+    professorFight ? arenaWalls(professorFight.arena) : []);
   if(!wrapsActor(actor)) return base;
   const seam=base.filter(c=>currentArea!=="bloque_14"||c.y>=1344);
   return base.concat(seam.filter(c=>c.x<64).map(c=>({...c,x:c.x+WORLD_WIDTH})),seam.filter(c=>c.x+c.width>WORLD_WIDTH-64).map(c=>({...c,x:c.x-WORLD_WIDTH})));
@@ -600,6 +610,16 @@ function checkArena(){
 }
 function hurtEnemy(e, amount, direction) {
   if (!e.alive) return false;
+  if(e.kind==="professor"){
+    if(!professorFight || e.hurtTimer>0)return false;
+    e.health=Math.max(0,e.health-amount);e.hurtTimer=.18;
+    if(!e.health){
+      e.alive=false;professorFight=null;sugaCast=null;
+      grantFlags("b16_professor_defeated");saveGame();
+      openDialogue({name:"PROFESOR",portrait:"./src/assets/portraits/b16_professor.png",lines:["¡Está bien, está bien! Llévense los permisos del Bloque 19. ¡Pero fuera de mi laboratorio!"],onClose:()=>showMessage("Recoge los permisos con E",5)});
+    }
+    return true;
+  }
   e.health = Math.max(0, e.health - amount);
   e.hurtTimer = .48;
   e.knockback = direction * 145;
@@ -761,6 +781,7 @@ function damagePlayer(actor=player, source=null) {
 function updateLevelEnemies(dt) {
   const surfaces = colliders();
   for (const e of levelEnemies) {
+    if(e.kind==="professor"){updateProfessor(dt,e);continue;}
     if (!e.alive) {
       if(e.respawnSeconds>0){
         e.respawnTimer=Math.max(0,e.respawnTimer-dt);
@@ -845,6 +866,7 @@ function createPartner() {
 function insideB16(x,feet){return x>768||feet<3072;}
 function teamOnly(){return currentArea==="bloque_16"&&insideB16(centerX(player),player.y+player.height);}
 function selectCharacter(character,force=false){
+  if(professorFight){showMessage("Termina el combate antes de cambiar de mascota");return;}
   if(!activeLevel||loadingLevel)return;
   if(character==="mice"&&!progression.mouse_roster||character==="misty"&&!progression.misty_roster)return;
   if(character==="copito"&&teamOnly()){showMessage("Copito espera en la entrada");return;}
@@ -865,6 +887,7 @@ function toggleMisty(){
   selectCharacter(mistyMode?(teamOnly()?"mice":"copito"):"misty");
 }
 function toggleSplit(){
+  if(professorFight){showMessage("Los ratones deben mantenerse separados durante el combate");return;}
   if(!mouseMode || !progression.mouse_split)return;
   if(split && !actorNear(partner,{x:player.x+player.width/2,y:player.y+player.height},48)){
     showMessage("Acerca a ambos ratones para reunirlos");return;
@@ -944,7 +967,44 @@ function updatePartner(dt){
   if(a.y+a.height>=WORLD_HEIGHT||a.y<-a.height||(activeLevel.objects.hazard||[]).some(h=>rectsOverlap(a,h))){respawn();showMessage("Los dos ratones vuelven al checkpoint");}
 }
 
+function resetProfessorFight(){
+  professorFight=null;
+  const e=levelEnemies.find(e=>e.kind==="professor");
+  if(e)Object.assign(e,{alive:false,health:PROFESSOR_HP,hurtTimer:0,mode:"idle",x:e.spawnX+12-e.width/2,y:e.spawnY+26-e.height});
+}
+function startProfessorFight(){
+  if(currentArea!=="bloque_16"||professorFight||progression.b16_professor_defeated||activeDialogue||(!mistyMode&&!mouseMode))return false;
+  const arena=activeLevel.objects.bossArena?.[0],boss=levelEnemies.find(e=>e.kind==="professor");
+  if(!arena||!boss||!requirementsMet(arena.properties.requiresFlags))return false;
+  if(!activeActors().every(a=>a.x>=arena.x+6&&a.x+a.width<=arena.x+arena.width-6&&a.y>=arena.y&&a.y+a.height<=arena.y+arena.height+2&&a.y+a.height>arena.y+arena.height-130))return false;
+  const cp=activeLevel.objects.checkpoint.find(o=>o.id==="b16_checkpoint_professor");
+  saveCheckpointId=cp.id;player.checkpointX=cp.x-player.width/2;player.checkpointY=cp.y-player.height;
+  resetProfessorFight();boss.alive=true;boss.direction=1;
+  professorFight=createProfessorFight(arena,activeLevel.objects.bossCamera);
+  saveGame();
+  openDialogue({name:"PROFESOR",portrait:"./src/assets/portraits/b16_professor.png",lines:["¡¿Animales en mi laboratorio?! ¡Aquí no se admiten mascotas!","¡A ver si logran esquivar mis reactivos y las cámaras!"],onClose:()=>showMessage("Cámaras: apuntan a tu posición de hace 2 segundos. ¡Muévete!",5)});
+  return true;
+}
+function updateProfessor(dt,boss){
+  if(!professorFight||!boss.alive||activeDialogue)return;
+  const fight=professorFight,actors=activeActors();
+  const closest=actors.slice().sort((a,b)=>Math.abs(centerX(a)-centerX(boss))-Math.abs(centerX(b)-centerX(boss)))[0];
+  const difference=centerX(closest)-centerX(boss);
+  boss.direction=Math.sign(difference)||boss.direction;
+  boss.hurtTimer=Math.max(0,boss.hurtTimer-dt);
+  if(!fight.windup && !boss.hurtTimer && Math.abs(difference)>45){
+    boss.mode="walk";
+    boss.x=Math.max(fight.arena.x+4,Math.min(fight.arena.x+fight.arena.width-boss.width-4,boss.x+boss.direction*52*dt));
+  }else boss.mode="idle";
+  const hits=stepProfessorFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})));
+  for(const hit of hits){
+    if(professorFight!==fight)break;
+    const actor=actors.find(a=>actorName(a)===hit.actorId);
+    if(actor)damagePlayer(actor,{x:hit.source.x,y:hit.source.y,width:0,height:0});
+  }
+}
 function respawn() {
+  if(professorFight)resetProfessorFight();
   sugaCast = null;barrierTimer=0;
   player.x = player.checkpointX; player.y = player.checkpointY;
   player.vx = player.vy = player.dashTimer = player.hurtTimer = player.knockback = player.attackTimer = 0;
@@ -981,6 +1041,7 @@ function checkColiseoScene(){
 }
 
 function interactMap() {
+  if(startProfessorFight())return;
   if(checkColiseoScene())return;
   if(currentArea==="bloque_14"&&progression.b14_coliseo_clue&&!progression.story_b14_backpack&&playStory("b14Backpack","story_b14_backpack",()=>playColiseoSuggestion()))return;
   if(currentArea==="bloque_14"&&progression.misty_roster&&!progression.story_misty_memory&&!(DEV_ENABLED&&devMistyManual)&&playStory("mistyMemory","story_misty_memory"))return;
@@ -1223,6 +1284,7 @@ function drawWorld() {
     }
   }
   drawMapObjects();drawLevelEnemies();drawPlayer();drawSuga();if(partner)drawMouse(partner,"misky");
+  if(professorFight)drawProfessorHazards(ctx,professorFight);
   if (devOverlay.hitboxes) {
     ctx.strokeStyle="#ff4bd8";ctx.lineWidth=1;
     for(const actor of activeActors()){
@@ -1473,6 +1535,18 @@ function drawSuga() {
 function drawLevelEnemies() {
   for (const currentEnemy of levelEnemies) {
     if (!currentEnemy.alive) continue;
+    if(currentEnemy.kind==="professor"){
+      ctx.save();ctx.translate(centerX(currentEnemy),currentEnemy.y+currentEnemy.height);
+      ctx.scale(currentEnemy.direction,1);ctx.imageSmoothingEnabled=false;
+      const frame=currentEnemy.hurtTimer>0?3:professorFight?.windup?1:professorFight?.vials.some(v=>professorFight.time-v.start<.2)?2:currentEnemy.mode==="walk"&&Math.floor(professorFight.time*7)%2?1:0;
+      if(professorSprite.complete&&professorSprite.naturalWidth===384){
+        ctx.drawImage(professorSprite,frame*96,0,96,128,-33,-82,66,82);
+      }else{
+        ctx.fillStyle="#f0e0c6";ctx.fillRect(-22,-54,44,54);ctx.fillStyle="#81757d";ctx.fillRect(-17,-70,34,24);
+        ctx.fillStyle="#803d4e";ctx.fillRect(-4,-48,8,32);ctx.fillStyle="#3b233a";ctx.fillRect(-16,-62,12,4);ctx.fillRect(4,-62,12,4);
+      }
+      ctx.restore();continue;
+    }
     const husky = !robotSprites[currentEnemy.kind];
     const hurt = husky && currentEnemy.hurtTimer>0 && huskyHurtSprite.complete && huskyHurtSprite.naturalWidth===288;
     const image = hurt ? huskyHurtSprite : robotSprites[currentEnemy.kind] || spriteHusky;
@@ -1503,7 +1577,7 @@ function drawHud() {
   const areaName=({agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",coliseo:"COLISEO",intercampus:"INTERCAMPUS"})[currentArea]||"CAMPUS";
   const objective=currentArea==="bloque_14"&&!progression.misty_roster
     ?"Arena · "+levelEnemies.filter(e=>e.persistent&&!e.alive).length+"/12"
-    :currentArea==="bloque_16"?"Circuitos · "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3":"";
+    :currentArea==="bloque_16"?(professorFight?"Combate · archivo":progression.b16_professor_defeated?"Profesor derrotado":"Circuitos · "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3"):"";
   const w=mouseMode?248:225,h=objective?133:110;
   ctx.fillStyle="#1b3027";ctx.fillRect(15,15,w,h);
   ctx.fillStyle="#dcae58";ctx.fillRect(15,15,w,3);ctx.fillRect(15,18,3,h-3);
@@ -1537,6 +1611,12 @@ function drawHud() {
     ctx.textAlign = "left";
   }
 
+  if(professorFight){
+    const enemy=levelEnemies.find(e=>e.kind==="professor"),x=VIEW_WIDTH/2-155,y=20;
+    ctx.fillStyle="#30263e";ctx.fillRect(x,y,310,46);
+    ctx.fillStyle="#ead4af";ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillText("PROFESOR · ARCHIVO",VIEW_WIDTH/2,y+16);
+    ctx.fillStyle="#685267";ctx.fillRect(x+10,y+24,290,11);ctx.fillStyle="#e46b72";ctx.fillRect(x+10,y+24,290*enemy.health/PROFESSOR_HP,11);ctx.textAlign="left";
+  }
   if (devOverlay.coords || devOverlay.fps || devOverlay.state) {
     ctx.fillStyle="rgba(5, 8, 18, 0.88)";
     ctx.fillRect(VIEW_WIDTH-286,18,268,devOverlay.state?112:78);
@@ -1907,7 +1987,7 @@ function resetCurrentGame() {
   currentArea = "agora";
   saveCheckpointId = null; money = 0; collectedCoins.clear(); defeatedEnemies.clear();for(const id of Object.keys(objectHits))delete objectHits[id]; equippedGadget=equippedGadget2=null;shopMode=false;barrierTimer=barrierCooldown=0;
   foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
-  levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
+  professorFight=null;levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
   agoraFloor = 1; agoraControls.hidden = true;
   player.hurtTimer=player.knockback=0;
   Object.keys(progression).forEach((key) => {
@@ -1991,7 +2071,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},
@@ -2088,7 +2168,7 @@ if (DEV_ENABLED) {
       bloque_20:["b21_key"],
       bloque_14:["b20_clue"],
       coliseo:["b14_coliseo_clue"],
-      bloque_16:["b16_permit_b19","b14_coliseo_clue"],
+      bloque_16:["b14_coliseo_clue","misty_roster","misty_claw","mouse_roster","mouse_split"],
     };
     for(const flag of mapChain[area]||[])progression[flag]=true;
     progression.backpack=true;progression.world_map=true;progression.map_gadget=true;
@@ -2098,6 +2178,7 @@ if (DEV_ENABLED) {
         if(key){progression[key]=true;if(key==="dash")player.hasDash=true;}
       }
     }
+    if(progression.b16_permit_b19)progression.b16_professor_defeated=true;
     player.hasDash=Boolean(progression.hasDash||progression.dash);
   }
 
@@ -2212,6 +2293,22 @@ if (DEV_ENABLED) {
     if(!id)throw new Error("Uso: combat start|reset|list [id]");
     const combat=devRegistries.combats.find(c=>c.id===id);
     if(!combat)throw new Error("Combate desconocido: "+id);
+    if(id==="b16_professor"&&(action==="start"||action==="reset")){
+      if(activeDialogue)closeDialogue(false);
+      resetProfessorFight();
+      devGrantPrerequisites("bloque_16");
+      progression.b16_professor_defeated=progression.b16_permit_b19=false;
+      for(let i=1;i<=3;i++)grantFlags(["b16_eye_"+i+"_off","b16_alarm_"+i+"_broken"]);
+      await devMap("bloque_16");
+      selectCharacter("misty",true);
+      const cp=activeLevel.objects.checkpoint.find(o=>o.id==="b16_checkpoint_professor");
+      placeAt(cp);saveCheckpointId=cp.id;player.checkpointX=player.x;player.checkpointY=player.y;
+      if(action==="start"){
+        setDevConsoleVisible(false);
+        placeAt({x:735,y:896});startProfessorFight();
+      }
+      saveGame();snapCamera();syncQuickActions();return action==="start"?"Combate iniciado: bloque_16/b16_professor":"Combate reiniciado: b16_professor";
+    }
     if(action==="reset"){for(const key of combat.record.requiredDefeatedIds||[])progression[key]=false;if(combat.record.sets)progression[combat.record.sets]=false;await devMap(combat.area);saveGame();return "Combate reiniciado: "+id;}
     if(action!=="start")throw new Error("Acción de combate desconocida: "+action);
     devEnableGame();
@@ -2227,7 +2324,7 @@ if (DEV_ENABLED) {
 
   function devUnlock(type,id) {
     if(!type||type==="all"){
-      for(const key of ["backpack","world_map","map_gadget","suga","mouse_roster","mouse_split","mouse_charge","mouse_pogo","mouse_dash","food","b21_press","b21_circuit","b21_key","b20_clue","b14_arena_clear","b14_coliseo_clue","b16_permit_b19","misty_roster","misty_claw","hasDash","dashGateOpened"])progression[key]=true;
+      for(const key of ["backpack","world_map","map_gadget","suga","mouse_roster","mouse_split","mouse_charge","mouse_pogo","mouse_dash","food","b21_press","b21_circuit","b21_key","b20_clue","b14_arena_clear","b14_coliseo_clue","b16_professor_defeated","b16_permit_b19","misty_roster","misty_claw","hasDash","dashGateOpened"])progression[key]=true;
       player.hasDash=true;player.health=player.maxHealth;
       for(const gadget of GADGET_IDS)progression["gadget_owned_"+gadget]=true;
       equippedGadget="double_jump";
@@ -2242,7 +2339,7 @@ if (DEV_ENABLED) {
       const flag=abilities[id];if(!flag)throw new Error("Habilidad desconocida: "+id);progression[flag]=true;if(id==="double_jump")progression.gadget_owned_double_jump=true;if(id==="long_dash")progression.gadget_owned_long_dash=true;if(id==="wall_grip")progression.gadget_owned_wall_grip=true;if(id==="pebble")progression.gadget_owned_pebble=true;if(id==="barrier")progression.gadget_owned_barrier=true;if(flag==="hasDash")player.hasDash=true;
     }else if(type==="permission"){
       if(!id)throw new Error("Permiso requerido");
-      progression[id]=true;
+      progression[id]=true;if(id==="b16_permit_b19")progression.b16_professor_defeated=true;
     }else throw new Error("Tipo desbloqueable desconocido: "+type);
     player.hasDash=Boolean(progression.hasDash);saveGame();syncQuickActions();return "Desbloqueado: "+(type==="all"?"todo":type+"/"+id);
   }

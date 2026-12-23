@@ -67,7 +67,7 @@ for (const area of areas) {
   await resume(copito);assertTeam(false);
   console.log(area+": "+checkpoints.length+" checkpoints and all saved selections OK");
 }
-assert.equal(checked,24);
+assert.equal(checked,25);
 
 // Before the rescue, the button and T cannot bypass the story unlock.
 await resume({...template,area:"agora",checkpointId:"cp_dash",mouseMode:true,split:true,
@@ -89,4 +89,4 @@ step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_20");assertTe
 d.go("b20_exit_b14");d.partnerPos(11088,1760);
 step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_14");assertTeam(true);
 d.go("b14_checkpoint_entry");d.partnerPos(400,3456);step("KeyT");assertTeam(false);
-console.log("Global mouse roster: 24 checkpoints, pre-rescue and locked-checkpoint guards, real B14/B20 portal and persisted selections OK");
+console.log("Global mouse roster: 25 checkpoints, pre-rescue and locked-checkpoint guards, real B14/B20 portal and persisted selections OK");

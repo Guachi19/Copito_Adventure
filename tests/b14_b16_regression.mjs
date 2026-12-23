@@ -154,7 +154,35 @@ for(const [n,cp,sunX,moonX,y] of [[1,"b16_checkpoint_puzzle_1",3888,4144,2432],[
  d.go("b16_alarmbot_"+n);hitHere(2);assert(state().progression["b16_alarm_"+n+"_broken"]);
  await resume();assert(state().mistyMode);assert(state().progression["b16_alarm_"+n+"_broken"]);
 }
+d.go("b16_permits_b19");step("KeyE");assert(!state().progression.b16_permit_b19);
+assert(state().professorFight,"archive locks only after all three puzzles");
+assert.equal(state().checkpoint,"b16_checkpoint_professor");
+assert.equal(el("#dialogue-name").textContent,"PROFESOR");
+el("#dialogue-button").events.click();el("#dialogue-button").events.click();
+// Try escaping through the right shutter.
+d.pos(765,896);for(let i=0;i<55;i++)step("KeyD");assert(x()<800);
+step("KeyV");assert(state().mistyMode,"cannot switch mid fight");
+// Losing a fight reopens the room, keeps the three puzzles, and retries safely.
+d.hurtPlayer(1);
+d.pos(520,896);
+for(let i=0;i<1800&&state().professorFight;i++)d.frame([],1/120);
+assert(!state().professorFight,"hazards must actually damage stationary player and reset on death");
+assert.equal(state().checkpoint,"b16_checkpoint_professor");
+assert(!state().progression.b16_professor_defeated);
+assert(state().progression.b16_alarm_3_broken);
+// Return and use the normal claw hitbox to defeat the professor.
+d.go("b16_permits_b19");step();assert(state().professorFight);
+el("#dialogue-button").events.click();el("#dialogue-button").events.click();
+for(let i=0;i<24&&!state().progression.b16_professor_defeated;i++){
+ const e=state().enemies.find(e=>e.id==="b16_professor");
+ d.pos(e.x-25,896);step("KeyD");step("KeyJ");
+ for(let j=0;j<30;j++){step();d.tick(1/120);}
+}
+assert(state().progression.b16_professor_defeated,"Misty's real attack defeats boss");
+assert(!state().professorFight);assert(!state().progression.b16_permit_b19);
+el("#dialogue-button").events.click();
 d.go("b16_permits_b19");step("KeyE");assert(state().progression.b16_permit_b19);
+await resume();assert(state().progression.b16_professor_defeated&&!state().professorFight);
 d.go("b16_checkpoint_final");step();assert.equal(state().checkpoint,"b16_checkpoint_final");
 el("#quick-map").events.click();assert.match(el("#map-nodes").innerHTML,/Bloque 19<\/text><text[^>]*>Desbloqueado/);el("#close-world-map").events.click();
 d.go("b16_exit_b19");step("KeyE");assert(!state().mouseMode&&!state().mistyMode);assert.equal(state().area,"bloque_16");
