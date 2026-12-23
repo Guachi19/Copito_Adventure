@@ -1,12 +1,13 @@
+import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards} from "./combat/b19Alcides.js";
 import {drawLaserBeam} from "./combat/laserEffects.js";
 import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase} from "./combat/alcidesbotLaser.js";
 import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards } from "./combat/b16Professor.js";
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
 import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
-import { storyScenes } from "./data/storyScenes.js?v=3";
+import { storyScenes } from "./data/storyScenes.js?v=4";
 import { playXamanthaFlashback, preloadXamanthaFlashback, xamanthaAnimation } from "./cinematics/xamanthaFlashback.js";
-import { drawCampusArt } from "./world/campusArt.js?v=2";
+import { drawCampusArt } from "./world/campusArt.js?v=3";
 import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
 
 const canvas = document.querySelector("#game");
@@ -88,6 +89,7 @@ campusArtImage.src = new URL("./assets/maps/campus_art.webp", import.meta.url).h
 let campusArtLoaded=false;
 const campusArtReady=campusArtImage.decode().then(()=>{campusArtLoaded=true;}).catch(()=>{});
 const spriteAlcides = spriteAsset("alcides_idle.png");
+const spriteXamanthaLab = spriteAsset("xamantha_lab_idle.png");
 const laserBotAttackSprite = spriteAsset("alcidesbot_laser_attack.png");
 const spriteNachito = spriteAsset("nachito.webp", "items");
 const spriteXamanthaBag = spriteAsset("xamantha_backpack.png", "items");
@@ -123,6 +125,7 @@ const LEVEL_PATHS = {
   coliseo: "./src/assets/maps/coliseo/coliseo.tmj",
   intercampus: "./src/assets/maps/intercampus/intercampus.tmj",
   bloque_16: "./src/assets/maps/bloque_16/bloque_16.tmj",
+  bloque_19: "./src/assets/maps/bloque_19/bloque_19.tmj",
 };
 
 const keys = new Set();
@@ -202,7 +205,7 @@ function syncGadgets(){
   inventoryFoodButton.hidden=shopMode||!progression.food;
   document.querySelector("#inventory-bracelet").hidden=shopMode||!progression.b20_clue;
   document.querySelector("#inventory-xamantha-backpack").hidden=shopMode||!progression.b14_coliseo_clue;
-  document.querySelector("#inventory-nachito").hidden=shopMode||!progression.intercampus_nachito;
+  document.querySelector("#inventory-nachito").hidden=shopMode||!progression.intercampus_nachito||progression.b19_nachito_delivered;
   for(const id of GADGET_IDS){
     const item=gadgetCatalog.find(i=>i.id===id), button=gadgetButtons[id];
     button.hidden=!item||(!shopMode&&!ownedGadget(id));
@@ -258,7 +261,7 @@ let currentArea = "agora";
 let levelLoadError = "";
 let agoraSurfaces = [], agoraFloor = 1;
 let levelEnemies = [];
-let professorFight = null;
+let professorFight = null, alcidesFight = null;
 const professorSprite = new Image();
 professorSprite.src = "./src/assets/sprites/b16_professor.png";
 const levelTileImages = {};
@@ -291,6 +294,7 @@ const progression = {
   coliseo_suggestion_seen: false,
   coliseo_scene_seen: false,
   b16_permit_b19: false, b16_professor_defeated: false,
+  b19_alcides_defeated: false, story_b19_aftermath: false, story_b19_reunion: false, b19_nachito_delivered: false,
 };
 let locked = !DEV_UNLOCK && !DEV_ENABLED && Date.now() < UNLOCK_DATE.getTime();
 let paused = true;
@@ -520,7 +524,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     activeLevel = next;
     currentArea = area;
     WORLD_WIDTH = next.width; WORLD_HEIGHT = next.height;
-    professorFight=null;
+    professorFight=null;alcidesFight=null;
     levelEnemies = (next.objects.enemy || []).map(item => ({
       x: item.x - 12, y: item.y - 26, width: 24, height: 26,
       kind: item.properties.kind||item.properties.enemyType, vx: 45, vy:0, health: 3, alive: !defeatedEnemies.has(area+":"+item.id), persistent:!!item.properties.persistentDefeat, spawnX:item.x-12, spawnY:item.y-26,
@@ -528,6 +532,8 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     }));
     const professor=levelEnemies.find(e=>e.kind==="professor");
     if(professor)Object.assign(professor,{width:44,height:68,x:professor.spawnX+12-22,y:professor.spawnY+26-68,health:PROFESSOR_HP,alive:false});
+    const alcides=levelEnemies.find(e=>e.kind==="alcides");
+    if(alcides)Object.assign(alcides,{width:40,height:64,x:alcides.spawnX+12-20,y:alcides.spawnY+26-64,health:ALCIDES_HP,alive:false});
     scout = false; focusMouse = false; puzzleHold = {}; checkpointContacts.clear();
     // Once rescued, the duo is a global playable roster; portals do not change selection.
     if(!progression.mouse_roster) mouseMode=false;
@@ -565,7 +571,7 @@ function colliders(actor=focusMouse&&partner?partner:player) {
   if (!activeLevel) return [];
   const base = activeLevel.solid.concat(activeLevel.oneway,
     (activeLevel.objects.abilityGate || []).filter(g => !isGateOpen(g)),
-    professorFight ? arenaWalls(professorFight.arena) : []);
+    professorFight ? arenaWalls(professorFight.arena) : [], alcidesFight ? arenaWalls(alcidesFight.arena) : []);
   if(!wrapsActor(actor)) return base;
   const seam=base.filter(c=>currentArea!=="bloque_14"||c.y>=1344);
   return base.concat(seam.filter(c=>c.x<64).map(c=>({...c,x:c.x+WORLD_WIDTH})),seam.filter(c=>c.x+c.width>WORLD_WIDTH-64).map(c=>({...c,x:c.x-WORLD_WIDTH})));
@@ -642,6 +648,16 @@ function checkArena(){
 }
 function hurtEnemy(e, amount, direction) {
   if (!e.alive) return false;
+  if(e.kind==="alcides"){
+    if(!alcidesFight||e.hurtTimer>0)return false;
+    e.health=Math.max(0,e.health-amount);e.hurtTimer=.18;
+    if(!e.health){
+      clearAlcidesSummons();e.alive=false;alcidesFight=null;sugaCast=null;
+      grantFlags("b19_alcides_defeated");saveGame();
+      playStory("b19Aftermath","story_b19_aftermath",()=>showMessage("Acércate a Xamantha",5));
+    }
+    return true;
+  }
   if(e.kind==="professor"){
     if(!professorFight || e.hurtTimer>0)return false;
     e.health=Math.max(0,e.health-amount);e.hurtTimer=.18;
@@ -663,6 +679,7 @@ function hurtEnemy(e, amount, direction) {
     e.respawnTimer=e.respawnSeconds;
     if(e.persistent)defeatedEnemies.add(currentArea+":"+e.id);
     money += e.reward;
+    if(e.summoned)return true;
     if (progression.food) {
       foodKills = Math.min(FOOD_KILLS, foodKills + 1);
       if (foodKills === FOOD_KILLS) showMessage("Ración lista · pulsa H");
@@ -826,6 +843,8 @@ function updateLevelEnemies(dt) {
   const surfaces = colliders();
   for (const e of levelEnemies) {
     if(e.kind==="professor"){updateProfessor(dt,e);continue;}
+    if(e.kind==="alcides"){updateAlcides(dt,e);continue;}
+    if(e.summonFlight&&e.alive){updateSummonedBot(dt,e);continue;}
     if (!e.alive) {
       if(e.respawnSeconds>0){
         e.respawnTimer=Math.max(0,e.respawnTimer-dt);
@@ -860,7 +879,7 @@ function updateLevelEnemies(dt) {
         e.mode=botLaserPhase(e.laserAttack);
       } else {
         const support = actorSupport(e,surfaces);
-        const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&(!["bloque_14","bloque_20","intercampus"].includes(currentArea)||actorDistance(e,a)<=260))
+        const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&!(currentArea==="bloque_19"&&!e.summoned&&(activeLevel.objects.checkpoint||[]).some(cp=>actorNear(a,cp,100)))&&(!["bloque_14","bloque_20","intercampus","bloque_19"].includes(currentArea)||actorDistance(e,a)<=260))
           .sort((a,b)=>actorDistance(e,a)-actorDistance(e,b))[0];
         const chase = Boolean(target);
         e.mode = chase ? "chase" : "patrol";
@@ -935,7 +954,7 @@ function createPartner() {
 function insideB16(x,feet){return x>768||feet<3072;}
 function teamOnly(){return currentArea==="bloque_16"&&insideB16(centerX(player),player.y+player.height);}
 function selectCharacter(character,force=false){
-  if(professorFight){showMessage("Termina el combate antes de cambiar de mascota");return;}
+  if(professorFight||alcidesFight){showMessage("Termina el combate antes de cambiar de mascota");return;}
   if(!activeLevel||loadingLevel)return;
   if(character==="mice"&&!progression.mouse_roster||character==="misty"&&!progression.misty_roster)return;
   if(character==="copito"&&teamOnly()){showMessage("Copito espera en la entrada");return;}
@@ -956,7 +975,7 @@ function toggleMisty(){
   selectCharacter(mistyMode?(teamOnly()?"mice":"copito"):"misty");
 }
 function toggleSplit(){
-  if(professorFight){showMessage("Los ratones deben mantenerse separados durante el combate");return;}
+  if(professorFight||alcidesFight){showMessage("Los ratones deben mantenerse separados durante el combate");return;}
   if(!mouseMode || !progression.mouse_split)return;
   if(split && !actorNear(partner,{x:player.x+player.width/2,y:player.y+player.height},48)){
     showMessage("Acerca a ambos ratones para reunirlos");return;
@@ -966,7 +985,7 @@ function toggleSplit(){
   saveGame();showMessage(split?"Ratones separados · WASD / flechas":"Ratones reunidos");
 }
 function toggleScout(){
-  if(mouseMode || mistyMode || !progression.copito_scent || !activeLevel)return;
+  if(alcidesFight||mouseMode || mistyMode || !progression.copito_scent || !activeLevel)return;
   if(!scout && (!player.grounded || player.dashTimer>0)){showMessage("Detente en el suelo para buscar pistas");return;}
   if(!scout&&currentArea==="intercampus"&&!progression.intercampus_scent&&(activeLevel.objects.scent||[]).some(o=>near(o,65))){
     grantFlags("intercampus_scent");saveGame();showMessage("¡Rastro de Nachito localizado! Ahora activa las dos placas con los ratones.",5);return;
@@ -1071,8 +1090,73 @@ function updateProfessor(dt,boss){
     if(actor)damagePlayer(actor,{x:hit.source.x,y:hit.source.y,width:0,height:0});
   }
 }
+function clearAlcidesSummons(){
+  for(const e of levelEnemies)if(e.summoned)e.alive=false;
+  levelEnemies=levelEnemies.filter(e=>!e.summoned);
+}
+function resetAlcidesFight(){
+  alcidesFight=null;clearAlcidesSummons();
+  const e=levelEnemies.find(e=>e.kind==="alcides");
+  if(e)Object.assign(e,{alive:false,health:ALCIDES_HP,hurtTimer:0,mode:"idle",x:e.spawnX+12-e.width/2,y:e.spawnY+26-e.height});
+}
+function startAlcidesFight(){
+  if(currentArea!=="bloque_19"||alcidesFight||progression.b19_alcides_defeated||activeDialogue)return false;
+  const arena=activeLevel.objects.bossArena?.[0],boss=levelEnemies.find(e=>e.kind==="alcides");
+  if(!arena||!boss||!requirementsMet(arena.properties.requiresFlags))return false;
+  if(!activeActors().every(a=>a.x>=arena.x+6&&a.x+a.width<=arena.x+arena.width-6&&a.y>=arena.y&&a.y+a.height<=arena.y+arena.height+2&&a.y+a.height>arena.y+arena.height-120))return false;
+  const cp=activeLevel.objects.checkpoint.find(o=>o.id==="b19_checkpoint_roof");
+  saveCheckpointId=cp.id;player.checkpointX=cp.x-player.width/2;player.checkpointY=cp.y-player.height;
+  resetAlcidesFight();boss.alive=true;boss.direction=-1;
+  alcidesFight=createAlcidesFight(arena,activeLevel.objects.bossCamera);
+  saveGame();
+  openDialogue({name:"ALCIDES",portrait:"./src/assets/portraits/alcides_portrait.png",lines:["¡Mire quiénes llegaron! Vamos a probar unos prototipos.","¡A ver qué tan bien se mueven!"],onClose:()=>showMessage("Esquiva las cámaras, los robots y las raíces",5)});
+  return true;
+}
+function spawnAlcidesBot(s){
+  // Prune expired summons: at most three living bots, no unbounded list.
+  levelEnemies=levelEnemies.filter(e=>!e.summoned||e.alive);
+  levelEnemies.push({id:"b19_summon_"+s.index,kind:s.kind,summoned:true,alive:true,health:3,width:24,height:26,spawnX:s.to.x-12,spawnY:s.to.y-26,
+    x:s.from.x-12,y:s.from.y-26,vx:0,vy:0,direction:s.to.x<s.from.x?-1:1,mode:"thrown",hurtTimer:0,turnTimer:0,knockback:0,reward:0,respawnSeconds:0,
+    patrolMin:s.to.x-48,patrolMax:s.to.x+48,summonFlight:{from:s.from,to:s.to,time:0,duration:.9}});
+}
+function updateSummonedBot(dt,e){
+  const s=e.summonFlight;s.time=Math.min(s.duration,s.time+dt);
+  const k=s.time/s.duration;
+  e.x=s.from.x+(s.to.x-s.from.x)*k-e.width/2;
+  e.y=s.from.y+(s.to.y-s.from.y)*k-Math.sin(k*Math.PI)*76-e.height;
+  if(k>=1){e.summonFlight=null;e.mode="patrol";e.vx=e.vy=0;}
+}
+function updateAlcides(dt,boss){
+  if(!alcidesFight||!boss.alive||activeDialogue)return;
+  const fight=alcidesFight,actors=activeActors();
+  const {hits,summons}=stepAlcidesFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})),levelEnemies.filter(e=>e.summoned&&e.alive).length);
+  for(const s of summons)spawnAlcidesBot(s);
+  for(const hit of hits){
+    if(alcidesFight!==fight)break;
+    const a=actors.find(a=>actorName(a)===hit.actorId);
+    if(a)damagePlayer(a,{...hit.source,width:0,height:0});
+  }
+  // A descending leap can hit; standing in front of Alcides is a melee opening.
+  if(alcidesFight===fight&&fight.hop&&fight.time>(fight.hop.start+fight.hop.end)/2){
+    const hit=actors.find(a=>actorOverlap(a,boss));if(hit)damagePlayer(hit,boss);
+  }
+}
+function checkB19Story(){
+  if(currentArea!=="bloque_19"||activeDialogue)return false;
+  if(!progression.b19_alcides_defeated)return startAlcidesFight();
+  if(!progression.story_b19_aftermath)return playStory("b19Aftermath","story_b19_aftermath",()=>showMessage("Acércate a Xamantha",5));
+  if(progression.story_b19_reunion)return false;
+  const xama=activeLevel.objects.npc.find(o=>o.id==="b19_xamantha");
+  if(!activeActors().every(a=>actorNear(a,xama,64)))return false;
+  const gift=progression.intercampus_nachito;
+  return playStory(gift?"b19ReunionGift":"b19ReunionNoGift","story_b19_reunion",()=>{
+    if(gift){grantFlags("b19_nachito_delivered");saveGame();}
+    showMessage("¡Aventura completada!",6);
+  });
+}
 function respawn() {
   if(professorFight)resetProfessorFight();
+  if(alcidesFight)resetAlcidesFight();
   for(const e of levelEnemies)if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);
   sugaCast = null;barrierTimer=0;
   player.x = player.checkpointX; player.y = player.checkpointY;
@@ -1110,7 +1194,7 @@ function checkColiseoScene(){
 }
 
 function interactMap() {
-  if(startProfessorFight())return;
+  if(startProfessorFight()||checkB19Story())return;
   if(checkColiseoScene())return;
   if(currentArea==="bloque_14"&&progression.b14_coliseo_clue&&!progression.story_b14_backpack&&playStory("b14Backpack","story_b14_backpack",()=>playColiseoSuggestion()))return;
   if(currentArea==="bloque_14"&&progression.misty_roster&&!progression.story_misty_memory&&!(DEV_ENABLED&&devMistyManual)&&playStory("mistyMemory","story_misty_memory"))return;
@@ -1213,11 +1297,8 @@ function interactMap() {
       if(currentArea==="bloque_14"&&target==="coliseo"&&!progression.coliseo_suggestion_seen){
         if(playColiseoSuggestion(()=>switchLevel(target,exit.properties.targetSpawn)))return;
       }
+      if(target==="bloque_19"){selectCharacter("copito",true);if(mouseMode||mistyMode)return;}
       switchLevel(target,exit.properties.targetSpawn); return;
-    }
-    if(target==="bloque_19"&&progression.b16_permit_b19){
-      if(!activeActors().every(a=>actorNear(a,exit,64))){showMessage("Reúne al equipo antes de salir");continue;}
-      selectCharacter("copito",true);saveGame();showMessage("Permisos entregados · Bloque 19 próximamente",5);return;
     }
     showMessage("Salida a "+String(target).replaceAll("_"," ")+" · pendiente de integración",4);
   }
@@ -1356,6 +1437,7 @@ function drawWorld() {
     if(phase==="charge"||phase==="fire")drawLaserBeam(ctx,e.laserAttack,phase==="fire");
   }
   if(professorFight)drawProfessorHazards(ctx,professorFight);
+  if(alcidesFight)drawAlcidesHazards(ctx,alcidesFight);
   if (devOverlay.hitboxes) {
     ctx.strokeStyle="#ff4bd8";ctx.lineWidth=1;
     for(const actor of activeActors()){
@@ -1490,6 +1572,17 @@ function drawMapObjects() {
     label(2560,450,"1. COPITO  ·  2. ALGODÓN + MISKY  ·  3. MISTY");
     label(3040,520,"INTERCAMPUS → BLOQUE 16");
   }
+  if(currentArea==="bloque_19"){
+    for(const [x,y,t] of [[2210,2176,"↑ PISO 2"],[96,1728,"↑ PISO 3"],[2210,1280,"↑ PISO 4"],[96,832,"↑ AZOTEA"]])label(x,y-95,t);
+    if(!progression.b19_alcides_defeated)label(1330,384-100,"ALCIDES · AZOTEA →");
+    if(progression.b19_alcides_defeated){
+      const o=activeLevel.objects.npc.find(n=>n.id==="b19_xamantha");
+      if(spriteXamanthaLab.complete&&spriteXamanthaLab.naturalWidth)ctx.drawImage(spriteXamanthaLab,o.x-17,o.y-78,34,78);
+      label(o.x,o.y-85,"XAMANTHA");
+      // Alcides stays on the roof, relaxed after the fight.
+      if(spriteAlcides.complete&&spriteAlcides.naturalWidth)ctx.drawImage(spriteAlcides,o.x-190,o.y-72,54,72);
+    }
+  }
   for(const o of activeLevel.objects.npc||[]){
     if(o.id==="b16_copito_wait"&&(mouseMode||mistyMode)){
       if(spriteCopito.complete&&spriteCopito.naturalWidth)ctx.drawImage(spriteCopito,o.x-24,o.y-40,48,40);
@@ -1606,6 +1699,16 @@ function drawSuga() {
 function drawLevelEnemies() {
   for (const currentEnemy of levelEnemies) {
     if (!currentEnemy.alive) continue;
+    if(currentEnemy.kind==="alcides"){
+      ctx.save();ctx.translate(centerX(currentEnemy),currentEnemy.y+currentEnemy.height);
+      ctx.scale(currentEnemy.direction,1);
+      if(currentEnemy.hurtTimer>0)ctx.globalAlpha=.60;
+      const crouch=currentEnemy.mode==="crouch"?8:0;
+      if(spriteAlcides.complete&&spriteAlcides.naturalWidth)ctx.drawImage(spriteAlcides,-31,-80+crouch,62,80-crouch);
+      else{ctx.fillStyle="#c5b88f";ctx.fillRect(-20,-64+crouch,40,64-crouch);}
+      if(alcidesFight?.toss){ctx.fillStyle="#de9c48";ctx.fillRect(-7,-94,14,10);}
+      ctx.restore();continue;
+    }
     if(currentEnemy.kind==="professor"){
       ctx.save();ctx.translate(centerX(currentEnemy),currentEnemy.y+currentEnemy.height);
       ctx.scale(currentEnemy.direction,1);ctx.imageSmoothingEnabled=false;
@@ -1657,8 +1760,8 @@ function drawLevelEnemies() {
 
 function drawHud() {
   ctx.save();
-  const areaName=({agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",coliseo:"COLISEO",intercampus:"INTERCAMPUS"})[currentArea]||"CAMPUS";
-  const objective=currentArea==="bloque_14"&&!progression.misty_roster
+  const areaName=({agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",bloque_19:"BLOQUE 19",coliseo:"COLISEO",intercampus:"INTERCAMPUS"})[currentArea]||"CAMPUS";
+  const objective=currentArea==="bloque_19"?(progression.story_b19_reunion?"Aventura completada":progression.b19_alcides_defeated?"Encuentra a Xamantha":alcidesFight?"Combate · azotea":player.y+player.height<=420?"Azotea":"Piso "+Math.max(1,Math.min(4,1+Math.round((2176-player.y-player.height)/448)))):currentArea==="bloque_14"&&!progression.misty_roster
     ?"Arena · "+levelEnemies.filter(e=>e.persistent&&!e.alive).length+"/12"
     :currentArea==="bloque_16"?(professorFight?"Combate · archivo":progression.b16_professor_defeated?"Profesor derrotado":"Circuitos · "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3"):"";
   const w=mouseMode?248:225,h=objective?133:110;
@@ -1694,11 +1797,11 @@ function drawHud() {
     ctx.textAlign = "left";
   }
 
-  if(professorFight){
-    const enemy=levelEnemies.find(e=>e.kind==="professor"),x=VIEW_WIDTH/2-155,y=20;
+  if(professorFight||alcidesFight){
+    const enemy=levelEnemies.find(e=>e.kind===(alcidesFight?"alcides":"professor")),x=VIEW_WIDTH/2-155,y=20;
     ctx.fillStyle="#30263e";ctx.fillRect(x,y,310,46);
-    ctx.fillStyle="#ead4af";ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillText("PROFESOR · ARCHIVO",VIEW_WIDTH/2,y+16);
-    ctx.fillStyle="#685267";ctx.fillRect(x+10,y+24,290,11);ctx.fillStyle="#e46b72";ctx.fillRect(x+10,y+24,290*enemy.health/PROFESSOR_HP,11);ctx.textAlign="left";
+    ctx.fillStyle="#ead4af";ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillText(alcidesFight?"ALCIDES · "+enemy.health+"/"+ALCIDES_HP:"PROFESOR · ARCHIVO",VIEW_WIDTH/2,y+16);
+    ctx.fillStyle="#685267";ctx.fillRect(x+10,y+24,290,11);ctx.fillStyle="#e46b72";ctx.fillRect(x+10,y+24,290*enemy.health/(alcidesFight?ALCIDES_HP:PROFESSOR_HP),11);ctx.textAlign="left";
   }
   if (devOverlay.coords || devOverlay.fps || devOverlay.state) {
     ctx.fillStyle="rgba(5, 8, 18, 0.88)";
@@ -1827,8 +1930,12 @@ function renderDialogueEnsemble(config){
       },
     });
   }
+  if(config.vignette==="reunion"){
+    const sprites=[["julian_idle.png","Julián","juli"],["xamantha_lab_idle.png","Xamantha","xama"],["copito_idle.png","Copito","copito"],["misty_idle.png","Misty","misty"],["gata_idle.png","Suga","suga"],["algodon_idle.png","Algodón","algodon"],["misky_idle.png","Misky","misky"]];
+    dialogueVignette.innerHTML='<div class="reunion-scene" role="img" aria-label="Julián y Xamantha se abrazan junto a Copito, Misty, Suga, Algodón y Misky"><span class="reunion-heart">♥</span>'+sprites.map(([file,name,cls])=>'<img class="reunion-member reunion-'+cls+'" src="./src/assets/sprites/'+file+'" alt="'+name+'">').join("")+(config.gift?'<img class="reunion-nachito" src="./src/assets/items/nachito.webp" alt="Nachito">':"")+'</div>';
+  }
   dialogueMemory.hidden=true;dialogueMemory.innerHTML="";
-  dialogueEnsemble.innerHTML=group?config.portraits.map(p=>'<figure><img src="'+p.src+'" alt="'+p.name+' riéndose"><figcaption>'+p.name+'</figcaption></figure>').join(""):"";
+  dialogueEnsemble.innerHTML=group?config.portraits.map(p=>'<figure><img src="'+p.src+'" alt="'+p.name+'"><figcaption>'+p.name+'</figcaption></figure>').join(""):"";
   return group;
 }
 function renderDialogueLine() {
@@ -2070,7 +2177,7 @@ function resetCurrentGame() {
   currentArea = "agora";
   saveCheckpointId = null; money = 0; collectedCoins.clear(); defeatedEnemies.clear();for(const id of Object.keys(objectHits))delete objectHits[id]; equippedGadget=equippedGadget2=null;shopMode=false;barrierTimer=barrierCooldown=0;
   foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
-  professorFight=null;levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
+  professorFight=null;alcidesFight=null;levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
   agoraFloor = 1; agoraControls.hidden = true;
   player.hurtTimer=player.knockback=0;
   Object.keys(progression).forEach((key) => {
@@ -2154,7 +2261,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},
@@ -2176,6 +2283,8 @@ if (DEV_ENABLED) {
     bloque_14: "./src/assets/maps/bloque_14/bloque_14.tmj",
     coliseo: "./src/assets/maps/coliseo/coliseo.tmj",
     bloque_16: "./src/assets/maps/bloque_16/bloque_16.tmj",
+    intercampus: LEVEL_PATHS.intercampus,
+    bloque_19: LEVEL_PATHS.bloque_19,
   };
   const DEV_PROGRESSION = {
     agora: "./src/assets/maps/agora/agora_progression.json",
@@ -2184,6 +2293,7 @@ if (DEV_ENABLED) {
     bloque_14: "./src/assets/maps/bloque_14/bloque_14_progression.json",
     coliseo: "./src/assets/maps/coliseo/coliseo_progression.json",
     bloque_16: "./src/assets/maps/bloque_16/bloque_16_progression.json",
+    bloque_19: "./src/assets/maps/bloque_19/bloque_19_progression.json",
   };
   const devRegistries = { maps:Object.keys(DEV_MAPS), checkpoints:[], events:[{area:"bloque_14",id:"misty_memory",record:{type:"event",id:"misty_memory",properties:{sets:"story_misty_memory"}}}], dialogues:[], combats:[], rooms:[] };
   const devHistory=[];
@@ -2223,7 +2333,7 @@ if (DEV_ENABLED) {
             if(value.type==="dialogue")devRegistries.dialogues.push({area,id:value.id,record:value});
             if(value.rooms&&Array.isArray(value.rooms))devRegistries.rooms.push(...value.rooms.map(room=>({...room,area})));
             if(value.arena&&value.arena.id)devRegistries.combats.push({area,id:value.arena.id,record:value.arena,type:"arena"});
-            if(value.enemyType)devRegistries.combats.push({area,id:value.id,record:value,type:"boss"});
+            if(value.enemyType&&value.id)devRegistries.combats.push({area,id:value.id,record:value,type:"boss"});
             for(const [key,item] of Object.entries(value))walk(item,key);
           }
         };
@@ -2240,6 +2350,7 @@ if (DEV_ENABLED) {
   async function devMap(area) {
     if(!DEV_MAPS[area])throw new Error("Mapa desconocido: "+area);
     devEnableGame();
+    if(area==="bloque_19")devGrantPrerequisites(area);
     await switchLevel(area);
     await devWaitLevel();
   }
@@ -2252,6 +2363,7 @@ if (DEV_ENABLED) {
       bloque_14:["b20_clue"],
       coliseo:["b14_coliseo_clue"],
       bloque_16:["b14_coliseo_clue","misty_roster","misty_claw","mouse_roster","mouse_split"],
+      bloque_19:["b16_permit_b19","b14_coliseo_clue","misty_roster","misty_claw","mouse_roster","mouse_split","mouse_pogo","suga","food","hasDash"],
     };
     for(const flag of mapChain[area]||[])progression[flag]=true;
     progression.backpack=true;progression.world_map=true;progression.map_gadget=true;
@@ -2273,7 +2385,7 @@ if (DEV_ENABLED) {
     const first=parts[0];
     if(DEV_MAPS[first]){
       await devMap(first);
-      if(parts[1]&&/^\\d+$/.test(parts[1])){
+      if(parts[1]&&/^\d+$/.test(parts[1])){
         const room=devRegistries.rooms.find(r=>r.area===first&&String(r.floor)===parts[1]);
         if(room){
           const spawn=[...(activeLevel.objects.spawn||[]),...(activeLevel.objects.checkpoint||[])].find(o=>o.properties.floor==room.floor);
@@ -2327,6 +2439,21 @@ if (DEV_ENABLED) {
   async function devEvent(action,id) {
     if(action==="list")return devRegistries.events.map(e=>e.area+"/"+e.id).join("\n");
 
+    if(["b19_aftermath","b19_reunion","b19_reunion_gift","b19_reunion_no_gift"].includes(id)){
+      if(activeDialogue)closeDialogue(false);
+      const aftermath=id==="b19_aftermath";
+      if(action==="reset"){
+        progression[aftermath?"story_b19_aftermath":"story_b19_reunion"]=false;
+        if(!aftermath)progression.b19_nachito_delivered=false;
+        saveGame();return "Evento reiniciado: "+id;
+      }
+      if(action!=="activate")throw new Error("Acción de evento desconocida: "+action);
+      devEnableGame();if(!activeLevel)await devMap(currentArea);
+      setDevConsoleVisible(false);
+      const gift=id==="b19_reunion_gift"||(id==="b19_reunion"&&progression.intercampus_nachito);
+      const scene=aftermath?"b19Aftermath":gift?"b19ReunionGift":"b19ReunionNoGift";
+      playColiseoCards(openDialogue,storyScenes[scene]);return "Evento activado: "+id;
+    }
     if(id==="misty_memory"){
       if(action==="activate"){
         devEnableGame();
@@ -2377,6 +2504,17 @@ if (DEV_ENABLED) {
     if(!id)throw new Error("Uso: combat start|reset|list [id]");
     const combat=devRegistries.combats.find(c=>c.id===id);
     if(!combat)throw new Error("Combate desconocido: "+id);
+    if(id==="b19_alcides"&&(action==="start"||action==="reset")){
+      if(activeDialogue)closeDialogue(false);
+      resetAlcidesFight();
+      for(const key of ["b19_alcides_defeated","story_b19_aftermath","story_b19_reunion","b19_nachito_delivered"])progression[key]=false;
+      await devMap("bloque_19");selectCharacter("copito",true);
+      const cp=activeLevel.objects.checkpoint.find(o=>o.id==="b19_checkpoint_roof");
+      placeAt(cp);saveCheckpointId=cp.id;player.checkpointX=player.x;player.checkpointY=player.y;
+      if(action==="start"){setDevConsoleVisible(false);placeAt({x:1430,y:384});startAlcidesFight();}
+      saveGame();snapCamera();syncQuickActions();
+      return action==="start"?"Combate iniciado: bloque_19/b19_alcides":"Combate reiniciado: b19_alcides";
+    }
     if(id==="b16_professor"&&(action==="start"||action==="reset")){
       if(activeDialogue)closeDialogue(false);
       resetProfessorFight();
@@ -2479,10 +2617,10 @@ if (DEV_ENABLED) {
     const command=parts[0];
     if(command==="map")return devRegistries.maps.filter(v=>v.startsWith(parts[1]||""));
     if(command==="tp"){const activeIds=Object.values(activeLevel?.objects||{}).flat().map(o=>o.id).filter(Boolean);return [...devRegistries.maps,...activeIds].filter(v=>String(v).startsWith(parts[1]||""));}
-    if(command==="checkpoint")return parts.length===2?["list","load","reset"]:devRegistries.checkpoints.map(c=>c.id);
+    if(command==="checkpoint")return parts.length===2?["list","load","reset"].filter(v=>v.startsWith(parts[1])):devRegistries.checkpoints.map(c=>c.id).filter(v=>v.startsWith(parts[2]||""));
     if(command==="event")return parts.length===2?["list","activate","reset"].filter(v=>v.startsWith(parts[1])):devRegistries.events.map(e=>e.id).filter(v=>v.startsWith(parts[2]||""));
     if(command==="dialogue")return parts.length===2?["list","activate","reset"]:devRegistries.dialogues.map(d=>d.id);
-    if(command==="combat")return parts.length===2?["list","start","reset"]:devRegistries.combats.map(c=>c.id);
+    if(command==="combat")return parts.length===2?["list","start","reset"].filter(v=>v.startsWith(parts[1])):[...new Set(devRegistries.combats.map(c=>c.id))].filter(v=>v.startsWith(parts[2]||""));
     if(command==="unlock")return parts.length===2?["all","character","item","ability","permission"]:parts[1]==="character"?["copito","algodon","misky","suga","misty","julian"]:parts[1]==="item"?GADGET_IDS:["dash","double_jump","long_dash","wall_grip","pebble","barrier","mouse_dash","misty_dash","mouse_pogo","mouse_charge","suga"];
     if(command==="invincible")return ["on","off"];
     if(command==="debug")return parts.length===2?["hitboxes","collisions","coords","fps","state"]:["on","off"];
@@ -2499,7 +2637,7 @@ if (DEV_ENABLED) {
     if(devPanelTab==="maps")list=devRegistries.maps.map(area=>({label:area,action:`map ${area}`}));
     if(devPanelTab==="checkpoints")list=devRegistries.checkpoints.map(c=>({label:c.area+"/"+c.id,action:`checkpoint load ${c.id}`}));
     if(devPanelTab==="events")list=devRegistries.events.map(e=>({label:e.area+"/"+e.id,action:`event activate ${e.id}`}));
-    if(devPanelTab==="combat")list=devRegistries.combats.map(c=>({label:c.area+"/"+c.id,action:`combat start ${c.id}`}));
+    if(devPanelTab==="combat")list=[...new Map(devRegistries.combats.map(c=>[c.area+"/"+c.id,c])).values()].map(c=>({label:c.area+"/"+c.id,action:`combat start ${c.id}`}));
     devUi.list.replaceChildren();
     for(const item of list){
       const button=document.createElement("button");button.type="button";button.textContent=item.label;

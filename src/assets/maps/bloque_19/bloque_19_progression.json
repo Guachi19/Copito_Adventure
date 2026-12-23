@@ -1,0 +1,157 @@
+{
+  "area": "bloque_19",
+  "width": 2304,
+  "height": 2304,
+  "wrap": false,
+  "objects": [
+    {
+      "id": "spawn_b19",
+      "type": "spawn",
+      "x": 128,
+      "y": 2176,
+      "floor": 1,
+      "properties": {
+        "requires": "b16_permit_b19",
+        "floor": 1
+      }
+    },
+    {
+      "id": "b19_return_b16",
+      "type": "worldExit",
+      "x": 48,
+      "y": 2176,
+      "floor": 1,
+      "properties": {
+        "targetArea": "bloque_16",
+        "targetSpawn": "b16_exit_b19",
+        "floor": 1
+      }
+    },
+    {
+      "id": "b19_checkpoint_f1",
+      "type": "checkpoint",
+      "x": 192,
+      "y": 2176,
+      "floor": 1,
+      "properties": {
+        "safe": true,
+        "canSwitch": true,
+        "sugaHeal": true,
+        "floor": 1
+      }
+    },
+    {
+      "id": "b19_checkpoint_f2",
+      "type": "checkpoint",
+      "x": 1984,
+      "y": 1728,
+      "floor": 2,
+      "properties": {
+        "safe": true,
+        "canSwitch": true,
+        "sugaHeal": true,
+        "floor": 2
+      }
+    },
+    {
+      "id": "b19_checkpoint_f3",
+      "type": "checkpoint",
+      "x": 320,
+      "y": 1280,
+      "floor": 3,
+      "properties": {
+        "safe": true,
+        "canSwitch": true,
+        "sugaHeal": true,
+        "floor": 3
+      }
+    },
+    {
+      "id": "b19_checkpoint_f4",
+      "type": "checkpoint",
+      "x": 1984,
+      "y": 832,
+      "floor": 4,
+      "properties": {
+        "safe": true,
+        "canSwitch": true,
+        "sugaHeal": true,
+        "floor": 4
+      }
+    },
+    {
+      "id": "b19_checkpoint_roof",
+      "type": "checkpoint",
+      "x": 1152,
+      "y": 384,
+      "floor": 5,
+      "properties": {
+        "safe": true,
+        "canSwitch": true,
+        "sugaHeal": true,
+        "floor": 5
+      }
+    }
+  ],
+  "rooms": [
+    {
+      "id": "b19_f1",
+      "floor": 1
+    },
+    {
+      "id": "b19_f2",
+      "floor": 2
+    },
+    {
+      "id": "b19_f3",
+      "floor": 3
+    },
+    {
+      "id": "b19_f4",
+      "floor": 4
+    },
+    {
+      "id": "b19_f5",
+      "floor": 5
+    }
+  ],
+  "rules": {
+    "arena": {
+      "id": "b19_alcides",
+      "enemyType": "alcides",
+      "health": 30,
+      "checkpoint": "b19_checkpoint_roof",
+      "sets": "b19_alcides_defeated"
+    }
+  },
+  "events": [
+    {
+      "id": "b19_aftermath",
+      "type": "event",
+      "properties": {
+        "sets": "story_b19_aftermath"
+      }
+    },
+    {
+      "id": "b19_reunion",
+      "type": "event",
+      "properties": {
+        "sets": "story_b19_reunion"
+      }
+    },
+    {
+      "id": "b19_reunion_gift",
+      "type": "event",
+      "properties": {
+        "sets": "story_b19_reunion"
+      }
+    },
+    {
+      "id": "b19_reunion_no_gift",
+      "type": "event",
+      "properties": {
+        "sets": "story_b19_reunion"
+      }
+    }
+  ]
+}

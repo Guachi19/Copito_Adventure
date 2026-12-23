@@ -37,4 +37,21 @@ export const storyScenes = {
     name: "CARTA", portrait: "./src/assets/items/nachito.webp", portraitAlt: "Nachito, peluche de búho con saco de la Nacho",
     lines: ["Esto pondrá muy feliz a Xama"], scene: "Nachito recuperado",
   }],
+  b19Aftermath: [
+    human("XAMANTHA", "xamantha_lab_happy.png", "Decano, ya termine de lavar las cajas Petri, disculpe la demora"),
+    human("ALCIDES", "alcides_portrait.png", "No se preocupe, sus animales vinieron a jugar un rato asi que los estaba entreteniendo"),
+    human("XAMANTHA", "xamantha_lab_scared.png", "No puede ser que ellos hayan roto todo eso!!"),
+    human("ALCIDES", "alcides_portrait.png", "No se preocupe, son solamente prototipos, estaba verificando su uso para la facultad, aunque como rompieron muchos, usted y julian tendran que trabajar varias horas de corresponsabilidad para pagarlos"),
+    {name:"JULIÁN Y XAMANTHA",portraits:[{name:"Julián",src:portrait+"julian_worried.png"},{name:"Xamantha",src:portrait+"xamantha_lab_scared.png"}],lines:["NOOOOOOO"]},
+  ],
+  b19ReunionGift: [
+    {name:"COPITO",portrait:portrait+"copito_happy.png",memory:"./src/assets/items/nachito.webp",lines:[{text:"¡Xama! Te trajimos a Nachito.",memory:"./src/assets/items/nachito.webp"}]},
+    human("XAMANTHA","xamantha_lab_happy.png","¡Nachito! Me alegra ver a quienes amo venir a buscarme.",{scene:"Reencuentro",vignette:"reunion",gift:true}),
+  ],
+  b19ReunionNoGift: [
+    human("XAMANTHA","xamantha_lab_happy.png","¡Copito! ¡Vinieron todos a buscarme!",{scene:"Reencuentro",vignette:"reunion"}),
+    human("XAMANTHA","xamantha_angry.png","¡Julián! ¿Cómo así que no estabas vigilando a Copito?"),
+    human("JULIÁN","julian_worried.png","¡Perdón, amor! Estábamos buscándote."),
+    human("XAMANTHA","xamantha_lab_happy.png","Ay, ven acá. Los amo a todos.",{scene:"Reencuentro",vignette:"reunion"}),
+  ],
 };

@@ -58,7 +58,7 @@ Las herramientas siguen desactivadas si falta `dev=1`.
 | `reset` | Reinicia por completo la partida de prueba. |
 
 Los comandos no distinguen mayúsculas/minúsculas solo por coincidencia exacta; las áreas válidas son:
-`agora`, `bloque_21`, `bloque_20`, `bloque_14`, `coliseo` y `bloque_16`.
+`agora`, `bloque_21`, `bloque_20`, `bloque_14`, `coliseo`, `intercampus`, `bloque_16` y `bloque_19`.
 
 ## Consola
 
@@ -77,3 +77,12 @@ Los listados se generan al cargar los archivos reales `*_progression.json` y los
 - `combat start b16_professor`: prepara los tres circuitos en la partida de desarrollo, selecciona Misty y comienza el combate en el archivo.
 - `combat reset b16_professor`: reinicia el jefe y deja al equipo en el checkpoint exterior; aquí puedes seleccionar a los ratones con T.
 - Prueba de navegador: instala Playwright y ejecuta `node tests/misty_memory_browser.mjs` con el servidor local en el puerto 8765. Genera las cinco capturas del recuerdo.
+
+### Bloque 19
+- `map bloque_19`: carga el primer piso con el permiso en la partida de desarrollo.
+- `checkpoint load b19_checkpoint_roof`: prepara la azotea; T o V permiten cambiar personaje antes de entrar.
+- `combat start b19_alcides`: inicia el jefe de 30 PV y cierra F2.
+- `combat reset b19_alcides`: restaura el jefe y sus escenas, deja a Copito en el checkpoint de azotea.
+- `event activate b19_aftermath`: reproduce la conversación posterior a la victoria.
+- `event activate b19_reunion_gift` / `event activate b19_reunion_no_gift`: previsualiza cada desenlace sin marcarlo como completado. `b19_reunion` elige según el inventario actual.
+- `combat list`, `event list`, `checkpoint list` y las pestañas correspondientes incluyen los nuevos elementos.

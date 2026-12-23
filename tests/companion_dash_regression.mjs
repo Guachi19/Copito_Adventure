@@ -19,7 +19,7 @@ async function resume(save){
 }
 const legacy={...template.progression,mouse_roster:true,mouse_split:true,mouse_dash:false,misty_roster:true,misty_claw:false,b20_clue:true,b14_arena_clear:true,b14_coliseo_clue:true,story_misty_memory:true,story_b14_backpack:true,coliseo_julian_seen:true,coliseo_scene_seen:true,coliseo_suggestion_seen:true,b16_permit_b19:true,intercampus_unlocked:true};
 delete legacy.misty_dash;
-const areas=["agora","bloque_21","bloque_20","bloque_14","coliseo","intercampus","bloque_16"];
+const areas=["agora","bloque_21","bloque_20","bloque_14","coliseo","intercampus","bloque_16","bloque_19"];
 const center=a=>a.x+a.width/2;
 function checkDash(actor,key,move,otherKey){
   const before=state()[actor];

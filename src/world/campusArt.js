@@ -5,6 +5,7 @@ const THEMES = {
   bloque_21: { number:"21", name:"BLOQUE 21", ink:"#79501b", stone:"#b8ad97", shadow:"#746957", sky:"#afdae0" },
   bloque_20: { number:"20", name:"BLOQUE 20", ink:"#994d31", stone:"#c4ac91", shadow:"#8b6a52", sky:"#b9dfe3" },
   bloque_14: { number:"14", name:"BLOQUE 14", ink:"#465c76", stone:"#bcb2a1", shadow:"#73685d", sky:"#b5dbe5" },
+  bloque_19: { number:"19", name:"BLOQUE 19", ink:"#406e48", stone:"#c9b7a1", shadow:"#7e8266", sky:"#b9e0de" },
   bloque_16: { number:"16", name:"BLOQUE 16", ink:"#376c66", stone:"#bac4b7", shadow:"#667970", sky:"#b3dcd6" },
   intercampus: {number:"I",name:"INTERCAMPUS",ink:"#427d5f",stone:"#b5b3a0",shadow:"#657868",sky:"#b6dde4"},
   coliseo: { number:"C", name:"COLISEO", ink:"#426d42", stone:"#c4bba5", shadow:"#82765e", sky:"#b9dce5" }
@@ -21,6 +22,7 @@ const PALETTES={
 const FIXED_FLOORS={
   bloque_14:{1:3456,2:2656,3:1728,4:800},
   bloque_16:{1:3200,2:2432,3:1664,4:896},
+  bloque_19:{1:2176,2:1728,3:1280,4:832,5:384},
   bloque_20:{1:1760,2:1120},
   coliseo:{1:864}, intercampus:{1:576}
 };
@@ -50,6 +52,7 @@ function roomStyle(area,room){
     if(/aulas|archivo|biblioteca|oficinas/.test(id))return {art:"library",label:/aulas/.test(id)?"AULAS":/oficinas/.test(id)?"OFICINAS":"ARCHIVO"};
     return {art:"corridor",label:"GALERÍA"};
   }
+  if(area==="bloque_19")return floor===5?{art:"corridor",label:"AZOTEA"}:floor===1?{art:"corridor",label:"VESTÍBULO"}:floor===2?{art:"workshop",label:"PROTOTIPOS"}:floor===3?{art:"biochem",label:"LABORATORIOS"}:{art:"electronics",label:"DECANATURA"};
   if(area==="bloque_16"){
     if(floor===1)return {art:"corridor",label:"VESTÍBULO"};
     if(/archivo|expedientes/.test(id))return {art:"library",label:"ARCHIVO"};
@@ -227,7 +230,21 @@ export function drawCampusArt(ctx,atlas,level,area,camera,w,h){
   ctx.save();ctx.imageSmoothingEnabled=false;
   ctx.beginPath();ctx.rect(0,0,level.width,level.height);ctx.clip();
   drawDistantFacade(ctx,atlas,theme,level,v);
-  drawPanels(ctx,atlas,campusArtPlan(level,area),theme,level,v);
+  const plan=campusArtPlan(level,area);
+  drawPanels(ctx,atlas,plan,theme,level,v);
+  if(area==="bloque_19"&&v.y<384){
+    // The rooftop opens onto the landscape, with the skyline and greenery.
+    const sky=ctx.createLinearGradient(0,0,0,384);
+    sky.addColorStop(0,"#8fc7dd");sky.addColorStop(1,"#f4deb1");
+    rect(ctx,sky,0,0,level.width,384);
+    for(let x=0;x<level.width;x+=768){
+      ctx.drawImage(atlas,788,310,274,96,x,115,768,232);
+      rect(ctx,"rgba(217,237,205,.27)",x,115,768,232);
+      rect(ctx,"#77956a",x,348,768,36);
+      rect(ctx,"#d3bc8e",x,347,768,4);
+      plaque(ctx,theme,{x,w:768,feet:384,floor:5,label:"AZOTEA"});
+    }
+  }
   drawPlatforms(ctx,atlas,theme,level,v);
   ctx.restore();return true;
 }

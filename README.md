@@ -64,8 +64,7 @@ datos Tiled ortogonales. Ágora es el nivel inicial jugable nuevo; B21, B20,
 B14, Coliseo y B16 se cargan mediante el cargador común cuando sus portales
 están habilitados.
 
-B19 sigue pendiente y muestran un estado claro sin inventar
-un mapa definitivo.
+B19 está conectado al permiso del profesor del Bloque 16; Intercampus es opcional.
 
 ## Ágora V2
 
@@ -110,7 +109,7 @@ progreso y comienza en Ágora.
 - Coliseo: jugable.
 - Bloque 16: jugable hasta el permiso del B19.
 - Intercampus: nivel opcional jugable.
-- Bloque 19: pendiente.
+- Bloque 19: cuatro pisos, azotea, combate final y dos desenlaces.
 
 ## Ejecución local
 
@@ -190,3 +189,10 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 - Los sólidos y las puertas cerradas cortan el rayo; las plataformas unidireccionales permiten que lo atraviese. Es posible esquivarlo o interrumpir el disparo golpeando al robot. El daño usa las reglas de vida compartida, barrera e inmunidad existentes.
 - El módulo `src/combat/laserEffects.js` comparte el efecto y la detección de impacto con el profesor del Bloque 16. Las cámaras de ese jefe mantienen su puntería retardada de 2 s.
 - Regresión: `node tests/alcidesbot_laser_regression.mjs`.
+
+### Bloque 19 · final de la aventura
+- Desde el vestíbulo del B16, después de derrotar al profesor y recoger los permisos, pulsa E en la salida a B19. El equipo retoma el control de Copito; se puede cambiar a Misty o los ratones en los checkpoints.
+- Mapa finito sin wrap: cuatro plantas con ocho Alcidesbots cada una, tres guardias en la azotea, una escalera por extremo alterno y cinco checkpoints (uno en cada piso y otro antes del jefe).
+- En la azotea reúne al equipo y entra en la arena de Alcides. Tiene 30 PV, salta, invoca raíces con aviso, lanza robots combatibles (máximo tres vivos) y usa cámaras láser con memoria de dos segundos. A 20 y 10 PV aumenta la presión. Al morir el equipo reinicia el jefe en el checkpoint.
+- Al vencerlo se guarda la victoria, aparecen Xamantha y Alcides, y se reproduce el diálogo de las cajas Petri. Acércate a Xamantha para el reencuentro: si conseguiste a Nachito, se lo entregas; en caso contrario, se reproduce el regaño a Julián. Los dos desenlaces incluyen la reunión animada de todos los personajes y se guardan al finalizar.
+- Prueba automática: `node tests/b19_alcides_regression.mjs` (incluye los saltos reales de todas las escaleras y la ruta de permiso del B16).

@@ -10,6 +10,7 @@ const maps={
   bloque_14:"bloque_14",
   coliseo:"coliseo",
   bloque_16:"bloque_16",
+  bloque_19:"bloque_19",
 };
 
 function readJson(file){return JSON.parse(fs.readFileSync(path.join(root,file),"utf8"));}

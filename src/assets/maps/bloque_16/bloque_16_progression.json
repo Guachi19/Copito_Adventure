@@ -1379,8 +1379,8 @@
       "properties": {
         "targetArea": "bloque_19",
         "requires": "b16_permit_b19",
-        "targetStatus": "pending_level",
-        "rejoin": "copito"
+        "rejoin": "copito",
+        "targetSpawn": "spawn_b19"
       }
     },
     {

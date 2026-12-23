@@ -185,7 +185,7 @@ d.go("b16_permits_b19");step("KeyE");assert(state().progression.b16_permit_b19);
 await resume();assert(state().progression.b16_professor_defeated&&!state().professorFight);
 d.go("b16_checkpoint_final");step();assert.equal(state().checkpoint,"b16_checkpoint_final");
 el("#quick-map").events.click();assert.match(el("#map-nodes").innerHTML,/Bloque 19<\/text><text[^>]*>Desbloqueado/);el("#close-world-map").events.click();
-d.go("b16_exit_b19");step("KeyE");assert(!state().mouseMode&&!state().mistyMode);assert.equal(state().area,"bloque_16");
+d.go("b16_exit_b19");step("KeyE");await d.waitLevel();assert(!state().mouseMode&&!state().mistyMode);assert.equal(state().area,"bloque_19");
 console.log("Coliseo+B16: event reward, two saved gadgets, dog restriction, real stairs, three correct dual plates, exclusive claws, permit, B19 map unlock and reunion");
 
 // A pre-cinematic save retains its reward but sees the new joke exactly once.
