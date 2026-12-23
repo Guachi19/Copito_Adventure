@@ -1,4 +1,5 @@
 // Narrative content only. Gameplay continues to grant rewards and checkpoints.
+import { petDialogueLine } from "./portraits.js";
 const portraits = "./src/assets/portraits/";
 const line = (text, portrait, expression) => ({
   text, portrait: portraits + portrait, expression,
@@ -8,17 +9,17 @@ export const agoraDialogues = {
   intro: {
     name: "COPITO", portraitAlt: "Copito",
     lines: [
-      line("Ñaaaaaam, acabo de despertar, Tengo algo de... Y mi Xamantha!?", "copito_worried.png", "preocupado"),
-      line("Ay noooo tengo que encontrarla, dónde está que le ocurrió, seguramente Julián sabe dónde está ella", "copito_neutral.png", "normal"),
+      petDialogueLine("copito", "worried", "Ñaaaaaam, acabo de despertar, Tengo algo de... Y mi Xamantha!?"),
+      petDialogueLine("copito", "neutral", "Ay noooo tengo que encontrarla, dónde está que le ocurrió, seguramente Julián sabe dónde está ella"),
     ],
   },
   firstHusky: {
     name: "COPITO", portraitAlt: "Copito",
-    lines: [line("Grrrrrr un Husky", "copito_angry.png", "enojado")],
+    lines: [petDialogueLine("copito", "angry", "Grrrrrr un Husky")],
   },
   firstHuskyDefeated: {
     name: "COPITO", portraitAlt: "Copito",
-    lines: [line("Seguramente ustedes tienen a mi Xamantha", "copito_angry.png", "enojado")],
+    lines: [petDialogueLine("copito", "angry", "Seguramente ustedes tienen a mi Xamantha")],
   },
   backpack: {
     name: "JULIÁN", portraitAlt: "Julián",
