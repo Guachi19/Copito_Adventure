@@ -78,12 +78,12 @@ assert(state().progression.b21_circuit);
 d.go("b21_key");step();assert(state().progression.b21_key);
 
 // Misky can heal the team at the final checkpoint, even during attack cooldown.
-// Only she stands there, and the clickable action uses her location.
+// Both stand at different checkpoints; the clickable action uses her location.
 d.go("checkpoint_entry");step();
 d.partnerPos(400,3456);step();d.hurtPlayer(2);d.sync();
 assert.equal(state().checkpoint,"checkpoint_final");
 assert.equal(el("#suga-status-misky").textContent,"Curar");
-assert.notEqual(el("#suga-status").textContent,"Curar");
+assert.equal(el("#suga-status").textContent,"Curar");
 el("#quick-suga-misky").events.click();
 assert.equal(state().cast,"heal");assert.equal(state().castActor,"Misky");
 tick(50);assert.equal(at().health,at().maxHealth);

@@ -795,3 +795,7 @@ button.inventory-slot:hover { border-color:#477a66; background:#e6edd2; }
 
 .touch-extra[hidden]{display:none!important;}
 .touch-extra:not([hidden]){display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-self:center;}
+.gadget-slot small { font-size:11px; line-height:1.25; font-weight:500; }
+.gadget-slot>span { color:#346650; font-weight:800; }
+#gadget-info { font-size:12px; min-height:1.2em; margin-bottom:0; }
+.inventory-slot[hidden] { display:none; }

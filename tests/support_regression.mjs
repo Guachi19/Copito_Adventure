@@ -25,14 +25,15 @@ assert.equal(state().player.health,3);assert.equal(state().foodKills,0);
 step("KeyH");assert.equal(state().player.health,3);
 console.log("Food: five kills, one ration, +1 HP, no double use OK");
 
-// Healing only when physically on the final checkpoint, then on animation effect frame.
+// Healing at any eligible checkpoint, on the animation effect frame.
 d.go("cp_dash");d.hurtPlayer(1);step("KeyF");
-assert.equal(state().cast,null);assert.equal(state().player.health,1);
-d.go("cp_roof");step("KeyF");assert.equal(state().cast,"heal");
+assert.equal(state().cast,"heal");assert.equal(state().player.health,1);
+tick(50);assert.equal(state().player.health,5);tick(125);
+d.go("cp_roof");d.hurtPlayer(1);step("KeyF");assert.equal(state().cast,"heal");
 assert.equal(state().player.health,1);
 tick(50);assert.equal(state().player.health,5);
 tick(125);assert.equal(state().cast,null);
-console.log("Suga healing: only at final checkpoint, animation effect frame OK");
+console.log("Suga healing: any checkpoint, animation effect frame OK");
 
 // Enemy 6 is on long platform to the right of the dash gap.
 let e=enemy("enemy_6");

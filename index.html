@@ -8,7 +8,7 @@
       content="Esqueleto de un metroidvania para navegador, listo para GitHub Pages."
     />
     <title>Copito Adventure</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=15" />
   </head>
   <body>
     <main class="game-shell">
@@ -42,6 +42,7 @@
           <button id="quick-suga-misky" type="button" title="Invocar a Suga con Misky (O)" hidden>
             <img src="./src/assets/sprites/gata_idle.png" alt=""><span>Suga · Misky <kbd>O</kbd><small id="suga-status-misky">Lista</small></span>
           </button>
+          <button id="quick-barrier" type="button" hidden>Barrera (B)</button>
           <button id="quick-scout" type="button" hidden>Olfato (Q)</button>
           <button id="quick-mice" type="button" hidden>Ratones (T)</button>
           <button id="quick-split" type="button" hidden>Dividir (R)</button>
@@ -55,8 +56,14 @@
             <div class="inventory-grid">
               <button id="inventory-map" type="button" class="inventory-slot" hidden><img src="./src/assets/items/map_gadget.png" alt=""><strong>Mapa plegable</strong><span>Abrir mapa · M</span></button>
               <button id="inventory-food" type="button" class="inventory-slot" hidden><span class="food-icon">♥</span><strong>Ración de comida</strong><span id="inventory-food-status">0/5</span></button>
-              <div class="inventory-slot empty-slot"><span>＋</span><strong>Bolsillo vacío</strong><small>Gadgets futuros</small></div>
+              <div id="inventory-empty" class="inventory-slot empty-slot"><span>＋</span><strong>Bolsillo de gadgets vacío</strong><small>Visita a Julián en el Bloque 20</small></div>
+              <button id="gadget-double_jump" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/double_jump.png" alt=""><strong id="gadget-name-double_jump"></strong><small id="gadget-desc-double_jump"></small><span id="gadget-status-double_jump"></span></button>
+              <button id="gadget-long_dash" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/long_dash.png" alt=""><strong id="gadget-name-long_dash"></strong><small id="gadget-desc-long_dash"></small><span id="gadget-status-long_dash"></span></button>
+              <button id="gadget-wall_grip" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/wall_grip.png" alt=""><strong id="gadget-name-wall_grip"></strong><small id="gadget-desc-wall_grip"></small><span id="gadget-status-wall_grip"></span></button>
+              <button id="gadget-pebble" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/pebble.png" alt=""><strong id="gadget-name-pebble"></strong><small id="gadget-desc-pebble"></small><span id="gadget-status-pebble"></span></button>
+              <button id="gadget-barrier" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/barrier.png" alt=""><strong id="gadget-name-barrier"></strong><small id="gadget-desc-barrier"></small><span id="gadget-status-barrier"></span></button>
             </div>
+            <p id="gadget-info" role="status" aria-live="polite"></p>
           </section>
         </div>
         <div id="world-map" class="world-map" role="dialog" aria-modal="true" aria-labelledby="world-map-title" hidden>
@@ -166,6 +173,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=14"></script>
+    <script type="module" src="./src/game.js?v=15"></script>
   </body>
 </html>

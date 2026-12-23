@@ -10,8 +10,21 @@ export function propsToObject(properties = []) {
   );
 }
 
+// Tiled supports zlib-compressed little-endian tile GIDs. Decode once on load.
+async function decodeLayer(layer) {
+  if (Array.isArray(layer.data)) return layer.data;
+  if (layer.encoding !== "base64" || !["zlib", undefined, ""].includes(layer.compression)) throw new Error("Formato de capa no admitido: "+layer.name);
+  const bytes=Uint8Array.from(atob(layer.data),c=>c.charCodeAt(0));
+  const raw=layer.compression==="zlib"
+    ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()
+    : bytes.buffer;
+  if(raw.byteLength!==layer.width*layer.height*4) throw new Error("Capa de tamaño incorrecto: "+layer.name);
+  const view=new DataView(raw);
+  return Array.from({length:raw.byteLength/4},(_,i)=>view.getUint32(i*4,true));
+}
+
 export async function loadTiledMap(path) {
-  const response = await fetch(path);
+  const response = await fetch(path,{cache:"no-store"});
   if (!response.ok) {
     throw new Error(`No se pudo cargar el mapa: ${path}`);
   }
@@ -25,11 +38,12 @@ export async function loadTiledMap(path) {
 
   for (const layer of map.layers || []) {
     if (layer.type === "tilelayer") {
+      const data = await decodeLayer(layer);
       tileLayers.push({
         name: layer.name,
         width: layer.width,
         height: layer.height,
-        data: layer.data || [],
+        data,
       });
       const target = layer.name === "solid"
         ? solid
@@ -42,7 +56,7 @@ export async function loadTiledMap(path) {
           let start = -1;
           for (let column = 0; column <= layer.width; column += 1) {
             const filled = column < layer.width
-              && Boolean(layer.data[row * layer.width + column]);
+              && Boolean(data[row * layer.width + column]);
             if (filled && start < 0) start = column;
             if (!filled && start >= 0) {
               target.push({
