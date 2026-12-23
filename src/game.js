@@ -41,9 +41,9 @@ const quickActions = document.querySelector("#quick-actions");
 const quickMap = document.querySelector("#quick-map");
 const quickFood = document.querySelector("#quick-food");
 const quickSuga = document.querySelector("#quick-suga");
-const quickSugaMisky = document.querySelector("#quick-suga-misky");
+const quickSugaClone = document.querySelector("#quick-suga-algodon");
 const sugaName = document.querySelector("#suga-name");
-const sugaStatusMisky = document.querySelector("#suga-status-misky");
+const sugaStatusClone = document.querySelector("#suga-status-algodon");
 const foodStatus = document.querySelector("#food-status");
 const inventoryMoney = document.querySelector("#inventory-money");
 const sugaStatus = document.querySelector("#suga-status");
@@ -428,8 +428,17 @@ function rectsOverlap(a, b) {
   );
 }
 
+// Character identities stay independent of movement slots and map plate IDs.
+// Misky is the persistent primary mouse; R creates/rejoins Algodón.
+const PRIMARY_MOUSE = "misky", CLONE_MOUSE = "algodon";
+const ACTOR_NAMES = {copito:"Copito",misty:"Misty",misky:"Misky",algodon:"Algodón"};
 function activeActors() { return partner ? [player, partner] : [player]; }
-function actorName(actor) { return actor === partner && partner ? "Misky" : mouseMode ? "Algodón" : mistyMode ? "Misty" : "Copito"; }
+function actorId(actor) {
+  if(actor===partner&&partner)return CLONE_MOUSE;
+  return mouseMode?PRIMARY_MOUSE:mistyMode?"misty":"copito";
+}
+function actorName(actor) { return ACTOR_NAMES[actorId(actor)]; }
+function mouseActor(id) { return mouseMode?(id===PRIMARY_MOUSE?player:id===CLONE_MOUSE?partner:null):null; }
 function centerX(actor) { return actor.x + actor.width / 2; }
 function actorDistance(a,b) { return Math.abs(deltaX(centerX(a),centerX(b),a.y+a.height)); }
 function actorOverlap(a,b) {
@@ -965,7 +974,7 @@ function selectCharacter(character,force=false){
   mouseMode=character==="mice";mistyMode=character==="misty";split=mouseMode;
   setBody(mouseMode);resetActorDash(player);partner=null;if(split)createPartner();
   scout=false;focusMouse=false;puzzleHold={};sugaCast=null;saveGame();
-  showMessage(mouseMode?"Algodón: WASD/K · Misky: flechas/L · R: reunir":mistyMode?"Misty activa · J: garra · K: dash":"Copito activo · Q: olfato",4);
+  showMessage(mouseMode?"Misky: WASD/K · Algodón: flechas/L · R: reunir":mistyMode?"Misty activa · J: garra · K: dash":"Copito activo · Q: olfato",4);
 }
 function toggleMice(force=false){
   selectCharacter(mouseMode?(teamOnly()?"misty":"copito"):"mice",force);
@@ -982,7 +991,7 @@ function toggleSplit(){
   }
   split=!split; partner=null; focusMouse=false; puzzleHold={};
   if(split)createPartner();
-  saveGame();showMessage(split?"Ratones separados · WASD / flechas":"Ratones reunidos");
+  saveGame();showMessage(split?"Misky (WASD) · Algodón (flechas)":"Misky reunida con Algodón");
 }
 function toggleScout(){
   if(alcidesFight||mouseMode || mistyMode || !progression.copito_scent || !activeLevel)return;
@@ -1005,7 +1014,7 @@ function updatePuzzles(dt){
   if(currentArea==="intercampus"){
     if(!progression.intercampus_scent||progression.intercampus_mice)return;
     const plates=(activeLevel.objects.switch||[]).filter(o=>o.properties.puzzleId==="intercampus_mice");
-    const held=mouseMode&&split&&partner&&plates.length===2&&plates.every(o=>{const a=o.properties.acceptedActor==="algodon"?player:partner;return a.grounded&&actorNear(a,o,18);});
+    const held=mouseMode&&split&&partner&&plates.length===2&&plates.every(o=>{const a=mouseActor(o.properties.acceptedActor);return a&&a.grounded&&actorNear(a,o,18);});
     puzzleHold.intercampus_mice=held?(puzzleHold.intercampus_mice||0)+dt:0;
     if(puzzleHold.intercampus_mice>=.5){grantFlags("intercampus_mice");saveGame();showMessage("¡Circuito encendido! Reúne los ratones y cambia a Misty (V) en el checkpoint.",5);}
     return;
@@ -1016,8 +1025,8 @@ function updatePuzzles(dt){
       if(requirementsMet(p.sets)||!requirementsMet(p.requiresFlags))continue;
       const plates=(activeLevel.objects.magicPlate||[]).filter(o=>p.plateIds.includes(o.id));
       const held=mouseMode&&split&&partner&&plates.length===2&&plates.every(o=>{
-        const a=o.properties.acceptsActor==="algodon"?player:partner;
-        return a.grounded&&actorNear(a,o,18);
+        const a=mouseActor(o.properties.acceptsActor);
+        return a&&a.grounded&&actorNear(a,o,18);
       });
       puzzleHold[eye.id]=held?(puzzleHold[eye.id]||0)+dt:0;
       if(puzzleHold[eye.id]>=.5){grantFlags(p.sets);saveGame();showMessage("Ojo mágico apagado · reúne a los ratones y cambia a Misty",5);}
@@ -1029,7 +1038,7 @@ function updatePuzzles(dt){
     if(progression[id])continue;
     const plates=(activeLevel.objects.switch||[]).filter(p=>p.properties.puzzleId===id);
     const held=split && partner && (id==="b21_press"||progression.b21_press) && plates.length===2 &&
-      plates.every(p=>{const a=p.properties.acceptedActor==="algodon"?player:partner;return a.grounded&&actorNear(a,p,18);});
+      plates.every(p=>{const a=mouseActor(p.properties.acceptedActor);return a&&a.grounded&&actorNear(a,p,18);});
     puzzleHold[id]=held?(puzzleHold[id]||0)+dt:0;
     if(puzzleHold[id]>=.4){grantFlags(id);saveGame();showMessage(id==="b21_press"?"Prensa doble desbloqueada":"Circuito activado: busca la llave",4);}
   }
@@ -1258,7 +1267,7 @@ function interactMap() {
   for (const pickup of activeLevel.objects.unlock || []) {
     if (!near(pickup) || !pickup.properties.grants || !requirementsMet(pickup.properties.requires) || requirementsMet(pickup.properties.grants)) continue;
     grantFlags(pickup.properties.grants);
-    if(pickup.id==="mouse_unlock"){toggleMice(true);showMessage("¡Algodón y Misky rescatados! WASD / flechas · R para reunir · C cámara",5);}
+    if(pickup.id==="mouse_unlock"){toggleMice(true);showMessage("¡Misky y Algodón rescatados! Misky: WASD · Algodón: flechas · R: reunir",5);}
     else showMessage(pickup.id === "food" ? "Comida: derrota 5 enemigos y pulsa H" : "Habilidad adquirida", 4);
     saveGame();
   }
@@ -1430,7 +1439,7 @@ function drawWorld() {
       for(let x=gate.x;x<gate.x+gate.width;x+=24)ctx.fillRect(x,gate.y+4,4,gate.height-8);
     }
   }
-  drawMapObjects();drawLevelEnemies();drawPlayer();drawSuga();if(partner)drawMouse(partner,"misky");
+  drawMapObjects();drawLevelEnemies();drawPlayer();drawSuga();if(partner)drawMouse(partner);
   for(const e of levelEnemies){
     if(!e.alive||!e.laserAttack)continue;
     const phase=botLaserPhase(e.laserAttack);
@@ -1497,7 +1506,7 @@ function drawMapObjects() {
     label(o.x,o.y-22,o.id==="food"?"COMIDA":"OBJETO");
   }
   for(const p of activeLevel.objects.switch||[]){
-    const a=p.properties.acceptedActor==="algodon"?player:partner;
+    const a=mouseActor(p.properties.acceptedActor);
     const held=split&&a&&a.grounded&&actorNear(a,p,18);
     ctx.fillStyle=progression[p.properties.puzzleId]||held?"#6cdbb1":"#b7a4d4";
     ctx.fillRect(p.x-16,p.y-5,32,5);label(p.x,p.y-14,p.properties.acceptedActor==="algodon"?"ALGODÓN":"MISKY");
@@ -1533,7 +1542,7 @@ function drawMapObjects() {
   }
   const device=(o,id,w=44,h=44)=>{const im=deviceSprites[id];if(im?.complete&&im.naturalWidth)ctx.drawImage(im,o.x-w/2,o.y-h,w,h);else{ctx.fillStyle="#b7a4d4";ctx.fillRect(o.x-w/2,o.y-h,w,h);}};
   for(const o of activeLevel.objects.magicPlate||[]){
-    const p=o.properties,a=p.acceptsActor==="algodon"?player:partner;
+    const p=o.properties,a=mouseActor(p.acceptsActor);
     const on=progression[p.circuit+"_off"]||(mouseMode&&split&&a&&a.grounded&&actorNear(a,o,18));
     device(o,"plate_"+p.symbol+"_"+(on?"on":"off"),32,32);
     label(o.x,o.y-35,p.acceptsActor==="algodon"?"SOL · ALGODÓN":"LUNA · MISKY");
@@ -1569,7 +1578,7 @@ function drawMapObjects() {
       else {ctx.fillStyle="#78543f";ctx.fillRect(o.x-18,o.y-27,36,27);}
       label(o.x,o.y-56,ready?"E · NACHITO Y CARTA":"NACHITO · CIRCUITO BLOQUEADO");
     }
-    label(2560,450,"1. COPITO  ·  2. ALGODÓN + MISKY  ·  3. MISTY");
+    label(2560,450,"1. COPITO  ·  2. MISKY + ALGODÓN  ·  3. MISTY");
     label(3040,520,"INTERCAMPUS → BLOQUE 16");
   }
   if(currentArea==="bloque_19"){
@@ -1618,7 +1627,8 @@ function drawMapObjects() {
   }
 }
 
-function drawMouse(a,id){
+function drawMouse(a){
+  const id=actorId(a);
   const state=a.hurtTimer>0?"hurt":a.dashTimer>0?"dash":a.attackTimer>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle";
   const im=mouseSprites[id][state];
   ctx.save();ctx.translate(a.x+a.width/2,a.y+a.height);ctx.scale(a.facing,1);
@@ -1632,14 +1642,14 @@ function drawMouse(a,id){
   ctx.fillStyle=id==="misky"?"#e1a9ff":"#fff";ctx.font="bold 10px system-ui";
   ctx.textAlign="center";
   ctx.fillText(id==="misky"?"Misky":"Algodón",centerX(a),a.y-13);
-  // Both world-space bars represent the same pool, even with the camera on Misky.
+  // Both world-space bars represent the same pool, even with the camera on Algodón.
   const w=28, x=centerX(a)-w/2, y=a.y-9;
   ctx.fillStyle="#27303e";ctx.fillRect(x,y,w,3);
   ctx.fillStyle="#f06b82";ctx.fillRect(x,y,w*player.health/player.maxHealth,3);
   ctx.textAlign="left";
 }
 function drawPlayer() {
-  if(mouseMode){drawMouse(player,"algodon");return;}
+  if(mouseMode){drawMouse(player);return;}
   if(mistyMode){
     const a=player,state=a.hurtTimer>0?"hurt":a.dashTimer>0?"dash":a.attackTimer>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle",im=mistySprites[state];
     ctx.save();ctx.translate(centerX(a),a.y+a.height);ctx.scale(a.facing,1);
@@ -1768,7 +1778,7 @@ function drawHud() {
   ctx.fillStyle="#1b3027";ctx.fillRect(15,15,w,h);
   ctx.fillStyle="#dcae58";ctx.fillRect(15,15,w,3);ctx.fillRect(15,18,3,h-3);
   ctx.fillStyle="#fff0cd";ctx.font="700 13px system-ui";
-  ctx.fillText(mouseMode?"ALGODÓN + MISKY":mistyMode?"MISTY":"COPITO",28,36);
+  ctx.fillText(mouseMode?(split?"MISKY + ALGODÓN":"MISKY"):mistyMode?"MISTY":"COPITO",28,36);
   ctx.fillStyle="#e5c17a";ctx.font="700 11px system-ui";ctx.fillText(areaName,28,51);
   // Pixel hearts remain unmistakable against the much brighter scene.
   const pixels=["0110110","1111111","1111111","0111110","0011100","0001000"];
@@ -1848,12 +1858,12 @@ function syncQuickActions() {
   quickMap.hidden = !progression.world_map;
   quickFood.hidden = !progression.food;
   quickSuga.hidden = !progression.suga;
-  quickSugaMisky.hidden = !progression.suga || !partner;
-  sugaName.textContent = mouseMode ? "Suga · Algodón" : mistyMode?"Suga · Misty":"Suga";
+  quickSugaClone.hidden = !progression.suga || !partner;
+  sugaName.textContent = mouseMode ? "Suga · Misky" : mistyMode?"Suga · Misty":"Suga";
   foodStatus.textContent = foodKills===FOOD_KILLS ? "Lista" : foodKills+"/"+FOOD_KILLS;
   const sugaLabel = actor => nearHealingCheckpoint(actor) ? "Curar" : sugaCooldown>0 ? Math.ceil(sugaCooldown)+"s" : "Lista";
   sugaStatus.textContent = sugaLabel(player);
-  sugaStatusMisky.textContent = partner ? sugaLabel(partner) : "";
+  sugaStatusClone.textContent = partner ? sugaLabel(partner) : "";
   inventoryFoodButton.hidden = !progression.food;
   inventoryFoodStatus.textContent = foodStatus.textContent;
   inventoryMoney.textContent = String(money);
@@ -2088,7 +2098,7 @@ inventoryMapButton.addEventListener("click", openWorldMap);
 quickMap.addEventListener("click", openWorldMap);
 quickFood.addEventListener("click", ()=>useQuickAction(consumeFood));
 quickSuga.addEventListener("click", ()=>useQuickAction(()=>summonSuga(player)));
-quickSugaMisky.addEventListener("click", ()=>useQuickAction(()=>summonSuga(partner)));
+quickSugaClone.addEventListener("click", ()=>useQuickAction(()=>summonSuga(partner)));
 quickScout.addEventListener("click",()=>useQuickAction(toggleScout));
 quickBarrier.addEventListener("click",()=>useQuickAction(activateBarrier));
 quickMice.addEventListener("click",()=>useQuickAction(toggleMice));
@@ -2261,7 +2271,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},

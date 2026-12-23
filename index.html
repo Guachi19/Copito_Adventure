@@ -47,8 +47,8 @@
           <button id="quick-suga" type="button" title="Invocar a Suga (F)" hidden>
             <img src="./src/assets/sprites/gata_idle.png" alt=""><span><span id="suga-name">Suga</span> <kbd>F</kbd><small id="suga-status">Lista</small></span>
           </button>
-          <button id="quick-suga-misky" type="button" title="Invocar a Suga con Misky (O)" hidden>
-            <img src="./src/assets/sprites/gata_idle.png" alt=""><span>Suga · Misky <kbd>O</kbd><small id="suga-status-misky">Lista</small></span>
+          <button id="quick-suga-algodon" type="button" title="Invocar a Suga con Algodón (O)" hidden>
+            <img src="./src/assets/sprites/gata_idle.png" alt=""><span>Suga · Algodón <kbd>O</kbd><small id="suga-status-algodon">Lista</small></span>
           </button>
           <button id="quick-barrier" type="button" hidden>Barrera (B)</button>
           <button id="quick-scout" type="button" hidden>Olfato (Q)</button>
@@ -157,8 +157,8 @@
           </div>
         </div>
         <div id="touch-controls" class="touch-controls" aria-label="Controles táctiles">
-          <div id="touch-mice" class="touch-extra" hidden aria-label="Algodón">
-            <button data-key="KeyA">Alg. ◀</button><button data-key="KeyD">Alg. ▶</button><button data-key="KeyW">Alg. ↑</button><button data-key="KeyJ">Alg. ataque</button><button data-key="KeyK">Alg. dash</button><button data-key="KeyU">Misky ataque</button><button data-key="KeyL">Misky dash</button><button data-key="ArrowUp">Misky ↑</button>
+          <div id="touch-mice" class="touch-extra" hidden aria-label="Controles de Misky y Algodón">
+            <button data-key="KeyA">Misky ◀</button><button data-key="KeyD">Misky ▶</button><button data-key="KeyW">Misky ↑</button><button data-key="KeyJ">Misky ataque</button><button data-key="KeyK">Misky dash</button><button data-key="KeyU">Alg. ataque</button><button data-key="KeyL">Alg. dash</button><button data-key="ArrowUp">Alg. ↑</button>
           </div>
           <div id="touch-scout" class="touch-extra" hidden><button data-key="ArrowUp">Cámara ↑</button><button data-key="ArrowDown">Cámara ↓</button></div>
           <div class="touch-group">
@@ -179,7 +179,7 @@
           <p><kbd>A</kbd><kbd>D</kbd> / flechas: mover</p>
           <p><kbd>W</kbd><kbd>Espacio</kbd><kbd>X</kbd>: saltar</p>
           <p><kbd>J</kbd>: atacar · <kbd>K</kbd>: dash</p>
-          <p><kbd>I</kbd>: mochila · <kbd>M</kbd>: mapa</p><p><kbd>H</kbd>: comer · <kbd>F</kbd>: Suga (Copito / Algodón / Misty)</p><p>Ratones separados: WASD · <kbd>J</kbd> ataque · <kbd>K</kbd> dash · <kbd>F</kbd> Suga (Algodón). Flechas · <kbd>U</kbd> ataque · <kbd>L</kbd> dash · <kbd>O</kbd> Suga (Misky). Vida compartida. <kbd>V</kbd>: Misty en checkpoint · <kbd>J</kbd>: garra.</p><p><kbd>P</kbd><kbd>Escape</kbd>: abrir Menu</p>
+          <p><kbd>I</kbd>: mochila · <kbd>M</kbd>: mapa</p><p><kbd>H</kbd>: comer · <kbd>F</kbd>: Suga (Copito / Misky / Misty)</p><p>Ratones separados: WASD · <kbd>J</kbd> ataque · <kbd>K</kbd> dash · <kbd>F</kbd> Suga (Misky). Flechas · <kbd>U</kbd> ataque · <kbd>L</kbd> dash · <kbd>O</kbd> Suga (Algodón). Vida compartida. <kbd>V</kbd>: Misty en checkpoint · <kbd>J</kbd>: garra.</p><p><kbd>P</kbd><kbd>Escape</kbd>: abrir Menu</p>
         </div>
         <div>
           <h2>Objetivo del esqueleto</h2>
@@ -189,6 +189,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=29"></script>
+    <script type="module" src="./src/game.js?v=30"></script>
   </body>
 </html>

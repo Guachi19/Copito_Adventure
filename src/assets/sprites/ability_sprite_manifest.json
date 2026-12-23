@@ -104,7 +104,7 @@
           "sustainFrame": 1
         }
       },
-      "splitControl": "WASD"
+      "splitControl": "Arrow keys"
     },
     "misky": {
       "frameWidth": 56,
@@ -167,7 +167,7 @@
           "sustainFrame": 1
         }
       },
-      "splitControl": "Arrow keys",
+      "splitControl": "WASD",
       "accessory": "pink flower"
     },
     "suga": {
@@ -219,8 +219,8 @@
   },
   "controls": {
     "split": {
-      "algodon": "WASD",
-      "misky": "arrows"
+      "misky": "WASD",
+      "algodon": "arrows"
     },
     "pogoRequested": [
       "KeyA",

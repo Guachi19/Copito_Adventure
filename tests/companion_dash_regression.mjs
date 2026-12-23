@@ -38,6 +38,7 @@ for(const area of areas){
   await resume(save);
   assert.equal(state().area,area);
   assert(state().split);
+  assert.equal(state().playerId,"misky");assert.equal(state().partnerId,"algodon");
   d.go(cp.name);d.partnerPos(cp.x,cp.y);
   checkDash("player","KeyK","KeyD","partner");
   d.go(cp.name);d.partnerPos(cp.x,cp.y);

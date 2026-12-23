@@ -23,12 +23,14 @@ function assertTeam(selected,divided=selected){
   assert.equal(state().mouseMode,selected);
   assert.equal(state().split,divided);
   assert.equal(Boolean(state().partner),divided);
+  assert.equal(state().playerId,selected?"misky":"copito");
+  assert.equal(state().partnerId,divided?"algodon":null);
   assert.equal(state().player.width,selected?14.4:20.8);
 }
 
 // Use actual TMJ checkpoint objects; the fixture only bypasses unintegrated
 // story portals to verify the global switching behavior in all loadable maps.
-const areas=["agora","bloque_21","bloque_20","bloque_14","bloque_16","coliseo"];
+const areas=["agora","bloque_21","bloque_20","bloque_14","bloque_16","coliseo","intercampus","bloque_19"];
 let checked=0;
 for (const area of areas) {
   const map=JSON.parse(fs.readFileSync(root+"/src/assets/maps/"+area+"/"+area+".tmj","utf8"));
@@ -67,7 +69,7 @@ for (const area of areas) {
   await resume(copito);assertTeam(false);
   console.log(area+": "+checkpoints.length+" checkpoints and all saved selections OK");
 }
-assert.equal(checked,25);
+assert.equal(checked,33);
 
 // Before the rescue, the button and T cannot bypass the story unlock.
 await resume({...template,area:"agora",checkpointId:"cp_dash",mouseMode:true,split:true,
@@ -89,4 +91,4 @@ step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_20");assertTe
 d.go("b20_exit_b14");d.partnerPos(11088,1760);
 step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_14");assertTeam(true);
 d.go("b14_checkpoint_entry");d.partnerPos(400,3456);step("KeyT");assertTeam(false);
-console.log("Global mouse roster: 25 checkpoints, pre-rescue and locked-checkpoint guards, real B14/B20 portal and persisted selections OK");
+console.log("Global mouse roster: 33 checkpoints, pre-rescue and locked-checkpoint guards, real B14/B20 portal and persisted selections OK");

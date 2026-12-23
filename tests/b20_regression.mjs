@@ -33,7 +33,7 @@ step("KeyR");assert(!state().split);
 step("KeyR");assert(state().split && state().partner);
 
 // The safe checkpoint is explicitly heal-enabled by the B20 map.
-d.hurtPlayer(2);step("KeyO");assert.equal(state().cast,"heal");assert.equal(state().castActor,"Misky");
+d.hurtPlayer(2);step("KeyO");assert.equal(state().cast,"heal");assert.equal(state().castActor,"Algodón");
 for(let i=0;i<180;i++)d.tick();
 assert.equal(state().player.health,5);
 

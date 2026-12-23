@@ -1762,8 +1762,8 @@
           "mouse_pogo",
           "mouse_dash"
         ],
-        "character": "algodon",
-        "splitPartner": "misky",
+        "character": "misky",
+        "splitPartner": "algodon",
         "autoSwitchProposal": true,
         "firstTimeOnly": true
       }
@@ -2801,14 +2801,14 @@
     "Pasillo Bloque 20"
   ],
   "character": {
-    "id": "algodon",
-    "partner": "misky",
+    "id": "misky",
+    "partner": "algodon",
     "visualNote": "blancos ojos rojizos; Misky usa flor morada propuesta",
     "controls": {
-      "algodon": "WASD",
-      "misky": "arrows",
-      "splitAction": "pending_existing_controls",
-      "mergeAction": "pending_existing_controls"
+      "misky": "WASD",
+      "algodon": "arrows",
+      "splitAction": "KeyR",
+      "mergeAction": "KeyR"
     },
     "unlock": [
       "mouse_split",
