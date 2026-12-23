@@ -124,3 +124,16 @@ assert.match(elem("#dialogue-vignette").innerHTML,/reunion-nachito/);
 key("Enter");assert(elem("#dialogue-box").hidden);
 assert(!debug.state().progression.story_b19_reunion);
 console.log("B19 F2 combat/checkpoint autocomplete, panel, reset and both ending previews OK");
+
+// Misky rescue preview is discoverable and can be replayed from any map.
+assert.match(await dev.executeCommand("event list"),/bloque_21\/misky_rescue/);
+assert.deepEqual(dev.candidates("event activate misky_res"),["misky_rescue"]);
+await dev.executeCommand("event reset misky_rescue");
+key("F2");elem("tab events").events.click();
+overlay.querySelector("#dev-panel-list").children.find(b=>b.textContent==="bloque_21/misky_rescue").events.click();
+await advance(100);
+assert(overlay.hidden);assert.equal(elem("#dialogue-name").textContent,"COPITO");
+key("Enter");assert.equal(elem("#dialogue-name").textContent,"MISKY");
+key("Enter");key("Enter");assert(elem("#dialogue-box").hidden);
+assert(!debug.state().progression.story_misky_rescue,"dev preview does not unlock the narrative flag");
+console.log("Misky rescue F2 event list, autocomplete, reset, panel, and preview OK");

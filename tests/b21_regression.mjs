@@ -12,7 +12,9 @@ assert.match(el("#map-nodes").innerHTML,/Bloque 21<\/text><text[^>]*>Desbloquead
 el("#close-world-map").events.click();
 d.go("exit_21");step("KeyE");while(!el("#dialogue-box").hidden)el("#dialogue-button").events.click();await d.waitLevel();assert.equal(state().area,"bloque_21");
 assert(state().visited.includes("bloque_21"));
-d.go("mouse_unlock");step();assert(state().split && state().mouseMode && state().progression.mouse_roster);
+d.go("mouse_unlock");step();
+while(!el("#dialogue-box").hidden)el("#dialogue-button").events.click();
+assert(state().split && state().mouseMode && state().progression.mouse_roster);
 assert.equal(state().playerId,"misky");assert.equal(state().partnerId,"algodon");
 const a=state().player.x,b=state().partner.x;
 for(let i=0;i<20;i++)step("KeyD");

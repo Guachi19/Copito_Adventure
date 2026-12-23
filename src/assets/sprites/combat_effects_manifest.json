@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "frameWidth": 96,
+  "frameHeight": 80,
+  "anchorX": 48,
+  "anchorY": 72,
+  "baseFacing": 1,
+  "frames": 4,
+  "playerThrow": {
+    "durationSeconds": 0.32,
+    "releaseSeconds": 0.11,
+    "files": ["copito_throw.png", "misty_throw.png", "misky_throw.png", "algodon_throw.png"]
+  },
+  "enemyWalk": {
+    "patrolFrameSeconds": 0.145,
+    "chaseFrameSeconds": 0.09,
+    "files": ["husky_walk.png", "alcidesbot_melee_walk.png", "alcidesbot_laser_walk.png", "alcidesbot_planter_walk.png"]
+  },
+  "items": {
+    "timeCapsule": "../items/time_capsule.png",
+    "xamanthaBracelet": "../items/xamantha_bracelet.png",
+    "pebbleProjectile": "../items/pebble_projectile.png"
+  },
+  "rootWhip": {
+    "animationFile": "alcidesbot_maceta_attack.png",
+    "frameWidth": 128,
+    "frameHeight": 96,
+    "baseFacing": -1,
+    "durationSeconds": 4,
+    "extensionSeconds": 2.35,
+    "rangeWorldPixels": 240,
+    "cooldownSeconds": 1.6,
+    "pullWorldPixelsPerSecond": 220,
+    "pullMaxSeconds": 1.2
+  }
+}

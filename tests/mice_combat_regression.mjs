@@ -9,7 +9,9 @@ const at=()=>state().player;
 const partner=()=>state().partner;
 
 d.go("exit_21");step("KeyE");while(!el("#dialogue-box").hidden)el("#dialogue-button").events.click();await d.waitLevel();
-d.go("mouse_unlock");step();assert(state().split);
+d.go("mouse_unlock");step();
+while(!el("#dialogue-box").hidden)el("#dialogue-button").events.click();
+assert(state().split);
 d.sync();assert.equal(el("#quick-suga-algodon").hidden,false);
 assert.equal(el("#suga-name").textContent,"Suga · Misky");
 

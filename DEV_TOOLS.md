@@ -86,3 +86,11 @@ Los listados se generan al cargar los archivos reales `*_progression.json` y los
 - `event activate b19_aftermath`: reproduce la conversación posterior a la victoria.
 - `event activate b19_reunion_gift` / `event activate b19_reunion_no_gift`: previsualiza cada desenlace sin marcarlo como completado. `b19_reunion` elige según el inventario actual.
 - `combat list`, `event list`, `checkpoint list` y las pestañas correspondientes incluyen los nuevos elementos.
+
+### Encuentro de Misky y efectos de combate
+
+- `event activate misky_rescue`: previsualiza las tres líneas del encuentro desde cualquier mapa, sin otorgar habilidades.
+- `event reset misky_rescue`: reinicia la marca narrativa (no elimina a los ratones de una partida avanzada).
+- Para probar el desbloqueo real en una partida de desarrollo nueva, usa `tp bloque_21 mouse_unlock` y cierra F2. Acércate a la cápsula; después de las tres líneas se habilitan Misky y Algodón.
+- La pedrada de los cuatro personajes usa un proyectil de 150 px con colisión durante el vuelo. Misty conserva la prioridad de garra sobre los dispositivos y cajas.
+- El Alcidesbot maceta extiende y recoge su raíz en 4 s (240 px máximo). El daño y arrastre respetan paredes, inmunidad y escudo; un dash o interrumpir al robot libera del arrastre.
