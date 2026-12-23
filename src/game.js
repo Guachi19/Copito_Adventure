@@ -1,9 +1,10 @@
-import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards} from "./combat/b19Alcides.js";
-import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip} from "./combat/planterWhip.js";
-import {PEBBLE_RANGE,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier} from "./combat/combatEffects.js";
+import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight} from "./combat/b19Alcides.js?v=2";
+import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip} from "./combat/planterWhip.js?v=2";
+import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=2";
 import {drawLaserBeam,clipLaser} from "./combat/laserEffects.js";
-import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase} from "./combat/alcidesbotLaser.js";
-import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards } from "./combat/b16Professor.js";
+import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase} from "./combat/alcidesbotLaser.js?v=2";
+import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards, vialPosition } from "./combat/b16Professor.js?v=2";
+import {rectAttack,beamAttack,attackContact,attackOverlapsRect,shiftedAttack,attackCenter,enemyStrikeBox,meleePhase,stompedEnemy,deathCoinCost,PEBBLE_COOLDOWN,POGO_DURATION,ENEMY_WINDUP,ENEMY_ACTIVE,ENEMY_RECOVERY,ENEMY_REACH,PARRY_RADIUS} from "./combat/parry.js";
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
 import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
@@ -96,6 +97,9 @@ const laserBotAttackSprite = spriteAsset("alcidesbot_laser_attack.png");
 const spriteCapsule = spriteAsset("time_capsule.png","items");
 const spriteBracelet = spriteAsset("xamantha_bracelet.png","items");
 const spritePebble = spriteAsset("pebble_projectile.png","items");
+const pogoSprites=Object.fromEntries(["copito","misty","misky","algodon"].map(id=>[id,spriteAsset(id+"_pogo.png")]));
+const huskyAttackSprite=spriteAsset("husky_attack.png");
+const meleeRobotAttackSprite=spriteAsset("alcidesbot_melee_attack.png");
 const throwSprites=Object.fromEntries(["copito","misty","misky","algodon"].map(id=>[id,spriteAsset(id+"_throw.png")]));
 const enemyWalkSprites=Object.fromEntries(["husky","alcidesbot_melee","alcidesbot_laser","alcidesbot_planter"].map(id=>[id,spriteAsset(id+"_walk.png")]));
 const planterAttackSprite=spriteAsset("alcidesbot_maceta_attack.png");
@@ -197,11 +201,13 @@ let money = 0;
 const GADGET_IDS = ["double_jump","long_dash","wall_grip","pebble","barrier"];
 const gadgetDescriptions = {
   double_jump:"Un segundo salto en el aire",long_dash:"Dash más largo (misma velocidad)",
-  wall_grip:"Deslízate por muros y salta desde ellos",pebble:"J / U: ataque a distancia en la misma plataforma",
+  wall_grip:"Deslízate por muros y salta desde ellos",pebble:"X / Y (Algodón): pedrada y parry · recarga compartida de 2 s",
   barrier:"B: escudo compartido de 2 s (15 s de recarga)"
 };
 let gadgetCatalog=[], equippedGadget=null, equippedGadget2=null, shopMode=false, barrierTimer=0, barrierCooldown=0;
 const quickBarrier=document.querySelector("#quick-barrier");
+const quickPebble=document.querySelector("#quick-pebble"),quickPebbleClone=document.querySelector("#quick-pebble-algodon");
+let pebbleCooldown=0,criticalTime=0;
 const ownedGadget=id=>Boolean(progression["gadget_owned_"+id]);
 const equipped=id=>(equippedGadget===id || (progression.backpack_second_pocket&&equippedGadget2===id)) && ownedGadget(id);
 const gadgetInfo=document.querySelector("#gadget-info");
@@ -266,16 +272,99 @@ let sugaCooldown = 0;
 let sugaCast = null;
 const SUGA_COOLDOWN = 10;
 let currentArea = "agora";
-let combatEffects=[],pebbles=[];
+let combatEffects=[],pebbles=[],strikeSerial=0;
+const actorStrike=a=>a.strike&&a.strike.remaining>0&&a.attackTimer>0&&!a.hurtTimer?a.strike:null;
+function cancelActorStrike(a){
+  if(a.strike)combatEffects=combatEffects.filter(f=>f.strikeId!==a.strike.id);
+  a.strike=null;
+}
+function cancelEnemyMelee(e,parried=false){
+  e.meleeAttack=null;e.meleeCooldown=ENEMY_RECOVERY;
+  if(parried)e.parriedTimer=.30;
+}
+function packHazard(shape,feet,cancel,owner=null){return {shape,feet,cancel,owner};}
+function enemyHazard(e,shape,cancel){return packHazard(shape,e.y+e.height,cancel,e);}
+function enemyMeleeHitbox(e){
+  const box=enemyStrikeBox(e),front=e.direction>0?box.x:box.x+box.width,y=box.y+box.height/2;
+  const end=clipLaser({x:front,y},{x:front+e.direction*box.width,y},laserBotSurfaces(e));
+  const width=Math.abs(end.x-front);
+  return {...box,x:e.direction>0?front:front-width,width};
+}
+function bossHazard(record,feet){
+  const a=record.attack;
+  const shape=record.kind==="laser"?beamAttack(a.origin,a.target,5):record.kind==="vial"?
+    rectAttack({x:record.point.x-7,y:record.point.y-10,width:14,height:20}):
+    rectAttack({x:a.x-18,y:a.y-record.height,width:36,height:record.height});
+  return packHazard(shape,feet,()=>{a.cancelled=true;});
+}
+function alcidesLandingHazard(fight,boss){
+  const hop=fight?.hop;
+  if(!hop||hop.parried||fight.time<=(hop.start+hop.end)/2)return null;
+  return enemyHazard(boss,rectAttack({x:boss.x,y:boss.y,width:boss.width,height:boss.height}),()=>{hop.parried=true;});
+}
+function currentHazards(){
+  const list=[];
+  for(const e of levelEnemies){
+    if(!e.alive||e.hurtTimer>0)continue;
+    if(meleePhase(e)==="active"){const box=enemyMeleeHitbox(e);if(box.width>0)list.push(enemyHazard(e,rectAttack(box),()=>cancelEnemyMelee(e,true)));}
+    if(e.laserAttack&&botLaserPhase(e.laserAttack)==="fire")list.push(enemyHazard(e,beamAttack(e.laserAttack.origin,e.laserAttack.target,5),()=>cancelBotLaser(e)));
+    if(e.whipAttack&&e.whipAttack.time>0)list.push(enemyHazard(e,beamAttack(e.whipAttack.origin,e.whipAttack.target,4),()=>cancelWhip(e)));
+  }
+  for(const f of [professorFight,alcidesFight])if(f){
+    const feet=f.arena.y+f.arena.height;
+    for(const a of f.lasers)if(!a.cancelled&&f.time>=a.fireAt&&f.time<=a.end)list.push(bossHazard({kind:"laser",attack:a},feet));
+    for(const a of f.vials||[])if(!a.cancelled&&f.time<a.impact)list.push(bossHazard({kind:"vial",attack:a,point:vialPosition(a,f.time)},feet));
+    for(const a of f.roots||[])if(!a.cancelled&&rootHeight(a,f.time)>0)list.push(bossHazard({kind:"root",attack:a,height:rootHeight(a,f.time)},feet));
+  }
+  const boss=levelEnemies.find(e=>e.kind==="alcides"&&e.alive);
+  if(boss){const landing=alcidesLandingHazard(alcidesFight,boss);if(landing)list.push(landing);}
+  return list;
+}
+function projectHazard(h,x,feet){
+  const c=attackCenter(h.shape);
+  return {...h,shape:shiftedAttack(h.shape,x+deltaX(c,x,feet)-c)};
+}
+function finishParry(h,x,y,feet){
+  h.cancel();
+  if(h.owner){h.owner.parriedTimer=.30;h.owner.vx=0;}
+  combatEffects.push({type:"parry",x:wrapAt(feet)?mod(x,WORLD_WIDTH):x,y,feet,age:0,duration:.34});
+  showMessage("¡PARRY!",1.1);
+}
+function parryWithStrike(a,h){
+  const strike=actorStrike(a);if(!strike)return false;
+  const b=strike.box, x=b.x+b.width/2, y=b.y+b.height/2;
+  if(!attackOverlapsRect(projectHazard(h,x,strike.feet).shape,b))return false;
+  cancelActorStrike(a);finishParry(h,x,y,strike.feet);return true;
+}
+function tryParryHazard(h){
+  for(const a of activeActors())if(parryWithStrike(a,h))return true;
+  for(const p of pebbles){
+    if(p.done||p.age<THROW_WINDUP)continue;
+    const shape=projectHazard(h,p.x,p.feet).shape;
+    if(attackContact(p,p,shape,PARRY_RADIUS)!==null){p.done=true;finishParry(h,p.x,p.y,p.feet);return true;}
+  }
+  return false;
+}
+function resolvePlayerStrike(a){
+  const strike=actorStrike(a);if(!strike)return;
+  for(const h of currentHazards())if(parryWithStrike(a,h))return;
+  for(const e of levelEnemies){
+    if(e.alive&&!strike.hitIds.includes(e.id)&&actorOverlap(strike.box,e)){
+      strike.hitIds.push(e.id);hurtEnemy(e,1,strike.direction);
+      if(activeDialogue)break;
+    }
+  }
+}
 function clearCombatVisuals(){
   combatEffects=[];pebbles=[];
-  for(const a of activeActors()){a.throwTimer=0;a.rootPull=null;a.trailTimer=0;a.wallEffectTimer=0;}
+  for(const a of activeActors()){a.throwTimer=0;a.rootPull=null;a.trailTimer=0;a.wallEffectTimer=0;a.pogoTimer=0;a.pogoEnemyId=null;a.strike=null;a.attackTimer=0;}
 }
 function emitEffect(type,actor,extra={}){
   combatEffects.push({type,x:centerX(actor),y:actor.y+actor.height/2,feet:actor.y+actor.height,direction:actor.facing,age:0,duration:.32,...extra});
 }
 function actorVisualMotion(a,dt){
   a.throwTimer=Math.max(0,(a.throwTimer||0)-dt);
+  a.pogoTimer=Math.max(0,(a.pogoTimer||0)-dt);
   a.trailTimer=Math.max(0,(a.trailTimer||0)-dt);
   a.wallEffectTimer=Math.max(0,(a.wallEffectTimer||0)-dt);
   if(a.dashTimer>0&&Math.abs(a.vx)>10&&!a.trailTimer){
@@ -296,15 +385,22 @@ function rootPullVelocity(actor,dt){
   return Math.sign(distance)*Math.min(220,Math.abs(distance)/Math.max(dt,.001));
 }
 function updateCombatVisuals(dt){
+  for(const a of activeActors()){
+    if(a.strike){resolvePlayerStrike(a);if(a.strike){a.strike.remaining-=dt;if(a.strike.remaining<=0)a.strike=null;}}
+    if(activeDialogue)return;
+  }
   for(const e of combatEffects)e.age+=dt;
   combatEffects=combatEffects.filter(e=>e.age<e.duration);
   for(const p of pebbles){
+    if(p.done)continue;
     const project=a=>({...a,x:p.origin.x+deltaX(centerX(a),p.origin.x,p.feet)-a.width/2});
     const surfaces=colliders({y:p.feet-1,height:1});
     const candidates=levelEnemies.filter(e=>e.alive&&Math.abs(e.y+e.height-p.feet)<=2&&
       (()=>{const support=actorSupport(e,surfaces);return support&&support.y===p.support.y&&
         (Math.abs(deltaX(support.x,p.support.x,p.feet))<2&&support.width===p.support.width);})()).map(e=>({...project(e),enemy:e}));
-    const hit=stepPebble(p,dt,candidates,projectileSurfaces(p));
+    const hazards=currentHazards().map(h=>projectHazard(h,p.origin.x,p.feet));
+    const hit=stepPebble(p,dt,candidates,projectileSurfaces(p),hazards);
+    if(hit?.parry){finishParry(hit.parry,p.x,p.y,p.feet);continue;}
     if(p.done){
       combatEffects.push({type:"impact",x:p.x,y:p.y,feet:p.feet,age:0,duration:.25});
       if(hit){hurtEnemy(hit.enemy,1,p.direction);showMessage("¡Pedrada!");}
@@ -447,6 +543,7 @@ function loadSave() {
     Object.assign(objectHits,save.objectHits||{});
     mistyMode=Boolean(progression.misty_roster&&save.mistyMode);
     barrierCooldown=Math.max(0,Math.min(15,Number(save.barrierCooldown)||0));
+    pebbleCooldown=Math.max(0,Math.min(PEBBLE_COOLDOWN,Number(save.pebbleCooldown)||0));
     for(const area of save.visited || []) if(LEVEL_PATHS[area]) visited.add(area);
     visited.add(currentArea);
     mouseMode = !mistyMode && Boolean(progression.mouse_roster && save.mouseMode !== false);
@@ -472,7 +569,7 @@ function saveGame() {
       checkpointY: player.checkpointY,
       area: currentArea,
       checkpointId: saveCheckpointId,
-      money, equippedGadget, equippedGadget2, defeatedEnemies:[...defeatedEnemies], objectHits:{...objectHits}, barrierCooldown, collectedCoins: [...collectedCoins], foodKills, sugaCooldown,
+      money, equippedGadget, equippedGadget2, defeatedEnemies:[...defeatedEnemies], objectHits:{...objectHits}, barrierCooldown, pebbleCooldown, collectedCoins: [...collectedCoins], foodKills, sugaCooldown,
       progression: { ...progression }, visited:[...visited], mouseMode, mistyMode, split,
     }),
   );
@@ -689,7 +786,7 @@ function moveAndCollide(entity, dt) {
   }
 
   if(wrapsActor(entity)) entity.x = mod(entity.x+entity.width/2,WORLD_WIDTH)-entity.width/2;
-  const previousBottom = entity.y + entity.height;
+  const previousBottom = entity.y + entity.height, descending=entity.vy>0;
   entity.y += entity.vy * dt;
   entity.grounded = false;
   for (const collider of colliders(entity)) {
@@ -706,6 +803,11 @@ function moveAndCollide(entity, dt) {
       entity.y = collider.y + collider.height;
     }
     entity.vy = 0;
+  }
+  if(descending&&(entity===player||entity===partner)&&!entity.hurtTimer&&!entity.rootPull){
+    const e=stompedEnemy(entity,previousBottom,entity.y+entity.height,levelEnemies,
+      (a,b)=>deltaX(a,b,previousBottom));
+    if(e)bounceOnEnemy(entity,e);
   }
   if(!wrapsActor(entity))entity.x=Math.max(0,Math.min(WORLD_WIDTH-entity.width,entity.x));
   if(currentArea==="bloque_16"&&entity===player&&!mouseMode&&!mistyMode){
@@ -745,6 +847,7 @@ function hurtEnemy(e, amount, direction) {
   }
   if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);
   if(e.kind===PLANTER_KIND)cancelWhip(e);
+  if(e.meleeAttack)cancelEnemyMelee(e);
   e.health = Math.max(0, e.health - amount);
   e.hurtTimer = .48;
   e.knockback = direction * 145;
@@ -768,14 +871,17 @@ function hurtEnemy(e, amount, direction) {
   }
   return true;
 }
-function mousePogo(actor, down){
-  if(!(mouseMode&&progression.mouse_pogo||mistyMode&&actor===player&&progression.misty_claw)||actor.attackTimer>0||actor.hurtTimer>0||!down||actor.grounded||actor.vy<0)return false;
-  const feet=actor.y+actor.height;
-  const e=levelEnemies.find(e=>e.alive&&Math.abs(deltaX(actor.x+actor.width/2,e.x+e.width/2,feet))<22&&e.y-feet>=-12&&e.y-feet<38);
-  if(!e)return false;
-  hurtEnemy(e,1,actor.facing);actor.vy=-360;actor.grounded=false;
-  actor.attackTimer=.24;emitEffect("impact",actor,{y:feet,duration:.24});return true;
+function bounceOnEnemy(actor,e){
+  // Only a downward foot crossing triggers this; side contact stays dangerous.
+  actor.y=e.y-actor.height-.5;actor.vy=-380;actor.grounded=false;actor.dashTimer=0;
+  actor.pogoEnemyId=e.id;actor.pogoTimer=POGO_DURATION;actor.throwTimer=0;
+  cancelActorStrike(actor);actor.attackTimer=MELEE_DURATION;
+  actor.dashReady=true;actor.extraJump=false;
+  hurtEnemy(e,1,actor.facing);
+  emitEffect("pogo",actor,{y:e.y,duration:POGO_DURATION});
 }
+function stompProtects(actor,e){return actor.pogoEnemyId===e.id&&actor.pogoTimer>0;}
+
 function clawObject(actor){
   if(!mistyMode||actor!==player||!progression.misty_claw)return false;
   const objects=[...(activeLevel.objects.breakable||[]),...(activeLevel.objects.fantasyAlarmBot||[])];
@@ -792,28 +898,27 @@ function clawObject(actor){
 }
 function playerAttack(actor=player) {
   if (actor.attackTimer > 0 || actor.hurtTimer > 0) return;
-  actor.attackTimer = MELEE_DURATION;
-  const box=meleeHitbox(actor,mouseMode);
-  if(clawObject(actor)){emitEffect("slash",actor,{box,id:actorId(actor),duration:MELEE_DURATION});return;}
-  if(equipped("pebble")){
-    const surfaces=colliders(actor);
-    const support=actorSupport(actor,surfaces);
-    if(support){
-      const target=levelEnemies.filter(e=>e.alive&&sharedPlatform(actor,e,surfaces)&&actor.facing*deltaX(centerX(e),centerX(actor),actor.y+actor.height)>=0&&actorDistance(actor,e)<=PEBBLE_RANGE)
-        .sort((a,b)=>actorDistance(actor,a)-actorDistance(actor,b))[0];
-      const aim=target?{x:centerX(actor)+deltaX(centerX(target),centerX(actor),actor.y+actor.height),y:target.y+target.height/2}:null;
-      const projectile=createPebble(actor,aim,support);
-      projectile.preview=clipLaser(projectile.origin,projectile.end,projectileSurfaces(projectile));
-      pebbles.push(projectile);
-      actor.throwTimer=.32;actor.attackTimer=.32;
-      return;
-    }
-  }
-  emitEffect("slash",actor,{box,id:actorId(actor),duration:MELEE_DURATION});
-  for (const e of levelEnemies) {
-    if (e.alive && actorOverlap(box, e)) hurtEnemy(e, 1, actor.facing);
-    if (activeDialogue) break;
-  }
+  actor.attackTimer=MELEE_DURATION;
+  const box=meleeHitbox(actor,mouseMode),id=++strikeSerial;
+  actor.strike={id,box,direction:actor.facing,feet:actor.y+actor.height,remaining:MELEE_DURATION,hitIds:[]};
+  emitEffect("slash",actor,{box,id:actorId(actor),duration:MELEE_DURATION,strikeId:id});
+  // Clashes take priority over damage; the claw puzzle remains a melee action.
+  for(const h of currentHazards())if(parryWithStrike(actor,h))return;
+  if(clawObject(actor)){actor.strike=null;return;}
+  resolvePlayerStrike(actor);
+}
+function throwPebble(actor=player){
+  if(!actor||!equipped("pebble")||actor.hurtTimer>0||actor.attackTimer>0)return false;
+  if(pebbleCooldown>0){showMessage("Pedrada · "+pebbleCooldown.toFixed(1)+" s",.6);return false;}
+  const surfaces=colliders(actor),support=actorSupport(actor,surfaces);
+  if(!support){showMessage("Pedrada: desde una plataforma",1);return false;}
+  const target=levelEnemies.filter(e=>e.alive&&sharedPlatform(actor,e,surfaces)&&actor.facing*deltaX(centerX(e),centerX(actor),actor.y+actor.height)>=0&&actorDistance(actor,e)<=PEBBLE_RANGE)
+    .sort((a,b)=>actorDistance(actor,a)-actorDistance(actor,b))[0];
+  const aim=target?{x:centerX(actor)+deltaX(centerX(target),centerX(actor),actor.y+actor.height),y:target.y+target.height/2}:null;
+  const projectile=createPebble(actor,aim,support);
+  projectile.preview=clipLaser(projectile.origin,projectile.end,projectileSurfaces(projectile));
+  pebbles.push(projectile);actor.throwTimer=.32;actor.attackTimer=.32;
+  pebbleCooldown=PEBBLE_COOLDOWN;saveGame();return true;
 }
 
 function consumeFood() {
@@ -870,6 +975,8 @@ function summonSuga(actor=player) {
 function updateSupport(dt) {
   sugaCooldown = Math.max(0, sugaCooldown-dt);
   barrierTimer=Math.max(0,barrierTimer-dt);barrierCooldown=Math.max(0,barrierCooldown-dt);
+  const wasPebbleCooldown=pebbleCooldown;pebbleCooldown=Math.max(0,pebbleCooldown-dt);
+  if(wasPebbleCooldown>0&&!pebbleCooldown)saveGame();
   if (!sugaCast) return;
   const cast=sugaCast; cast.time += dt;
   const effectAt=cast.type==="heal"?.36:.10, duration=cast.type==="heal" ? 1.44:1.50;
@@ -898,13 +1005,15 @@ function damagePlayer(actor=player, source=null) {
   actor.knockback = actor.vx = direction * 250;
   actor.vy = -350;
   actor.grounded = false;
-  actor.dashTimer = actor.attackTimer = actor.throwTimer = 0;
+  actor.dashTimer = actor.attackTimer = actor.throwTimer = actor.pogoTimer = 0;
+  cancelActorStrike(actor);
   shake = 12;
 
   if (player.health <= 0) {
-    player.health = player.maxHealth;
+    const cost=deathCoinCost(money);money-=cost;
+    player.health = player.maxHealth;criticalTime=0;
     respawn();
-    showMessage(mouseMode?"Algodón y Misky regresaron al checkpoint":"Has regresado al checkpoint");
+    showMessage("Regreso al checkpoint"+(cost?" · −"+cost+" monedas":""),4);
     saveGame();return false;
   }
   saveGame();return true;
@@ -931,12 +1040,24 @@ function updateLevelEnemies(dt) {
       if(e.respawnSeconds>0){
         e.respawnTimer=Math.max(0,e.respawnTimer-dt);
         const nearSpawn=activeActors().some(a=>Math.abs(centerX(a)-e.spawnX)<160&&Math.abs(a.y-e.spawnY)<100);
-        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0,whipAttack:null,whipCooldown:0});
+        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0,whipAttack:null,whipCooldown:0,meleeAttack:null,meleeCooldown:0,parriedTimer:0});
       }
       continue;
     }
     const laserBot=e.kind===LASER_BOT_KIND,planter=e.kind===PLANTER_KIND;
     const distanceX=(a,b)=>deltaX(a,b,e.y+e.height);
+    e.parriedTimer=Math.max(0,(e.parriedTimer||0)-dt);
+    e.meleeCooldown=Math.max(0,(e.meleeCooldown||0)-dt);
+    if(!laserBot&&!planter&&!e.meleeAttack&&!e.meleeCooldown&&!e.hurtTimer&&actorSupport(e,surfaces)){
+      const target=activeActors().filter(a=>!actorOverlap(a,e)&&sharedPlatform(e,a,surfaces)&&actorDistance(e,a)<=e.width/2+a.width/2+ENEMY_REACH+9)
+        .sort((a,b)=>actorDistance(e,a)-actorDistance(e,b))[0];
+      if(target){
+        const direction=Math.sign(distanceX(centerX(target),centerX(e)))||e.direction;
+        if(!clipLaser({x:centerX(e),y:e.y+e.height/2},{x:centerX(e)+distanceX(centerX(target),centerX(e)),y:target.y+target.height/2},laserBotSurfaces(e)).blocked){
+          e.direction=direction;e.meleeAttack={time:0,hitIds:[]};
+        }
+      }
+    }
     if(laserBot){
       e.laserCooldown=Math.max(0,(e.laserCooldown||0)-dt);
       if(!e.laserAttack&&e.laserCooldown===0&&e.hurtTimer<=0){
@@ -967,6 +1088,7 @@ function updateLevelEnemies(dt) {
         e.vx=0;
         e.mode=botLaserPhase(e.laserAttack);
       } else if(planter&&e.whipAttack){e.vx=0;e.mode="whip";
+      } else if(e.meleeAttack){e.vx=0;e.mode="melee";
       } else {
         const support = actorSupport(e,surfaces);
         const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&!(currentArea==="bloque_19"&&!e.summoned&&(activeLevel.objects.checkpoint||[]).some(cp=>actorNear(a,cp,100)))&&(!["bloque_14","bloque_20","intercampus","bloque_19"].includes(currentArea)||actorDistance(e,a)<=260))
@@ -1010,10 +1132,22 @@ function updateLevelEnemies(dt) {
       if(e.persistent){e.x=e.spawnX;e.y=e.spawnY;e.vx=e.vy=0;e.hurtTimer=0;}else {e.alive=false;e.respawnTimer=e.respawnSeconds;}
       continue;
     }
+    if(e.meleeAttack){
+      const swing=e.meleeAttack,old=swing.time;swing.time+=dt;
+      if(old<ENEMY_WINDUP+ENEMY_ACTIVE&&swing.time>=ENEMY_WINDUP){
+        const box=enemyMeleeHitbox(e);
+        if(box.width>0&&!tryParryHazard(enemyHazard(e,rectAttack(box),()=>cancelEnemyMelee(e,true)))){
+          for(const a of activeActors())if(!swing.hitIds.includes(actorId(a))&&!stompProtects(a,e)&&actorOverlap(box,a)){
+            swing.hitIds.push(actorId(a));damagePlayer(a,e);
+          }
+        }
+      }
+      if(e.meleeAttack&&swing.time>=ENEMY_WINDUP+ENEMY_ACTIVE+ENEMY_RECOVERY)e.meleeAttack=null;
+    }
     if(laserBot&&e.laserAttack){
       const shot=e.laserAttack;
       const actors=activeActors();
-      const hitIds=stepBotLaser(e,dt,actors.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX);
+      const hitIds=stepBotLaser(e,dt,actors.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX,shot=>tryParryHazard(enemyHazard(e,beamAttack(shot.origin,shot.target,5),()=>cancelBotLaser(e))));
       if(e.laserAttack)e.mode=botLaserPhase(e.laserAttack);
       for(const id of hitIds){
         const actor=activeActors().find(a=>actorName(a)===id);
@@ -1022,7 +1156,7 @@ function updateLevelEnemies(dt) {
     }
     if(planter&&e.whipAttack){
       const actors=activeActors();
-      const hits=stepWhip(e,dt,actors.map(a=>({...a,id:actorId(a)})),laserBotSurfaces(e),distanceX);
+      const hits=stepWhip(e,dt,actors.map(a=>({...a,id:actorId(a)})),laserBotSurfaces(e),distanceX,w=>tryParryHazard(enemyHazard(e,beamAttack(w.origin,w.target,4),()=>cancelWhip(e))));
       for(const id of hits){
         const actor=activeActors().find(a=>actorId(a)===id);
         if(actor&&damagePlayer(actor,e)&&e.whipAttack){
@@ -1033,7 +1167,7 @@ function updateLevelEnemies(dt) {
       }
     }
     // Select the actor that actually made contact; damage is shared, recoil is local.
-    const hit = activeActors().filter(a=>actorOverlap(a,e))
+    const hit = activeActors().filter(a=>!e.parriedTimer&&!stompProtects(a,e)&&actorOverlap(a,e))
       .sort((a,b)=>actorDistance(a,e)-actorDistance(b,e))[0];
     if (hit) damagePlayer(hit,e);
   }
@@ -1153,10 +1287,12 @@ function updatePartner(dt){
     a.hurtTimer=Math.max(0,a.hurtTimer-h);
     a.vy=dash?0:Math.min(touchingWall(a,move)?85:1056,a.vy+GRAVITY*h);moveAndCollide(a,h);
     updateActorDash(a,dash,h);
+    if(activeDialogue)return;
   }
   actorVisualMotion(a,dt);
   a.attackTimer=Math.max(0,a.attackTimer-dt);
-  if(pressed.has("KeyU")&&!mousePogo(a,keys.has("ArrowDown")))playerAttack(a);
+  if(pressed.has("KeyU"))playerAttack(a);
+  if(pressed.has("KeyY"))throwPebble(a);
   if(a.y+a.height>=WORLD_HEIGHT||a.y<-a.height||(activeLevel.objects.hazard||[]).some(h=>rectsOverlap(a,h))){respawn();showMessage("Los dos ratones vuelven al checkpoint");}
 }
 
@@ -1189,7 +1325,7 @@ function updateProfessor(dt,boss){
     boss.mode="walk";
     boss.x=Math.max(fight.arena.x+4,Math.min(fight.arena.x+fight.arena.width-boss.width-4,boss.x+boss.direction*52*dt));
   }else boss.mode="idle";
-  const hits=stepProfessorFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})));
+  const hits=stepProfessorFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})),record=>tryParryHazard(bossHazard(record,fight.arena.y+fight.arena.height)));
   for(const hit of hits){
     if(professorFight!==fight)break;
     const actor=actors.find(a=>actorName(a)===hit.actorId);
@@ -1235,7 +1371,7 @@ function updateSummonedBot(dt,e){
 function updateAlcides(dt,boss){
   if(!alcidesFight||!boss.alive||activeDialogue)return;
   const fight=alcidesFight,actors=activeActors();
-  const {hits,summons}=stepAlcidesFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})),levelEnemies.filter(e=>e.summoned&&e.alive).length);
+  const {hits,summons}=stepAlcidesFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})),levelEnemies.filter(e=>e.summoned&&e.alive).length,record=>tryParryHazard(bossHazard(record,fight.arena.y+fight.arena.height)));
   for(const s of summons)spawnAlcidesBot(s);
   for(const hit of hits){
     if(alcidesFight!==fight)break;
@@ -1243,8 +1379,11 @@ function updateAlcides(dt,boss){
     if(a)damagePlayer(a,{...hit.source,width:0,height:0});
   }
   // A descending leap can hit; standing in front of Alcides is a melee opening.
-  if(alcidesFight===fight&&fight.hop&&fight.time>(fight.hop.start+fight.hop.end)/2){
-    const hit=actors.find(a=>actorOverlap(a,boss));if(hit)damagePlayer(hit,boss);
+  if(alcidesFight===fight){
+    const landing=alcidesLandingHazard(fight,boss);
+    if(landing&&!tryParryHazard(landing)){
+      const hit=actors.find(a=>!stompProtects(a,boss)&&actorOverlap(a,boss));if(hit)damagePlayer(hit,boss);
+    }
   }
 }
 function checkB19Story(){
@@ -1263,7 +1402,7 @@ function checkB19Story(){
 function respawn() {
   if(professorFight)resetProfessorFight();
   if(alcidesFight)resetAlcidesFight();
-  for(const e of levelEnemies){if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);if(e.kind===PLANTER_KIND)cancelWhip(e);}
+  for(const e of levelEnemies){if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);if(e.kind===PLANTER_KIND)cancelWhip(e);if(e.meleeAttack)cancelEnemyMelee(e);}
   clearCombatVisuals();
   sugaCast = null;barrierTimer=0;
   player.x = player.checkpointX; player.y = player.checkpointY;
@@ -1426,7 +1565,7 @@ function updatePlayer(dt) {
   if(scout){updateScout(dt);return;}
   const left = (!split && keys.has("ArrowLeft")) || keys.has("KeyA");
   const right = (!split && keys.has("ArrowRight")) || keys.has("KeyD");
-  const jump = (split?["KeyW"]:["ArrowUp","KeyW","KeyX","Space"]).some(k=>pressed.has(k));
+  const jump = (split?["KeyW"]:["ArrowUp","KeyW","Space"]).some(k=>pressed.has(k));
   const dash = ["KeyK","ShiftLeft","ShiftRight"].some(k=>pressed.has(k));
   const move = Number(right)-Number(left);
   if (move && player.dashTimer <= 0 && !player.hurtTimer) player.facing = move;
@@ -1448,6 +1587,7 @@ function updatePlayer(dt) {
     player.vy = dashing ? 0 : Math.min(touchingWall(player,move)?85:1056,player.vy+GRAVITY*h);
     moveAndCollide(player,h);
     updateActorDash(player,dashing,h);
+    if(activeDialogue)return;
   }
   actorVisualMotion(player,dt);
   if(!wrapsActor(player))player.x = Math.max(0,Math.min(WORLD_WIDTH-player.width,player.x));
@@ -1459,9 +1599,10 @@ function updatePlayer(dt) {
         Math.abs(player.y + player.height - husky.y - husky.height) <= 100 &&
         playAgoraStory("firstHusky", "story_agora_husky_encounter")) return;
   }
-  if (pressed.has("KeyJ")&&!mousePogo(player,keys.has("KeyS")||(!split&&keys.has("ArrowDown")))) playerAttack();
+  if (pressed.has("KeyJ"))playerAttack();
+  if (pressed.has("KeyX"))throwPebble(player);
   if (activeDialogue) return;
-  updatePartner(dt);updatePuzzles(dt);
+  updatePartner(dt);if(activeDialogue)return;updatePuzzles(dt);
   interactMap();
   if (!activeDialogue && inventoryBox.hidden) {
     if (pressed.has("KeyB")) activateBarrier();
@@ -1482,7 +1623,9 @@ function update(dt) {
   if(scout){syncQuickActions();messageTimer=Math.max(0,messageTimer-dt);pressed.clear();return;}
   copitoAnimator.update(player, dt);
 
-  if (!activeDialogue) { updateLevelEnemies(dt); updateSupport(dt); if(!activeDialogue)updateCombatVisuals(dt); }
+  if (!activeDialogue) { updateCombatVisuals(dt); if(!activeDialogue)updateLevelEnemies(dt); updateSupport(dt); }
+  pebbles=pebbles.filter(p=>!p.done);
+  criticalTime=player.health===1?criticalTime+dt:0;
   syncQuickActions();
 
   const target=focusMouse&&partner?partner:player;
@@ -1549,14 +1692,21 @@ function drawWorld() {
   drawPlayer();drawSuga();if(partner)drawMouse(partner);
   for(const f of combatEffects.filter(f=>f.type!=="dash")){
     const x=wrapAt(f.feet)?mod(f.x,WORLD_WIDTH):f.x;
-    drawCombatEffect(ctx,{...f,x});
+    drawCombatEffect(ctx,{...f,x,box:f.box?{...f.box,x:f.box.x+x-f.x}:undefined});
   }
   for(const p of pebbles){
+    if(p.done)continue;
     const x=wrapAt(p.feet)?mod(p.x,WORLD_WIDTH):p.x;
     drawPebble(ctx,{...p,x},spritePebble);
   }
   for(const e of levelEnemies){
     if(!e.alive)continue;
+    if(e.meleeAttack){
+      const phase=meleePhase(e),box=enemyMeleeHitbox(e);
+      if(phase==="windup"){
+        ctx.save();ctx.strokeStyle="#f5c96e";ctx.lineWidth=1;ctx.setLineDash?.([3,3]);ctx.strokeRect(box.x,box.y,box.width,box.height);ctx.restore();
+      }else if(phase==="active")drawSlash(ctx,{box,direction:e.direction,age:Math.max(0,e.meleeAttack.time-ENEMY_WINDUP),duration:ENEMY_ACTIVE,id:"enemy"});
+    }
     if(e.whipAttack){
       drawWhip(ctx,e.whipAttack);
       for(const a of activeActors().filter(a=>a.rootPull?.botId===e.id)){
@@ -1765,11 +1915,22 @@ function drawThrow(a){
   if(id==="copito"&&progression.backpack&&backpackOverlay.complete&&backpackOverlay.naturalWidth)ctx.drawImage(backpackOverlay,-15,-21,15,15);
   ctx.restore();return true;
 }
+function drawPogo(a){
+  if(!(a.pogoTimer>0))return false;
+  const id=actorId(a),im=pogoSprites[id],mouse=id==="misky"||id==="algodon";
+  const fw=mouse?56:96,fh=mouse?40:80,frame=Math.min(2,Math.floor((POGO_DURATION-a.pogoTimer)/(.1)));
+  if(!im?.complete||im.naturalWidth!==fw*3||im.naturalHeight!==fh)return false;
+  const w=mouse?36:id==="misty"?60:44,h=w*fh/fw;
+  ctx.save();ctx.translate(centerX(a),a.y+a.height);ctx.scale(a.facing,1);
+  ctx.drawImage(im,Math.max(0,frame)*fw,0,fw,fh,-w/2,-h*.9,w,h);
+  if(id==="copito"&&progression.backpack&&backpackOverlay.complete&&backpackOverlay.naturalWidth)ctx.drawImage(backpackOverlay,-15,-21,15,15);
+  ctx.restore();return true;
+}
 function drawMouse(a){
   const id=actorId(a);
   const state=a.hurtTimer>0?"hurt":a.dashTimer>0?"dash":a.attackTimer>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle";
   const im=mouseSprites[id][state];
-  if(!drawThrow(a)){
+  if(!drawPogo(a)&&!drawThrow(a)){
   ctx.save();ctx.translate(a.x+a.width/2,a.y+a.height);ctx.scale(a.facing,1);
   ctx.globalAlpha = player.invulnerable > 0 && Math.floor(player.invulnerable*12)%2 ? .55 : 1;
   if(im.complete&&im.naturalWidth>=56){
@@ -1789,7 +1950,7 @@ function drawMouse(a){
 }
 function drawPlayer() {
   if(mouseMode){drawMouse(player);return;}
-  if(drawThrow(player))return;
+  if(drawPogo(player)||drawThrow(player))return;
   if(mistyMode){
     const a=player,state=a.hurtTimer>0?"hurt":a.dashTimer>0?"dash":a.attackTimer>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle",im=mistySprites[state];
     ctx.save();ctx.translate(centerX(a),a.y+a.height);ctx.scale(a.facing,1);
@@ -1872,6 +2033,15 @@ function drawLevelEnemies() {
       }
       ctx.restore();continue;
     }
+    if(currentEnemy.meleeAttack){
+      const bot=currentEnemy.kind==="alcidesbot_melee",im=bot?meleeRobotAttackSprite:huskyAttackSprite;
+      const fw=bot?128:96,fh=bot?96:80,count=bot?4:3,phase=meleePhase(currentEnemy);
+      if(im.complete&&im.naturalWidth===fw*count){
+        const frame=phase==="windup"?0:phase==="active"?1:count-1,scale=currentEnemy.height/70;
+        ctx.save();ctx.translate(centerX(currentEnemy),currentEnemy.y+currentEnemy.height);ctx.scale(bot?-currentEnemy.direction:currentEnemy.direction,1);
+        ctx.drawImage(im,frame*fw,0,fw,fh,-fw*scale/2,-(fh-8)*scale,fw*scale,fh*scale);ctx.restore();continue;
+      }
+    }
     if(currentEnemy.kind===PLANTER_KIND&&currentEnemy.whipAttack&&planterAttackSprite.complete&&planterAttackSprite.naturalWidth===512){
       const scale=currentEnemy.height/80,frame=whipFrame(currentEnemy.whipAttack);
       ctx.save();ctx.translate(centerX(currentEnemy),currentEnemy.y+currentEnemy.height);ctx.scale(-currentEnemy.direction,1);
@@ -1937,6 +2107,7 @@ function drawHud() {
   }
   ctx.font="600 12px system-ui";ctx.fillStyle="#f5e6c6";
   ctx.fillText("Monedas: "+money,28,91);
+  if(player.health===1){ctx.fillStyle="#ff8585";ctx.fillText("PELIGRO",w-61,73);}
   ctx.fillStyle="#c9ddc5";
   ctx.fillText(mouseMode?"Cámara: "+actorName(focusMouse&&partner?partner:player):mistyMode?"J · Garra / K · Dash":player.hasDash?"K · Dash":"Busca el orbe",28,109);
   if(objective){ctx.fillStyle="#ffdc86";ctx.fillText(objective,28,132);}
@@ -1978,6 +2149,7 @@ function drawHud() {
 
 function render() {
   drawWorld();
+  if(activeLevel&&player.health===1&&!titleScreenActive)drawCriticalDanger(ctx,VIEW_WIDTH,VIEW_HEIGHT,criticalTime,Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
   drawHud();
 }
 
@@ -1997,6 +2169,10 @@ function syncQuickActions() {
   if (currentArea === "agora" && activeLevel) agoraFloor = agoraFloorAt(player, agoraSurfaces, activeLevel.tileSize, agoraFloor);
   agoraControls.hidden = !available || paused || currentArea !== "agora" || agoraFloor !== 1 || mouseMode || scout;
   quickBarrier.hidden=!equipped("barrier");quickBarrier.textContent=barrierCooldown>0?"Barrera · "+Math.ceil(barrierCooldown)+"s":"Barrera (B)";
+  quickPebble.hidden=!equipped("pebble");quickPebbleClone.hidden=!equipped("pebble")||!partner;
+  quickPebble.textContent=pebbleCooldown>0?"Pedrada · "+pebbleCooldown.toFixed(1)+" s":"Pedrada (X)";
+  quickPebbleClone.textContent=pebbleCooldown>0?"Algodón · "+pebbleCooldown.toFixed(1)+" s":"Algodón (Y)";
+  quickPebble.disabled=quickPebbleClone.disabled=pebbleCooldown>0;
   quickScout.hidden=mouseMode||mistyMode;quickScout.textContent=scout?"Volver (Q)":"Olfato (Q)";
   quickMice.hidden=!progression.mouse_roster;quickMice.textContent=mouseMode?(teamOnly()?"Misty (T)":"Copito (T)"):"Ratones (T)";
   quickMisty.hidden=!progression.misty_roster;quickMisty.textContent=mistyMode?(teamOnly()?"Ratones (V)":"Copito (V)"):"Misty (V)";
@@ -2248,6 +2424,8 @@ quickSuga.addEventListener("click", ()=>useQuickAction(()=>summonSuga(player)));
 quickSugaClone.addEventListener("click", ()=>useQuickAction(()=>summonSuga(partner)));
 quickScout.addEventListener("click",()=>useQuickAction(toggleScout));
 quickBarrier.addEventListener("click",()=>useQuickAction(activateBarrier));
+quickPebble.addEventListener("click",()=>useQuickAction(()=>throwPebble(player)));
+quickPebbleClone.addEventListener("click",()=>useQuickAction(()=>throwPebble(partner)));
 quickMice.addEventListener("click",()=>useQuickAction(toggleMice));
 quickMisty.addEventListener("click",()=>useQuickAction(toggleMisty));
 quickSplit.addEventListener("click",()=>useQuickAction(toggleSplit));
@@ -2333,7 +2511,7 @@ function resetCurrentGame() {
   pressed.clear();
   keys.clear();
   currentArea = "agora";
-  saveCheckpointId = null; money = 0; collectedCoins.clear(); defeatedEnemies.clear();for(const id of Object.keys(objectHits))delete objectHits[id]; equippedGadget=equippedGadget2=null;shopMode=false;barrierTimer=barrierCooldown=0;
+  saveCheckpointId = null; money = 0; collectedCoins.clear(); defeatedEnemies.clear();for(const id of Object.keys(objectHits))delete objectHits[id]; equippedGadget=equippedGadget2=null;shopMode=false;barrierTimer=barrierCooldown=pebbleCooldown=criticalTime=0;
   foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
   professorFight=null;alcidesFight=null;levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
   agoraFloor = 1; agoraControls.hidden = true;
@@ -2419,12 +2597,12 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
-    tick(dt=1/120){updateLevelEnemies(dt);updateSupport(dt);updateCombatVisuals(dt);syncQuickActions();},
+    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
+    tick(dt=1/120){updateCombatVisuals(dt);if(!activeDialogue)updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},
     sync(){syncQuickActions();},
-    render(){drawWorld();drawHud();},
+    render(){render();},
     go(id){const points=Object.values(activeLevel.objects).flat();const o=points.find(o=>o.id===id);if(!o)throw Error(id);placeAt(o);snapCamera();},
     step(input,dt=1/120){keys.clear();pressed.clear();for(const k of input){keys.add(k);pressed.add(k);}updatePlayer(dt);},
     pos(x,y){placeAt({x,y});snapCamera();},

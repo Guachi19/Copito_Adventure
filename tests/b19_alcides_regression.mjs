@@ -77,12 +77,18 @@ d.pos(100,99999);step();assert(!state().alcidesFight);assert(!state().enemies.so
 assert.equal(state().checkpoint,"b19_checkpoint_roof");
 d.pos(1430,384);step();close();
 assert.equal(state().enemies.find(e=>e.kind==="alcides").health,30);
-// All 30 hits use the real attack hitbox path, with cooldowns in between.
-for(let i=0;i<ALCIDES_HP;i++){
+// The real strike path must defeat Alcides even when an active attack parries ours.
+let clashes=0;
+for(let i=0;i<100&&state().alcidesFight;i++){
   const e=state().enemies.find(e=>e.kind==="alcides");
+  const before=e.health;
   d.pos(e.x-12,e.y+e.height);step("KeyD","KeyJ");
-  if(i<ALCIDES_HP-1){assert.equal(state().enemies.find(e=>e.kind==="alcides").health,29-i);for(let j=0;j<32;j++){d.hurtPlayer(5);d.tick(.008);step();}}
+  const after=state().enemies.find(e=>e.kind==="alcides")?.health??0;
+  assert(after<=before&&after>=before-1);
+  if(after===before&&state().combatEffects.some(f=>f.type==="parry"))clashes++;
+  if(state().alcidesFight){for(let j=0;j<32;j++){d.hurtPlayer(5);d.tick(.008);step();}}
 }
+assert(clashes>0,"The final boss must be able to parry");
 assert(state().progression.b19_alcides_defeated&&!state().alcidesFight);
 assert(!state().enemies.some(e=>e.summoned));
 assert.match(el("#dialogue-text").textContent,/cajas Petri/);
@@ -102,4 +108,4 @@ assert.match(el("#dialogue-vignette").innerHTML,/reunion-misky/);
 close();assert(state().progression.story_b19_reunion&&state().progression.b19_nachito_delivered);
 const done=JSON.parse(localStorage.getItem(SAVE));
 await resume(done);d.go("b19_xamantha");step();assert(el("#dialogue-box").hidden);assert(!state().alcidesFight);
-console.log("B19: all four real stairs with default jump, five checkpoints, no wrap, rooftop fight retry, real 30 hits, both endings and reload OK");
+console.log("B19: all four real stairs with default jump, five checkpoints, no wrap, rooftop fight retry, real hits and parries, both endings and reload OK");

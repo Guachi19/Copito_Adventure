@@ -222,15 +222,13 @@
       "misky": "WASD",
       "algodon": "arrows"
     },
-    "pogoRequested": [
-      "KeyA",
-      "ArrowDown"
-    ],
-    "pogoConflict": "KeyA currently moves WASD character left; confirm before rebinding.",
-    "pogoProposed": [
-      "KeyS",
-      "ArrowDown"
-    ],
+    "pogo": "automatic downward crossing of enemy top, all four playable animals",
+    "pogoDurationSeconds": 0.3,
+    "pebble": {
+      "primary": "KeyX",
+      "algodon": "KeyY",
+      "sharedCooldownSeconds": 2
+    },
     "summon": "configurable"
   },
   "pending": {

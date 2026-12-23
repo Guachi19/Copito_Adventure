@@ -43,8 +43,8 @@ e=enemy("enemy_6");assert.equal(e.mode,"chase");assert(e.x>before+12);
 before=e.x;
 d.hitEnemy("enemy_6");assert.equal(enemy("enemy_6").x,before,"hit must not teleport");
 tick(60);assert.notEqual(enemy("enemy_6").mode,"hurt");
-e=enemy("enemy_6");d.pos(e.x+e.width/2+75,e.y+e.height);step();tick(24);
-assert.equal(enemy("enemy_6").mode,"chase");
+e=enemy("enemy_6");d.pos(e.x+e.width/2+100,e.y+e.height);step();tick(24);
+assert(["chase","melee"].includes(enemy("enemy_6").mode),"recovered enemy chases or begins its new telegraphed melee");
 assert.equal(enemy("enemy_6").direction,1);
 console.log("Enemy chase, knockback collision and recovery OK");
 

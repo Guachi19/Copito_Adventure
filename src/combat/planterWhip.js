@@ -40,7 +40,7 @@ export function whipFrame(attack){
   if(!attack)return null;
   return attack.time<.55?0:attack.time<1.35?1:attack.time<WHIP_EXTENSION?2:3;
 }
-export function stepWhip(bot,dt,actors,surfaces,dx){
+export function stepWhip(bot,dt,actors,surfaces,dx,parry=null){
   const w=bot.whipAttack;if(!w)return [];
   const origin=whipOrigin(bot);
   if(Math.hypot(dx(origin.x,w.origin.x),origin.y-w.origin.y)>3){cancelWhip(bot);return [];}
@@ -51,6 +51,7 @@ export function stepWhip(bot,dt,actors,surfaces,dx){
   // Sweep the maximum extension reached during this tick; do not skip a hit on a long frame.
   const max=old<=WHIP_EXTENSION&&w.time>=WHIP_EXTENSION?1:Math.max(k,whipFraction(old));
   const swept=clipLaser(w.origin,point(max),surfaces);
+  if(max>0&&parry?.({...w,target:swept})){cancelWhip(bot);return [];}
   const hits=[];
   if(max>0)for(const actor of actors){
     if(w.hitIds.includes(actor.id))continue;

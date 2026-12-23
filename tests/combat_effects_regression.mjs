@@ -79,12 +79,13 @@ assert.equal(state().playerId,"misky");assert.equal(state().partnerId,"algodon")
 d.step([]);assert(el("#dialogue-box").hidden);
 
 // One actual projectile per throw for each playable actor, with no immediate damage.
+let reloadSerial=0;
 async function reload(character,gadget,area="agora",checkpointId="cp_roof"){
   const save=JSON.parse(localStorage.getItem(saveKey));
-  Object.assign(save,{area,checkpointId,mouseMode:character==="misky",mistyMode:character==="misty",split:character==="misky",equippedGadget:gadget});
+  Object.assign(save,{area,checkpointId,mouseMode:character==="misky",mistyMode:character==="misty",split:character==="misky",equippedGadget:gadget,pebbleCooldown:0});
   Object.assign(save.progression,{mouse_roster:true,mouse_split:true,misty_roster:true,misty_claw:true,["gadget_owned_"+gadget]:true,story_misky_rescue:true});
   localStorage.setItem(saveKey,JSON.stringify(save));
-  await import(pathToFileURL(process.cwd()+"/src/game.js").href+"?effects-"+character+"-"+gadget);
+  await import(pathToFileURL(process.cwd()+"/src/game.js").href+"?effects-"+character+"-"+gadget+"-"+(++reloadSerial));
   d=window.__copitoDebug;el("#continue-game-button").events.click();await d.waitLevel();close();
 }
 for(const id of ["copito","misty","misky"]){
@@ -92,7 +93,7 @@ for(const id of ["copito","misty","misky"]){
   const e=state().enemies.find(e=>e.id==="enemy_1");
   const hp=e.health;d.pos(center(e)-85,feet(e));
   if(id==="misky")d.partnerPos(center(e)-250,feet(e));
-  d.step(["KeyD","KeyJ"]);
+  d.step(["KeyD","KeyX"]);
   assert.equal(state().pebbles.length,1,id+" throw creates projectile");
   assert.equal(state().enemies.find(e=>e.id==="enemy_1").health,hp);
   assert(state().player.throwTimer>0);
@@ -102,7 +103,7 @@ for(const id of ["copito","misty","misky"]){
 await reload("misky","pebble");
 let e=state().enemies.find(e=>e.id==="enemy_1");
 d.pos(center(e)-250,feet(e));d.partnerPos(center(e)-85,feet(e));
-d.step(["ArrowRight","KeyU"]);assert(state().partner.throwTimer>0&&state().pebbles.length===1);
+d.step(["ArrowRight","KeyY"]);assert(state().partner.throwTimer>0&&state().pebbles.length===1);
 for(let i=0;i<60;i++)d.tick();
 assert(state().enemies.find(e=>e.id==="enemy_1").health<e.health);
 

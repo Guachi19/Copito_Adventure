@@ -1,3 +1,4 @@
+import {attackContact,PARRY_RADIUS} from "./parry.js";
 import {clipLaser} from "./laserEffects.js";
 
 export const PEBBLE_RANGE=150;
@@ -17,7 +18,7 @@ export function createPebble(actor,aim,support){
   if(aim){const span=Math.abs(aim.x-origin.x);if(span>1)end.y=origin.y+(aim.y-origin.y)*PEBBLE_RANGE/span;}
   return {x:origin.x,y:origin.y,origin,end,direction,feet:support.y,support:{x:support.x,y:support.y,width:support.width},age:0,distance:0,done:false};
 }
-export function stepPebble(p,dt,enemies,surfaces){
+export function stepPebble(p,dt,enemies,surfaces,hazards=[]){
   if(p.done)return null;
   const age=p.age;p.age+=dt;
   const active=Math.max(0,p.age-THROW_WINDUP)-Math.max(0,age-THROW_WINDUP);
@@ -34,6 +35,17 @@ export function stepPebble(p,dt,enemies,surfaces){
     const dist=Math.hypot(hit.x-from.x,hit.y-from.y);
     if(hit.blocked&&dist<nearest){nearest=dist;target=e;intended.x=hit.x;intended.y=hit.y;}
   }
+  // The stone can collide with an active attack before reaching its owner.
+  const len=Math.hypot(end.x-from.x,end.y-from.y);
+  let clash=null;
+  for(const hazard of hazards){
+    const u=attackContact(from,end,hazard.shape,PARRY_RADIUS);
+    if(u!==null&&u*len<=nearest){nearest=u*len;clash={hazard,u};}
+  }
+  if(clash){
+    p.x=from.x+(end.x-from.x)*clash.u;p.y=from.y+(end.y-from.y)*clash.u;p.done=true;
+    return {parry:clash.hazard};
+  }
   p.x=target?intended.x:end.x;p.y=target?intended.y:end.y;
   p.done=Boolean(target)||end.blocked||p.distance>=PEBBLE_RANGE;
   return target;
@@ -41,13 +53,13 @@ export function stepPebble(p,dt,enemies,surfaces){
 export function drawSlash(ctx,f){
   const {box:b,direction,age,duration,id}=f;
   const k=age/duration;
-  const color=id==="misty"?"#f2bbf5":id==="misky"||id==="algodon"?"#e1d2ff":"#b4eaff";
+  const color=id==="enemy"?"#ffab93":id==="misty"?"#f2bbf5":id==="misky"||id==="algodon"?"#e1d2ff":"#b4eaff";
   ctx.save();ctx.translate(direction>0?b.x:b.x+b.width,b.y);ctx.scale(direction,1);
   // All visible pixels lie inside the same rectangle used for the damage check.
   ctx.beginPath();ctx.rect(0,0,b.width,b.height);ctx.clip();
   const w=b.width,h=b.height;
   ctx.globalAlpha=(1-k)*.24;ctx.fillStyle=color;ctx.fillRect(0,0,w,h);
-  ctx.globalAlpha=Math.max(.15,1-k);ctx.fillStyle="#7590d7";
+  ctx.globalAlpha=Math.max(.15,1-k);ctx.fillStyle=id==="enemy"?"#a64a47":"#7590d7";
   ctx.beginPath();ctx.moveTo(0,h*.18);ctx.quadraticCurveTo(w*.8,-h*.28,w,h*.43);ctx.quadraticCurveTo(w*.8,h*1.1,w*.14,h*.94);ctx.quadraticCurveTo(w*.82,h*.63,w*.68,h*.35);ctx.closePath();ctx.fill();
   ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,h*.16);ctx.quadraticCurveTo(w*.83,-h*.12,w*.96,h*.44);ctx.quadraticCurveTo(w*.80,h*.96,w*.17,h*.91);ctx.quadraticCurveTo(w*.70,h*.61,w*.61,h*.34);ctx.closePath();ctx.fill();
   ctx.fillStyle="#fff8e9";ctx.beginPath();ctx.moveTo(w*.18,h*.16);ctx.quadraticCurveTo(w*.84,h*.03,w*.92,h*.43);ctx.lineTo(w*.75,h*.45);ctx.quadraticCurveTo(w*.62,h*.24,w*.18,h*.16);ctx.fill();
@@ -59,7 +71,14 @@ export function drawCombatEffect(ctx,f){
   const k=Math.min(1,f.age/f.duration),alpha=1-k;
   ctx.save();ctx.translate(f.x,f.y);ctx.globalAlpha=alpha;
   const direction=f.direction||1;
-  if(f.type==="dash"){
+  if(f.type==="parry"){
+    ctx.strokeStyle="#fff1a0";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,5+19*k,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#fff7d5";for(let i=0;i<8;i++){const a=i*Math.PI/4,r=4+21*k;ctx.fillRect(Math.cos(a)*r-1,Math.sin(a)*r-1,3,3);}
+    ctx.strokeStyle="#f5cf71";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9,-9);ctx.lineTo(9,9);ctx.moveTo(9,-9);ctx.lineTo(-9,9);ctx.stroke();
+  }else if(f.type==="pogo"){
+    ctx.strokeStyle="#cef5fa";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,6+14*k,3+4*k,0,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#fff";for(let i=-2;i<=2;i++)ctx.fillRect(i*5*(1+k),k*8+Math.abs(i),3,3);
+  }else if(f.type==="dash"){
     ctx.scale(direction,1);
     const color=f.long?"#e5a8ff":"#b1eefe";
     ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-32,-7);ctx.lineTo(-18,0);ctx.lineTo(-37,8);ctx.closePath();ctx.fill();
@@ -98,5 +117,20 @@ export function drawBarrier(ctx,a,time){
   for(let i=0;i<6;i++){
     const angle=i*Math.PI/3+time*2;ctx.beginPath();ctx.arc(0,0,r+3,angle,angle+.42);ctx.stroke();
   }
+  ctx.restore();
+}
+
+
+// Red edges breathe slowly, leaving the action and HUD readable. Reduced
+// motion keeps a static warning instead of a pulse.
+export function drawCriticalDanger(ctx,width,height,time,reduced=false){
+  const pulse=reduced?.65:.48+.24*Math.pow(Math.max(0,Math.sin(time*4.3)),2)+.12*Math.pow(Math.max(0,Math.sin(time*4.3-.8)),8);
+  ctx.save();
+  const gradient=ctx.createRadialGradient(width/2,height/2,Math.min(width,height)*.24,width/2,height/2,Math.hypot(width,height)*.52);
+  gradient.addColorStop(0,"rgba(130,10,23,0)");
+  gradient.addColorStop(.58,"rgba(160,16,32,0)");
+  gradient.addColorStop(1,"rgba(220,24,48,"+pulse+")");
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
+  ctx.strokeStyle="rgba(225,45,66,"+(pulse*.72)+")";ctx.lineWidth=3;ctx.strokeRect(2,2,width-4,height-4);
   ctx.restore();
 }

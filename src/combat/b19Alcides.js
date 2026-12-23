@@ -23,7 +23,7 @@ export function rootHeight(root,time){
 }
 // Simulation only: movement, attack warnings, then hit/spawn records.
 // Reuse the professor's exact delayed-position interpolation and laser renderer.
-export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0){
+export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0,parry=null){
   if(!actors.length)return {hits:[],summons:[]};
   if(!f.time)remember(f,actors);
   f.time+=Math.max(0,dt);remember(f,actors);
@@ -50,10 +50,11 @@ export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0){
     f.lasers.push({origin:{x:c.x,y:c.y},target:historyPosition(f.history[a.id],fireAt-2),targetId:a.id,fireAt,end:fireAt+.25,hitIds:[]});
     f.shotIndex++;f.nextLaser+=f.phase===3?2.6:3.3;
   }
-  for(const l of f.lasers)if(t>=l.fireAt&&t<=l.end){
+  for(const l of f.lasers)if(!l.cancelled&&t>=l.fireAt&&t<=l.end){
+    if(parry?.({kind:"laser",attack:l})){l.cancelled=true;continue;}
     for(const a of actors)if(!l.hitIds.includes(a.id)&&laserHitsActor(l,a)){l.hitIds.push(a.id);hits.push({actorId:a.id,source:l.origin,kind:"laser"});}
   }
-  f.lasers=f.lasers.filter(l=>t<=l.end);
+  f.lasers=f.lasers.filter(l=>!l.cancelled&&t<=l.end);
   if(t>=f.nextRoot-.85){
     const a=actors[f.rootIndex%actors.length],x=center(a).x;
     const offsets=f.phase===1?[0]:f.phase===2?[-45,45]:[-75,0,75];
@@ -61,12 +62,14 @@ export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0){
     f.rootIndex++;f.nextRoot+=f.phase===3?3.0:3.8;
   }
   for(const r of f.roots){
+    if(r.cancelled)continue;
     const height=rootHeight(r,t);
+    if(height>0&&parry?.({kind:"root",attack:r,height})){r.cancelled=true;continue;}
     if(height>0)for(const a of actors)if(!r.hitIds.includes(a.id)&&a.x+a.width>r.x-18&&a.x<r.x+18&&a.y<y&&a.y+a.height>y-height){
       r.hitIds.push(a.id);hits.push({actorId:a.id,source:{x:r.x,y:r.y},kind:"root"});
     }
   }
-  f.roots=f.roots.filter(r=>t<=r.end);
+  f.roots=f.roots.filter(r=>!r.cancelled&&t<=r.end);
   if(!f.toss&&!f.hop&&t>=f.nextToss&&liveSummons<3){
     const a=actors[f.tossIndex%actors.length];
     f.toss={release:t+.6,targetX:clamp(center(a).x,f.arena.x+40,f.arena.x+f.arena.width-40),index:f.tossIndex++};
@@ -91,8 +94,9 @@ export function drawAlcidesHazards(ctx,f){
     ctx.fillStyle="#a9c0ad";ctx.fillRect(c.x-14,c.y-10,28,12);
     ctx.fillStyle="#ff5b79";ctx.fillRect(c.x-5,c.y-5,10,10);
   }
-  for(const l of f.lasers)drawLaserBeam(ctx,l,t>=l.fireAt);
+  for(const l of f.lasers)if(!l.cancelled)drawLaserBeam(ctx,l,t>=l.fireAt);
   for(const r of f.roots){
+    if(r.cancelled)continue;
     if(t<r.fireAt){
       ctx.fillStyle="#b86c35";ctx.fillRect(r.x-22,r.y-4,44,4);
       ctx.fillStyle="#ffe08b";ctx.fillRect(r.x-15,r.y-9,30,3);

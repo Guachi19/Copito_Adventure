@@ -34,7 +34,7 @@ export function vialPosition(vial,time){
 
 // Returns hit records so the game keeps its existing shared-heart, barrier and
 // knockback system. History is independent for Misty and each mouse.
-export function stepProfessorFight(fight, dt, boss, actors) {
+export function stepProfessorFight(fight, dt, boss, actors, parry=null) {
   if(!actors.length)return [];
   if(fight.time===0)remember(fight,actors);
   fight.time+=Math.max(0,dt);remember(fight,actors);
@@ -48,13 +48,14 @@ export function stepProfessorFight(fight, dt, boss, actors) {
     fight.shotIndex++;fight.nextShot+=2.8;
   }
   for(const laser of fight.lasers){
-    if(t>=laser.fireAt&&t<=laser.end){
+    if(!laser.cancelled&&t>=laser.fireAt&&t<=laser.end){
+      if(parry?.({kind:"laser",attack:laser})){laser.cancelled=true;continue;}
       for(const actor of actors)if(!laser.hitIds.includes(actor.id)&&laserHitsActor(laser,actor)){
         laser.hitIds.push(actor.id);hits.push({actorId:actor.id,source:laser.origin,kind:"laser"});
       }
     }
   }
-  fight.lasers=fight.lasers.filter(laser=>t<=laser.end);
+  fight.lasers=fight.lasers.filter(laser=>!laser.cancelled&&t<=laser.end);
   if(!fight.windup&&t>=fight.nextThrow){
     const actor=actors[fight.throwIndex%actors.length];
     fight.windup={release:t+.5,actorId:actor.id};
@@ -67,14 +68,16 @@ export function stepProfessorFight(fight, dt, boss, actors) {
     fight.windup=null;
   }
   for(const vial of fight.vials){
+    if(vial.cancelled)continue;
     const p=vialPosition(vial,t);
+    if(t<vial.impact&&parry?.({kind:"vial",attack:vial,point:p})){vial.cancelled=true;continue;}
     for(const actor of actors){
       const a=center(actor),hit=t<vial.impact?Math.hypot(a.x-p.x,a.y-p.y)<Math.min(actor.width,actor.height)/2+8:
         Math.abs(a.x-vial.target.x)<36&&Math.abs(a.y-vial.target.y)<30;
       if(hit&&!vial.hitIds.includes(actor.id)){vial.hitIds.push(actor.id);hits.push({actorId:actor.id,source:p,kind:"reagent"});}
     }
   }
-  fight.vials=fight.vials.filter(v=>t<=v.end);
+  fight.vials=fight.vials.filter(v=>!v.cancelled&&t<=v.end);
   return hits;
 }
 
@@ -95,8 +98,9 @@ export function drawProfessorHazards(ctx, fight) {
     ctx.fillStyle="#c3b4d5";ctx.fillRect(c.x-12,c.y-8,24,10);
     ctx.fillStyle="#ec5867";ctx.beginPath();ctx.arc(c.x,c.y,5,0,Math.PI*2);ctx.fill();
   }
-  for(const l of fight.lasers)drawLaserBeam(ctx,l,time>=l.fireAt);
+  for(const l of fight.lasers)if(!l.cancelled)drawLaserBeam(ctx,l,time>=l.fireAt);
   for(const v of fight.vials){
+    if(v.cancelled)continue;
     if(time<v.impact){
       const p=vialPosition(v,time);ctx.fillStyle="#e3d7f4";ctx.fillRect(p.x-5,p.y-9,10,15);
       ctx.fillStyle="#9447cc";ctx.fillRect(p.x-4,p.y-2,8,7);ctx.fillStyle="#bf9e72";ctx.fillRect(p.x-3,p.y-12,6,4);

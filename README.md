@@ -30,7 +30,7 @@ El bloqueo sigue activo en GitHub Pages y en cualquier enlace normal. El paráme
 ## Controles
 
 - `A` / `D` o flechas: mover
-- `W`, `Espacio` o `X`: saltar
+- `W`, `Espacio` o flecha arriba: saltar
 - `J`: atacar
 - `K`: dash (después de conseguir el orbe)
 - `P` o `Escape`: pausar
@@ -80,8 +80,9 @@ B19 está conectado al permiso del profesor del Bloque 16; Intercampus es opcion
 ## Controles y acciones
 
 - `A`, `D` o flechas: mover.
-- `W`, `Espacio` o `X`: saltar.
+- `W`, `Espacio` o flecha arriba: saltar.
 - `J`: atacar.
+- `X`: pedrada (gadget equipado; `Y` para Algodón).
 - `K`: dash.
 - `P` o `Escape`: abrir el menú.
 - `M`: abrir el mapa El Volador.
@@ -148,7 +149,7 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 
 - El pasillo inferior es seguro y el nivel no tiene enemigos. No hay recorrido circular aquí.
 - El checkpoint de comercio está a x=4784 (42,5 % del mapa), en el piso inferior. Allí T cambia Copito / ratones (si ya fueron rescatados), R reúne o divide, F y O permiten invocar a Suga para curar al equipo. Suga puede curar en todos los checkpoints desde su desbloqueo.
-- Julián está en comercio, x=5584 (planta baja). E abre la tienda y actualiza el mapa gratis. Sus cinco gadgets tienen los precios del catálogo: doble salto 30, dash largo 45, adhesión 35, pedrada 25 y barrera 50. Se compran una vez; se puede equipar uno para todo el equipo desde la mochila I (dos tras hablar con Julián al final del Coliseo). B activa la barrera (también botón rápido). No se requiere ninguna compra para progresar. J/U con el morral de pedradas equipado lanza una piedra visible en la misma plataforma, hasta 150 px; la garra de Misty conserva prioridad sobre cajas y dispositivos. Cada gadget tiene un efecto visual diferenciado.
+- Julián está en comercio, x=5584 (planta baja). E abre la tienda y actualiza el mapa gratis. Sus cinco gadgets tienen los precios del catálogo: doble salto 30, dash largo 45, adhesión 35, pedrada 25 y barrera 50. Se compran una vez; se puede equipar uno para todo el equipo desde la mochila I (dos tras hablar con Julián al final del Coliseo). B activa la barrera (también botón rápido). No se requiere ninguna compra para progresar. X (Y para Algodón) con el morral de pedradas equipado lanza una piedra visible en la misma plataforma, hasta 150 px, con recarga compartida de 2 segundos. J/U sigue siendo el ataque normal y la garra de Misty abre cajas y dispositivos. Cada gadget tiene un efecto visual diferenciado.
 - El piso superior se bajó a y=1120, con pasarela continua unidireccional. Las escaleras oeste, central (al lado de la tienda, hacia la derecha) y este tienen peldaños de 32 px y plataformas solapadas. En la escalera derecha (x≈10400), salta hacia la izquierda, luego camina hacia la derecha. La manilla lila XKHC está en x=10992; E para recogerla y desbloquear B14. Alcides está en el extremo contrario (x=272). Catorce Alcidesbot patrullan el piso 2, vuelven tras 18 s si ningún jugador está cerca. Los maceta usan un látigo de raíz de 4 s y hasta 240 px, que arrastra al animal alcanzado hacia el robot; se puede interrumpir golpeándolo o escapar con dash.
 - Tras recogerla, mantén S (o flecha abajo en Algodón) para atravesar el piso superior y bajar. En el piso inferior, salida B14 x=11088, pulsa E con el equipo reunido. Regreso a B21 por x=112.
 - Se conserva el personaje/equipo seleccionado entre todos los niveles y al cargar. En B14 también se puede cambiar en cualquier checkpoint accesible; consulta la guía de B14 más abajo.
@@ -196,3 +197,11 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 - En la azotea reúne al equipo y entra en la arena de Alcides. Tiene 30 PV, salta, invoca raíces con aviso, lanza robots combatibles (máximo tres vivos) y usa cámaras láser con memoria de dos segundos. A 20 y 10 PV aumenta la presión. Al morir el equipo reinicia el jefe en el checkpoint.
 - Al vencerlo se guarda la victoria, aparecen Xamantha y Alcides, y se reproduce el diálogo de las cajas Petri. Acércate a Xamantha para el reencuentro: si conseguiste a Nachito, se lo entregas; en caso contrario, se reproduce el regaño a Julián. Los dos desenlaces incluyen la reunión animada de todos los personajes y se guardan al finalizar.
 - Prueba automática: `node tests/b19_alcides_regression.mjs` (incluye los saltos reales de todas las escaleras y la ruta de permiso del B16).
+
+
+### Pogo, parry y corazones
+
+- Las cuatro mascotas rebotan automáticamente al caer sobre la cabeza de un enemigo. El golpe descendente quita un punto de vida al rival; el contacto lateral sigue siendo peligroso.
+- Los huskies y robots cuerpo a cuerpo avisan antes de golpear. Un choque entre zonas activas de ataque cancela ambos golpes sin quitar vida. También se pueden interceptar rayos activos, látigos, raíces y reactivos lanzados; la pedrada puede hacer parry en vuelo. No se pueden parar las zonas de reactivo ya derramado ni el simple contacto lateral.
+- El último corazón activa una viñeta roja pulsante (estática si se prefiere movimiento reducido). Al perder los cinco corazones, se vuelve al checkpoint con vida llena y se descuentan `ceil(monedas / 10)` monedas. Caer fuera del mapa conserva el comportamiento anterior.
+- La pedrada ocupa X (Y para Algodón); W, Espacio o flecha arriba siguen siendo salto cuando corresponda.

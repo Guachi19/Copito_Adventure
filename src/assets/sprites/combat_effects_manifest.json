@@ -9,7 +9,20 @@
   "playerThrow": {
     "durationSeconds": 0.32,
     "releaseSeconds": 0.11,
+    "sharedCooldownSeconds": 2,
     "files": ["copito_throw.png", "misty_throw.png", "misky_throw.png", "algodon_throw.png"]
+  },
+  "pogo": {
+    "durationSeconds": 0.3,
+    "frames": 3,
+    "trigger": "automatic downward contact with enemy top",
+    "files": ["copito_pogo.png", "misty_pogo.png", "misky_pogo.png", "algodon_pogo.png"]
+  },
+  "enemyMelee": {
+    "windupSeconds": 0.28,
+    "activeSeconds": 0.18,
+    "recoverySeconds": 0.45,
+    "rangeWorldPixels": 32
   },
   "enemyWalk": {
     "patrolFrameSeconds": 0.145,

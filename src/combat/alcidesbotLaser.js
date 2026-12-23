@@ -54,7 +54,7 @@ export function botLaserFrame(attack){
   return phase==="charge"?(attack.time<.34?0:1):phase==="fire"?2:phase==="recovery"?3:null;
 }
 
-export function stepBotLaser(bot,dt,actors,surfaces,distanceX){
+export function stepBotLaser(bot,dt,actors,surfaces,distanceX,parry=null){
   const shot=bot.laserAttack;
   if(!shot)return [];
   const origin=botLaserOrigin(bot);
@@ -67,6 +67,7 @@ export function stepBotLaser(bot,dt,actors,surfaces,distanceX){
   shot.target=clipLaser(shot.origin,shot.aim,surfaces);
   const hits=[];
   if(previous<LASER_BOT_CHARGE+LASER_BOT_FIRE&&shot.time>=LASER_BOT_CHARGE){
+    if(parry?.(shot)){cancelBotLaser(bot);return [];}
     for(const actor of actors){
       if(shot.hitIds.includes(actor.id))continue;
       const x=shot.origin.x+distanceX(center(actor).x,shot.origin.x)-actor.width/2;
