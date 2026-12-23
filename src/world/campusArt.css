@@ -1,0 +1,16 @@
+/* Warm campus edition. Layout, title artwork and dialogue mechanics stay unchanged. */
+:root { background:#152c25; color:#fff2d5; }
+body {
+  background: radial-gradient(ellipse at 24% 0%, #426c48 0%, transparent 58rem),
+              linear-gradient(135deg,#233c2d,#132820 72%);
+}
+.eyebrow {color:#ebc46f;}
+h1 {color:#fff2d5;text-shadow:0 2px 0 #293f2f;}
+#pause-button {background:#344f3e;border-color:#b99456;color:#fff0d0;}
+#pause-button:hover {background:#4c674b;}
+.canvas-wrap {border-color:#c4a46a;background:#536f5a;box-shadow:0 22px 70px #102219b3;}
+.quick-actions button {background:#26483ded;border-color:#c2a267;color:#fff3d3;}
+.quick-actions button:hover,.quick-actions button:focus-visible {background:#41664e;outline-color:#f5d17b;}
+.quick-actions small {color:#c5e1bd;}
+.touch-controls button {border-color:#a79768;background:#304d3d;color:#ffedd0;}
+.touch-controls button:active,.touch-controls button.active {background:#b49355;color:#1d3429;}

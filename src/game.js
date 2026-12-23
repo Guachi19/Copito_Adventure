@@ -1,5 +1,6 @@
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
+import { drawCampusArt } from "./world/campusArt.js?v=1";
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
@@ -70,6 +71,10 @@ function spriteAsset(file, directory = "sprites") {
   image.src = new URL("./assets/" + directory + "/" + file, import.meta.url).href;
   return image;
 }
+const campusArtImage = new Image();
+campusArtImage.src = new URL("./assets/maps/campus_art.webp", import.meta.url).href;
+let campusArtLoaded=false;
+const campusArtReady=campusArtImage.decode().then(()=>{campusArtLoaded=true;}).catch(()=>{});
 const backpackOverlay = spriteAsset("backpack_dog_overlay_right.png", "items");
 const sugaAttackSprite = spriteAsset("gata_attack.png");
 const sugaHealSprite = spriteAsset("suga_heal.png");
@@ -409,6 +414,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     const image = new Image();
     image.src = new URL(ts.image, new URL(LEVEL_PATHS[area], location.href)).href;
     await image.decode();
+    await campusArtReady; // decoded once; a failed asset keeps the old tileset fallback
     levelTileImages[area] = image;
     const saved = preserveCheckpoint && Object.values(next.objects).flat().find(item => item.id === saveCheckpointId && ((next.objects.checkpoint||[]).includes(item)||(next.objects.spawn||[]).includes(item)||(next.objects.worldExit||[]).includes(item)));
     const spawn = saved || [...(next.objects.spawn||[]),...(next.objects.worldExit||[])].find(item => item.id === spawnId) || next.objects.spawn?.[0];
@@ -1027,7 +1033,7 @@ function update(dt) {
 }
 
 function drawWorld() {
-  ctx.fillStyle = "#17212b";
+  ctx.fillStyle = "#617f7e";
   ctx.fillRect(0,0,VIEW_WIDTH,VIEW_HEIGHT);
   if (!activeLevel || loadingLevel) {
     if (!titleScreenActive) {
@@ -1047,7 +1053,7 @@ function drawWorld() {
   if(baseCameraX+CAM_W<offset || baseCameraX>offset+WORLD_WIDTH)continue;
   ctx.save();ctx.translate(offset,0);camera.x=baseCameraX-offset;
   if(currentArea==="bloque_14"&&offset){ctx.beginPath();ctx.rect(0,1344,WORLD_WIDTH,WORLD_HEIGHT-1344);ctx.clip();}
-  for (const layer of activeLevel.tileLayers) {
+  if(!campusArtLoaded||!drawCampusArt(ctx,campusArtImage,activeLevel,currentArea,camera,CAM_W,CAM_H)) for (const layer of activeLevel.tileLayers) {
     const x0=Math.max(0,Math.floor(camera.x/tile)), x1=Math.min(layer.width,Math.ceil((camera.x+CAM_W)/tile)+1);
     const y0=Math.max(0,Math.floor(camera.y/tile)), y1=Math.min(layer.height,Math.ceil((camera.y+CAM_H)/tile)+1);
     for(let row=y0;row<y1;row++) for(let col=x0;col<x1;col++) {
@@ -1079,8 +1085,10 @@ function drawMapObjects() {
   for(const cp of activeLevel.objects.checkpoint||[]) {
     if(!requirementsMet(cp.properties.requires))continue;
     const on=saveCheckpointId===cp.id || (cp.properties.grants && requirementsMet(cp.properties.grants));
-    ctx.fillStyle="#424c5d";ctx.fillRect(cp.x-12,cp.y-22,24,22);
-    ctx.fillStyle=on?"#6cdbb1":"#b7a4d4";ctx.fillRect(cp.x-8,cp.y-20,16,5);
+    ctx.fillStyle="#2b5248";ctx.fillRect(cp.x-12,cp.y-22,24,22);
+    ctx.fillStyle="#d9ad59";ctx.fillRect(cp.x-12,cp.y-22,24,3);ctx.fillRect(cp.x-12,cp.y-3,24,3);
+    ctx.fillStyle=on?"#9ee9b6":"#d9c9a6";ctx.fillRect(cp.x-8,cp.y-17,16,6);
+    ctx.fillStyle="#173b35";ctx.fillRect(cp.x-6,cp.y-8,12,3);
     if(cp.id==="cp_dash"&&!player.hasDash) {
       const y=cp.y-32+Math.sin(performance.now()/180)*2;
       ctx.fillStyle="#7855bd";ctx.fillRect(cp.x-7,y-7,14,14);
@@ -1308,53 +1316,44 @@ function drawLevelEnemies() {
 }
 
 function drawHud() {
-  ctx.fillStyle = "rgba(8, 10, 18, 0.78)";
-  ctx.fillRect(22, 20, mouseMode?260:230, mouseMode?78:66);
-  ctx.fillStyle = "#eaf0ff";
-  ctx.font = "700 14px system-ui";
-  ctx.fillText(mouseMode?"ALGODÓN + MISKY":mistyMode?"MISTY":"COPITO", 38, 42);
-  if(scout){ctx.fillStyle="#b6e9d6";ctx.fillText("OLFATO ACTIVO · Q para volver",300,42);}
-
-  for (let i = 0; i < player.maxHealth; i += 1) {
-    ctx.fillStyle = i < player.health ? "#f06b82" : "#454c67";
-    ctx.fillRect(38 + i * 25, 54, 18, 18);
+  ctx.save();
+  const areaName=({agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",coliseo:"COLISEO"})[currentArea]||"CAMPUS";
+  const objective=currentArea==="bloque_14"&&!progression.misty_roster
+    ?"Arena · "+levelEnemies.filter(e=>e.persistent&&!e.alive).length+"/12"
+    :currentArea==="bloque_16"?"Circuitos · "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3":"";
+  const w=mouseMode?248:225,h=objective?133:110;
+  ctx.fillStyle="#1b3027";ctx.fillRect(15,15,w,h);
+  ctx.fillStyle="#dcae58";ctx.fillRect(15,15,w,3);ctx.fillRect(15,18,3,h-3);
+  ctx.fillStyle="#fff0cd";ctx.font="700 13px system-ui";
+  ctx.fillText(mouseMode?"ALGODÓN + MISKY":mistyMode?"MISTY":"COPITO",28,36);
+  ctx.fillStyle="#e5c17a";ctx.font="700 11px system-ui";ctx.fillText(areaName,28,51);
+  // Pixel hearts remain unmistakable against the much brighter scene.
+  const pixels=["0110110","1111111","1111111","0111110","0011100","0001000"];
+  for(let i=0;i<player.maxHealth;i++){
+    ctx.fillStyle=i<player.health?"#ee8277":"#596d60";
+    for(let y=0;y<pixels.length;y++)for(let x=0;x<7;x++){
+      if(pixels[y][x]==="1")ctx.fillRect(28+i*21+x*2,61+y*2,2,2);
+    }
   }
-
-  ctx.fillStyle = "#8ea2ff";
-  ctx.font = "600 13px system-ui";
-  if (mouseMode) {
-    ctx.fillText("Vida compartida "+player.health+"/"+player.maxHealth, 38, 89);
-    ctx.fillStyle="#bac5e8";
-    ctx.fillText("Cámara: "+actorName(focusMouse&&partner?partner:player),169,63);
-    ctx.fillText("Monedas: "+money,38,112);
-  } else {
-    ctx.fillText(mistyMode?"GARRA · J":player.hasDash ? "HABILIDAD: DASH" : "HABILIDAD: ---", 140, 42);
-    ctx.fillStyle = "#bac5e8";
-    ctx.fillText(mistyMode?"DASH · K":player.hasDash ? "ORBE CONSEGUIDO" : "BUSCA EL ORBE", 140, 63);
-    ctx.fillText("Monedas: "+money, 38, 100);
+  ctx.font="600 12px system-ui";ctx.fillStyle="#f5e6c6";
+  ctx.fillText("Monedas: "+money,28,91);
+  ctx.fillStyle="#c9ddc5";
+  ctx.fillText(mouseMode?"Cámara: "+actorName(focusMouse&&partner?partner:player):mistyMode?"J · Garra / K · Dash":player.hasDash?"K · Dash":"Busca el orbe",28,109);
+  if(objective){ctx.fillStyle="#ffdc86";ctx.fillText(objective,28,132);}
+  if(scout){
+    ctx.fillStyle="#29463b";ctx.fillRect(15,15+h+4,210,24);
+    ctx.fillStyle="#e3f4ce";ctx.fillText("OLFATO ACTIVO · Q: volver",28,15+h+20);
   }
-
-  if(currentArea==="bloque_14"&&!progression.misty_roster){
-    ctx.fillStyle="#e9dcff";ctx.font="700 14px system-ui";ctx.fillText("Arena · "+levelEnemies.filter(e=>e.persistent&&!e.alive).length+"/12",38,133);
+  if(messageTimer>0){
+    ctx.font="700 14px system-ui";
+    const width=Math.min(VIEW_WIDTH-32,Math.max(230,ctx.measureText(message).width+34));
+    const x=(VIEW_WIDTH-width)/2,y=VIEW_HEIGHT-63;
+    ctx.fillStyle="rgba(29,48,41,.96)";ctx.fillRect(x,y,width,39);
+    ctx.fillStyle="#e6bd68";ctx.fillRect(x,y,width,2);
+    ctx.fillStyle="#fff0d4";ctx.textAlign="center";ctx.fillText(message,VIEW_WIDTH/2,y+25,width-22);
   }
-  if(currentArea==="bloque_16"){
-    ctx.fillStyle="#e9dcff";ctx.font="700 14px system-ui";ctx.fillText("Circuitos · "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3",38,133);
-  }
-  if (messageTimer > 0) {
-    const width = Math.max(230, ctx.measureText(message).width + 48);
-    ctx.fillStyle = "rgba(15, 18, 32, 0.92)";
-    ctx.fillRect(VIEW_WIDTH / 2 - width / 2, 68, width, 45);
-    ctx.fillStyle = "#fff";
-    ctx.font = "700 16px system-ui";
-    ctx.textAlign = "center";
-    ctx.fillText(message, VIEW_WIDTH / 2, 96);
-    ctx.textAlign = "left";
-  }
-
-  if (paused && activeLevel) {
-    ctx.fillStyle = "rgba(4, 5, 9, 0.72)";
-    ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-  }
+  if(paused&&activeLevel){ctx.fillStyle="rgba(15,25,20,.69)";ctx.fillRect(0,0,VIEW_WIDTH,VIEW_HEIGHT);}
+  ctx.restore();
 }
 
 function render() {
