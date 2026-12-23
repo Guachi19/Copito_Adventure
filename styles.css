@@ -845,3 +845,5 @@ button.inventory-slot:hover { border-color:#477a66; background:#e6edd2; }
   .agora-controls { top: 23%; gap: 6px; padding: 5px 7px; font-size: 11px; }
   .agora-controls kbd { min-width: 14px; padding: 1px 3px; }
 }
+
+.bracelet-icon{display:grid;place-items:center;border:6px solid #c396e9;color:#ead4ff;border-radius:50%;font:bold .75rem monospace;min-width:58px;min-height:30px;margin:auto}

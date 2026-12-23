@@ -35,18 +35,21 @@ for (const area of areas) {
   const checkpoints=map.layers.find(l=>l.name==="checkpoint").objects;
   const entry=checkpoints[0];
   const save={...template,area,checkpointId:entry.name,health:3,mouseMode:false,split:false,
-    progression:{...template.progression,b20_clue:true,b14_coliseo_clue:true,b16_permit_b19:true}};
+    progression:{...template.progression,b20_clue:true,b14_arena_clear:true,misty_roster:true,misty_claw:true,b14_coliseo_clue:true,story_misty_memory:true,story_b14_backpack:true,coliseo_julian_seen:true,coliseo_scene_seen:true,coliseo_suggestion_seen:true,b16_permit_b19:true}};
   await resume(save);
   assert.equal(state().area,area);
   assertTeam(false);
   d.sync();assert.equal(el("#quick-mice").hidden,false);
   for(const cp of checkpoints){
+    const interior=area==="bloque_16"&&cp.name!==entry.name;
+    if(interior&&!state().mistyMode){d.go(entry.name);step("KeyV");assert(state().mistyMode);}
     d.go(cp.name);step();
     assert.equal(state().checkpoint,cp.name,area+": actual checkpoint can register");
     step("KeyT");assertTeam(true);
     assert.equal(state().player.health,3);
     // The same accessible checkpoint supports the button and the shortcut.
-    el("#quick-mice").events.click();assertTeam(false);
+    el("#quick-mice").events.click();
+    if(interior){assert(state().mistyMode&&!state().mouseMode&&!state().partner);}else assertTeam(false);
     assert.equal(state().player.health,3);
     checked++;
   }
@@ -64,7 +67,7 @@ for (const area of areas) {
   await resume(copito);assertTeam(false);
   console.log(area+": "+checkpoints.length+" checkpoints and all saved selections OK");
 }
-assert.equal(checked,21);
+assert.equal(checked,24);
 
 // Before the rescue, the button and T cannot bypass the story unlock.
 await resume({...template,area:"agora",checkpointId:"cp_dash",mouseMode:true,split:true,
@@ -86,4 +89,4 @@ step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_20");assertTe
 d.go("b20_exit_b14");d.partnerPos(11088,1760);
 step("KeyE");await d.waitLevel();assert.equal(state().area,"bloque_14");assertTeam(true);
 d.go("b14_checkpoint_entry");d.partnerPos(400,3456);step("KeyT");assertTeam(false);
-console.log("Global mouse roster: 21 checkpoints, pre-rescue and locked-checkpoint guards, real B14/B20 portal and persisted selections OK");
+console.log("Global mouse roster: 24 checkpoints, pre-rescue and locked-checkpoint guards, real B14/B20 portal and persisted selections OK");

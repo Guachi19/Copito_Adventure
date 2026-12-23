@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 1000" role="img" aria-label="Bloque 16 · Circuitos mágicos"><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#e9ca80"/></marker><style>text{font-family:Arial,sans-serif;fill:#edf3f3}.small{font-size:15px;fill:#b3c2c8}.label{font-size:17px;font-weight:700}.floor{font-size:20px;font-weight:700;fill:#b3c2c8}.title{font-size:36px;font-weight:700}.sub{font-size:19px;fill:#b3c2c8}.note{font-size:16px;fill:#9dc6c0}</style></defs>
+<rect width="1320" height="1000" fill="#14252c"/>
+<text x="54.0" y="56.0" class="title" text-anchor="start">Bloque 16 · Circuitos mágicos</text>
+<text x="54.0" y="87.0" class="sub" text-anchor="start">Plano ficticio del videojuego · resuelve cada circuito en orden, desde el piso 2 al 4</text>
+<text x="36.0" y="773.0" class="floor" text-anchor="start">P1</text>
+<path d="M112.0 125.0L112.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M389.0 125.0L389.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M666.0 125.0L666.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M943.0 125.0L943.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M1220.0 125.0L1220.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<text x="36.0" y="587.0" class="floor" text-anchor="start">P2</text>
+<path d="M112.0 125.0L112.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M389.0 125.0L389.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M666.0 125.0L666.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M943.0 125.0L943.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M1220.0 125.0L1220.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<text x="36.0" y="401.0" class="floor" text-anchor="start">P3</text>
+<path d="M112.0 125.0L112.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M389.0 125.0L389.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M666.0 125.0L666.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M943.0 125.0L943.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M1220.0 125.0L1220.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<text x="36.0" y="215.0" class="floor" text-anchor="start">P4</text>
+<path d="M112.0 125.0L112.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M389.0 125.0L389.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M666.0 125.0L666.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M943.0 125.0L943.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M1220.0 125.0L1220.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<text x="112.0" y="845.0" class="small" text-anchor="middle">0</text>
+<text x="389.0" y="845.0" class="small" text-anchor="middle">1536</text>
+<text x="666.0" y="845.0" class="small" text-anchor="middle">3072</text>
+<text x="943.0" y="845.0" class="small" text-anchor="middle">4608</text>
+<text x="1220.0" y="845.0" class="small" text-anchor="middle">6144</text>
+<rect x="112.0" y="762.0" width="1108.0" height="12.0" fill="#5b8582" stroke="none" rx="7"/>
+<rect x="112.0" y="576.0" width="1108.0" height="12.0" fill="#5b8582" stroke="none" rx="7"/>
+<rect x="112.0" y="390.0" width="1108.0" height="12.0" fill="#5b8582" stroke="none" rx="7"/>
+<rect x="112.0" y="204.0" width="1108.0" height="12.0" fill="#5b8582" stroke="none" rx="7"/>
+<path d="M1093.0 761.0L966.1 590.0" fill="none" stroke="#e9ca80" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="1029.6" y="664.0" class="small" text-anchor="middle" style="fill:#e9ca80">Subir hacia ←</text>
+<path d="M227.4 575.0L354.4 404.0" fill="none" stroke="#e9ca80" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="290.9" y="478.0" class="small" text-anchor="middle" style="fill:#e9ca80">Subir hacia →</text>
+<path d="M1093.0 389.0L966.1 218.0" fill="none" stroke="#e9ca80" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="1029.6" y="292.0" class="small" text-anchor="middle" style="fill:#e9ca80">Subir hacia ←</text>
+<text x="836.2" y="512.0" class="label" text-anchor="middle" style="fill:#e9ca80">CIRCUITO 1</text>
+<circle cx="813.2" cy="582.0" r="7" fill="#f3d379" stroke="#14252c" stroke-width="2"/>
+<path d="M813.2 574.0L789.2 559.0" fill="none" stroke="#f3d379" stroke-width="1.2" stroke-linecap="round"/>
+<text x="789.2" y="551.0" class="small" text-anchor="middle" style="fill:#f3d379">Sol</text>
+<circle cx="859.3" cy="582.0" r="7" fill="#c1b1f2" stroke="#14252c" stroke-width="2"/>
+<path d="M859.3 574.0L887.3 559.0" fill="none" stroke="#c1b1f2" stroke-width="1.2" stroke-linecap="round"/>
+<text x="887.3" y="551.0" class="small" text-anchor="middle" style="fill:#c1b1f2">Luna</text>
+<circle cx="790.1" cy="582.0" r="7" fill="#a6d6dc" stroke="#14252c" stroke-width="2"/>
+<path d="M790.1 590.0L746.1 621.0" fill="none" stroke="#a6d6dc" stroke-width="1.2" stroke-linecap="round"/>
+<text x="746.1" y="631.0" class="small" text-anchor="middle" style="fill:#a6d6dc">Ojo</text>
+<circle cx="767.0" cy="582.0" r="7" fill="#e99b9c" stroke="#14252c" stroke-width="2"/>
+<path d="M767.0 590.0L805.0 642.0" fill="none" stroke="#e99b9c" stroke-width="1.2" stroke-linecap="round"/>
+<text x="805.0" y="652.0" class="small" text-anchor="middle" style="fill:#e99b9c">Robot</text>
+<rect x="876.4" y="576.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="882.4" y="610.0" class="small" text-anchor="middle">CP</text>
+<text x="498.6" y="326.0" class="label" text-anchor="middle" style="fill:#e9ca80">CIRCUITO 2</text>
+<circle cx="466.9" cy="396.0" r="7" fill="#f3d379" stroke="#14252c" stroke-width="2"/>
+<path d="M466.9 388.0L442.9 373.0" fill="none" stroke="#f3d379" stroke-width="1.2" stroke-linecap="round"/>
+<text x="442.9" y="365.0" class="small" text-anchor="middle" style="fill:#f3d379">Sol</text>
+<circle cx="530.4" cy="396.0" r="7" fill="#c1b1f2" stroke="#14252c" stroke-width="2"/>
+<path d="M530.4 388.0L558.4 373.0" fill="none" stroke="#c1b1f2" stroke-width="1.2" stroke-linecap="round"/>
+<text x="558.4" y="365.0" class="small" text-anchor="middle" style="fill:#c1b1f2">Luna</text>
+<circle cx="553.5" cy="396.0" r="7" fill="#a6d6dc" stroke="#14252c" stroke-width="2"/>
+<path d="M553.5 404.0L509.5 435.0" fill="none" stroke="#a6d6dc" stroke-width="1.2" stroke-linecap="round"/>
+<text x="509.5" y="445.0" class="small" text-anchor="middle" style="fill:#a6d6dc">Ojo</text>
+<circle cx="565.0" cy="396.0" r="7" fill="#e99b9c" stroke="#14252c" stroke-width="2"/>
+<path d="M565.0 404.0L603.0 456.0" fill="none" stroke="#e99b9c" stroke-width="1.2" stroke-linecap="round"/>
+<text x="603.0" y="466.0" class="small" text-anchor="middle" style="fill:#e99b9c">Robot</text>
+<rect x="437.8" y="390.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="443.8" y="424.0" class="small" text-anchor="middle">CP</text>
+<text x="827.6" y="140.0" class="label" text-anchor="middle" style="fill:#e9ca80">CIRCUITO 3</text>
+<circle cx="801.6" cy="210.0" r="7" fill="#f3d379" stroke="#14252c" stroke-width="2"/>
+<path d="M801.6 202.0L777.6 187.0" fill="none" stroke="#f3d379" stroke-width="1.2" stroke-linecap="round"/>
+<text x="777.6" y="179.0" class="small" text-anchor="middle" style="fill:#f3d379">Sol</text>
+<circle cx="853.6" cy="210.0" r="7" fill="#c1b1f2" stroke="#14252c" stroke-width="2"/>
+<path d="M853.6 202.0L881.6 187.0" fill="none" stroke="#c1b1f2" stroke-width="1.2" stroke-linecap="round"/>
+<text x="881.6" y="179.0" class="small" text-anchor="middle" style="fill:#c1b1f2">Luna</text>
+<circle cx="778.5" cy="210.0" r="7" fill="#a6d6dc" stroke="#14252c" stroke-width="2"/>
+<path d="M778.5 218.0L734.5 249.0" fill="none" stroke="#a6d6dc" stroke-width="1.2" stroke-linecap="round"/>
+<text x="734.5" y="259.0" class="small" text-anchor="middle" style="fill:#a6d6dc">Ojo</text>
+<circle cx="767.0" cy="210.0" r="7" fill="#e99b9c" stroke="#14252c" stroke-width="2"/>
+<path d="M767.0 218.0L805.0 270.0" fill="none" stroke="#e99b9c" stroke-width="1.2" stroke-linecap="round"/>
+<text x="805.0" y="280.0" class="small" text-anchor="middle" style="fill:#e99b9c">Robot</text>
+<rect x="876.4" y="204.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="882.4" y="238.0" class="small" text-anchor="middle">CP</text>
+<rect x="1095.7" y="576.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="1101.7" y="616.0" class="small" text-anchor="middle">CP</text>
+<rect x="218.5" y="390.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="224.5" y="430.0" class="small" text-anchor="middle">CP</text>
+<rect x="1095.7" y="204.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="1101.7" y="244.0" class="small" text-anchor="middle">CP</text>
+<rect x="172.4" y="204.0" width="12.0" height="12.0" fill="#6e9088" stroke="#162a2e" rx="2"/>
+<text x="178.4" y="240.0" class="small" text-anchor="middle">CP final</text>
+<circle cx="224.5" cy="210.0" r="9" fill="#e9ca80" stroke="#14252c" stroke-width="2"/>
+<text x="224.5" y="188.0" class="label" text-anchor="middle" style="fill:#e9ca80">Permisos (E)</text>
+<path d="M175.1 255.0L175.1 746.0" fill="none" stroke="#e9ca80" stroke-width="2" stroke-linecap="round" stroke-dasharray="7 7" marker-end="url(#arrow)"/>
+<text x="186.1" y="461.0" class="small" text-anchor="start">S · baja al vestíbulo</text>
+<rect x="246.5" y="710.0" width="8.0" height="58.0" fill="#ae92ca" stroke="none" rx="7"/>
+<text x="263.5" y="726.0" class="label" text-anchor="start" style="fill:#d1adff">Solo Misty / ratones</text>
+<circle cx="189.9" cy="768.0" r="7" fill="#e9f4ee" stroke="#14252c" stroke-width="2"/>
+<rect x="212.8" y="762.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="218.8" y="810.0" class="small" text-anchor="middle">CP entrada</text>
+<text x="65.0" y="704.0" class="small" text-anchor="start">B14 / Coliseo</text>
+<path d="M102.0 713.0L132.2 760.0" fill="none" stroke="#9eb9ba" stroke-width="2" stroke-linecap="round"/>
+<text x="198.4" y="685.0" class="label" text-anchor="start" style="fill:#e9ca80">B19 · E: reunir equipo</text>
+<path d="M54.0 870.0L1266.0 870.0" fill="none" stroke="#3a5259" stroke-width="1" stroke-linecap="round"/>
+<text x="54.0" y="901.0" class="label" text-anchor="start">1. Placas simultáneas 0,5 s: Algodón → sol, Misky → luna.   2. Misty → robot: J × 2.</text>
+<text x="54.0" y="932.0" class="sub" text-anchor="start">T / V en checkpoints · R reúne o divide · WASD / flechas · B19 solo al resolver los tres circuitos y obtener el permiso</text>
+</svg>

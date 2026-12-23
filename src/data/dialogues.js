@@ -9,7 +9,7 @@ export const agoraDialogues = {
   intro: {
     name: "COPITO", portraitAlt: "Copito",
     lines: [
-      petDialogueLine("copito", "worried", "Ñaaaaaam, acabo de despertar, Tengo algo de... Y mi Xamantha!?"),
+      {...petDialogueLine("copito", "worried", "Ñaaaaaam, acabo de despertar, Tengo algo de... Y mi Xamantha!?"), memory: portraits + "xamantha_portrait.png"},
       petDialogueLine("copito", "neutral", "Ay noooo tengo que encontrarla, dónde está que le ocurrió, seguramente Julián sabe dónde está ella"),
     ],
   },

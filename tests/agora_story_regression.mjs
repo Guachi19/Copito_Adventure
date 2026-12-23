@@ -31,7 +31,10 @@ const dialogue=(name,text,portrait)=>{
 const d=()=>window.__copitoDebug, state=()=>d().state(), frame=(...keys)=>d().frame(keys);
 const saved=()=>JSON.parse([...mem.values()][0]);
 const tutorial=()=>!el("#agora-controls").hidden;
+dialogue("XAMANTHA","regreso en un momento","xamantha_portrait.png");
+assert(el("#dialogue-vignette").innerHTML.includes("xamantha_pat_head.webp"));advance();
 dialogue("COPITO","Ñaaaaaam, acabo de despertar, Tengo algo de... Y mi Xamantha!?","copito_worried.png");
+assert(!el("#dialogue-memory").hidden);
 assert(state().paused && !tutorial());
 const pausedX=state().player.x;
 frame("KeyD","KeyJ");assert.equal(state().player.x,pausedX);assert.equal(state().player.attackTimer,0);
@@ -73,10 +76,15 @@ assert(el("#dialogue-box").hidden && !state().paused && !tutorial());
 assert(state().progression.story_agora_intro && state().progression.story_agora_husky_encounter && state().progression.story_agora_husky_defeated);
 d().go("cp_suga");frame();assert(el("#dialogue-box").hidden && tutorial());
 d().go("julian");frame();assert(el("#dialogue-box").hidden && !tutorial());
-d().go("exit_21");frame("KeyE");await d().waitLevel();d().sync();
+d().go("exit_21");frame("KeyE");
+dialogue("XAMANTHA","oiga, decano, esas cosas son seguras rondando por ahí, se miran algo... Volátiles","xamantha_lab_scared.png");advance();
+dialogue("ALCIDES","Si niña, no se preocupe, es que mire unos ratones por el laboratorio de física y me preocupa que salgan más","alcides_portrait.png");advance();await d().waitLevel();d().sync();
 assert.equal(state().area,"bloque_21");assert(!tutorial(),"tutorial must never appear outside Ágora");
 
 el("#new-game-button").events.click();await d().waitLevel();
+dialogue("XAMANTHA","regreso en un momento","xamantha_portrait.png");
+assert(el("#dialogue-vignette").innerHTML.includes("xamantha_pat_head.webp"));advance();
 dialogue("COPITO","Ñaaaaaam, acabo de despertar, Tengo algo de... Y mi Xamantha!?","copito_worried.png");
+assert(!el("#dialogue-memory").hidden);
 assert(!state().progression.story_agora_husky_encounter && !state().progression.story_agora_husky_defeated);
 console.log("Ágora: all five story scenes, expression changes, input pause, one-time flags, floor-only tutorial, saved reload, level transition and new-game reset OK");

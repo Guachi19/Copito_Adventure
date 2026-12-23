@@ -10,8 +10,8 @@
   "type": "map",
   "version": "1.10",
   "tiledversion": "1.10.2",
-  "nextlayerid": 13,
-  "nextobjectid": 27,
+  "nextlayerid": 15,
+  "nextobjectid": 43,
   "properties": [
     {
       "name": "levelId",
@@ -593,6 +593,36 @@
             }
           ],
           "point": true
+        },
+        {
+          "id": 28,
+          "name": "b20_checkpoint_upper",
+          "type": "checkpoint",
+          "class": "checkpoint",
+          "x": 5488,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "safe",
+              "type": "bool",
+              "value": true
+            },
+            {
+              "name": "sugaHeal",
+              "type": "bool",
+              "value": true
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
         }
       ]
     },
@@ -715,14 +745,19 @@
               "value": "b20_clue"
             },
             {
-              "name": "text",
-              "type": "string",
-              "value": "Copito reconoce el olor de Xamantha en una cinta lila. El rastro continúa hacia el Bloque 14."
-            },
-            {
               "name": "floor",
               "type": "int",
               "value": 2
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "value": "Manilla lila de Xamantha, con las letras XKHC."
+            },
+            {
+              "name": "item",
+              "type": "string",
+              "value": "manilla_XKHC"
             }
           ],
           "point": true
@@ -1214,6 +1249,553 @@
               "value": 2
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "storyNpc",
+      "type": "objectgroup",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {
+          "id": 27,
+          "name": "b20_alcides",
+          "type": "storyNpc",
+          "class": "storyNpc",
+          "x": 272,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "scene",
+              "type": "string",
+              "value": "b20Alcides"
+            },
+            {
+              "name": "flag",
+              "type": "string",
+              "value": "story_b20_alcides"
+            },
+            {
+              "name": "npc",
+              "type": "string",
+              "value": "alcides"
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "enemy",
+      "type": "objectgroup",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "objects": [
+        {
+          "id": 29,
+          "name": "b20_regen_01",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 1120,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_melee"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 30,
+          "name": "b20_regen_02",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 1728,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_laser"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 31,
+          "name": "b20_regen_03",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 2368,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_planter"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 32,
+          "name": "b20_regen_04",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 3008,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_melee"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 33,
+          "name": "b20_regen_05",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 3648,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_laser"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 34,
+          "name": "b20_regen_06",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 4288,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_planter"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 35,
+          "name": "b20_regen_07",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 4928,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_melee"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 36,
+          "name": "b20_regen_08",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 6112,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_laser"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 37,
+          "name": "b20_regen_09",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 6752,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_planter"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 38,
+          "name": "b20_regen_10",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 7392,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_melee"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 39,
+          "name": "b20_regen_11",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 8032,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_laser"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 40,
+          "name": "b20_regen_12",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 8672,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_planter"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 41,
+          "name": "b20_regen_13",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 9312,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_melee"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
+        },
+        {
+          "id": 42,
+          "name": "b20_regen_14",
+          "type": "enemy",
+          "class": "enemy",
+          "x": 10208,
+          "y": 1120,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "kind",
+              "type": "string",
+              "value": "alcidesbot_laser"
+            },
+            {
+              "name": "money",
+              "type": "int",
+              "value": 2
+            },
+            {
+              "name": "respawnSeconds",
+              "type": "int",
+              "value": 18
+            },
+            {
+              "name": "floor",
+              "type": "int",
+              "value": 2
+            }
+          ],
+          "point": true
         }
       ]
     }

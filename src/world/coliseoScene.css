@@ -1,0 +1,72 @@
+/* Cinematic group portraits; the regular dialogue card is not affected. */
+.dialogue-scene[hidden],.dialogue-ensemble[hidden] {display:none!important;}
+.dialogue-box.ensemble-dialogue {place-items:center;overflow:auto;padding:12px;}
+.ensemble-dialogue .dialogue-card {
+  grid-template-columns:1fr;grid-template-rows:auto auto;
+  align-items:center;justify-items:stretch;
+  min-height:0;width:min(880px,98%);max-height:none;
+  border-color:#d5ad6b;background:#28362df5;
+}
+.ensemble-dialogue .dialogue-portrait {display:none!important;}
+.dialogue-ensemble {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+  padding:10px 12px 4px;align-items:end;
+}
+.dialogue-ensemble figure {margin:0;min-width:0;text-align:center;}
+.dialogue-ensemble img {
+  display:block;width:100%;height:clamp(60px,12vw,170px);object-fit:contain;
+  object-position:bottom;filter:drop-shadow(0 6px 8px #161a1777);
+}
+.dialogue-ensemble figcaption {color:#f2d69f;font:700 clamp(9px,1.1vw,13px) system-ui;}
+.ensemble-dialogue .dialogue-content {min-height:0;margin:8px 12px 12px;padding:12px 16px;}
+.ensemble-dialogue .dialogue-name {margin-bottom:6px;color:#ebc87d;}
+.ensemble-dialogue .dialogue-text {min-height:0;line-height:1.4;}
+.ensemble-dialogue .dialogue-content button {margin-top:8px;}
+.dialogue-scene {
+  color:#f9e8b8;text-align:center;padding:6px 10px 0;margin:0;
+  letter-spacing:.035em;font:bold clamp(19px,3vw,32px) Georgia,serif;
+}
+.dialogue-box.coliseo-cutaway {background:radial-gradient(ellipse,#544355,#211e2e 72%);}
+.coliseo-cutaway .dialogue-card {grid-template-rows:auto auto auto;max-width:670px;background:#392d40;border-color:#ecc583;}
+.coliseo-cutaway .dialogue-ensemble {grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 14px 2px;}
+.coliseo-cutaway .dialogue-ensemble img {height:clamp(85px,18vw,235px);}
+.coliseo-cutaway .dialogue-content {background:#241b2a;border-color:#ac835c;}
+@media(max-width:650px) {
+  .dialogue-box.ensemble-dialogue {padding:5px;place-items:safe center;}
+  .ensemble-dialogue .dialogue-card {width:100%;}
+  .dialogue-ensemble {padding:4px;gap:2px;}
+  .dialogue-ensemble img {height:clamp(35px,12vw,85px);}
+  .ensemble-dialogue .dialogue-content {padding:8px;margin:4px;}
+  .ensemble-dialogue .dialogue-name {font-size:0.67rem;margin-bottom:3px;}
+  .ensemble-dialogue .dialogue-text {font-size:clamp(.75rem,2.35vw,1rem);}
+  .ensemble-dialogue .dialogue-content button {font-size:.72rem;padding:4px 10px;margin-top:4px;}
+  .coliseo-cutaway .dialogue-ensemble img {height:clamp(48px,16vw,105px);}
+  .dialogue-scene {font-size:clamp(16px,4vw,24px);padding:4px 0 0;}
+}
+/* Flashbacks and opening artwork; the regular portraits remain independent. */
+.dialogue-vignette[hidden], .dialogue-memory[hidden] {display:none!important}
+.dialogue-box.story-vignette {background:radial-gradient(ellipse,#6b5a6b,#252033 80%);place-items:center;overflow:auto;padding:8px}
+.story-vignette .dialogue-card {display:grid;grid-template-columns:minmax(82px,1fr) minmax(0,3fr);grid-template-rows:auto auto auto;gap:4px;width:min(800px,96%);min-height:0;max-height:none}
+.story-vignette .dialogue-scene, .story-vignette .dialogue-vignette {grid-column:1/-1}
+.story-vignette .dialogue-portrait {width:100%;height:auto;max-height:clamp(75px,18vh,170px);object-fit:contain;align-self:center}
+.story-vignette .dialogue-content {margin:4px;padding:8px 12px;min-height:0}
+.story-vignette .dialogue-text {min-height:0;line-height:1.35}
+.dialogue-vignette {width:100%;height:clamp(100px,38vh,300px);position:relative;overflow:hidden;border-radius:8px;background:linear-gradient(#b3d3ce 0%,#d8c4a4 75%,#a78063 75%);isolation:isolate}
+.dialogue-vignette .cinematic-art {width:100%;height:100%;object-fit:contain;background:#4c3935;display:block;animation:cinematic-in .45s ease-out both}
+.dialogue-vignette .flashback-sprite {height:80%;width:auto;position:absolute;bottom:8%;left:12%;image-rendering:pixelated;animation:flashback-walk 3.8s ease-in-out both}
+.dialogue-vignette .flashback-sprite.lab {animation:flashback-walk 3.8s ease-in-out both,lab-out 3.8s steps(1,end) both}
+.dialogue-vignette .flashback-sprite.casual {animation:flashback-walk 3.8s ease-in-out both,casual-in 3.8s steps(1,end) both}
+.dialogue-memory {position:absolute;right:8%;top:5%;border:3px solid #e9d9ff;background:#e5d8f2b5;box-shadow:0 0 16px #f5cbf5cc;width:clamp(60px,16%,150px);aspect-ratio:1;border-radius:50%;overflow:hidden;animation:cinematic-in .45s ease-out both;z-index:1;pointer-events:none}
+.dialogue-memory img {width:100%;height:100%;object-fit:contain}
+@keyframes cinematic-in {from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@keyframes flashback-walk {0%{left:12%;transform:translateY(0)}40%{left:43%;transform:translateY(-4px)}60%{left:43%;transform:translateY(0)}100%{left:73%;transform:translateY(0)}}
+@keyframes lab-out {0%{opacity:1}50%,100%{opacity:0}}
+@keyframes casual-in {0%{opacity:0}50%,100%{opacity:1}}
+@media(max-width:650px){.story-vignette .dialogue-card{width:100%}.dialogue-vignette{height:clamp(65px,28vh,180px)}.story-vignette .dialogue-content{font-size:.8rem;padding:5px}.story-vignette .dialogue-portrait{max-height:80px}.story-vignette .dialogue-text{font-size:clamp(.73rem,2.3vw,.9rem)}}
+@media(prefers-reduced-motion:reduce){.dialogue-vignette *, .dialogue-memory{animation:none!important}.dialogue-vignette .lab{opacity:0}.dialogue-vignette .casual{opacity:1;left:52%}}
+.dialogue-box.coliseo-cutaway:not(.ensemble-dialogue):not(.story-vignette) .dialogue-scene{grid-column:1/-1}
+.dialogue-box.story-vignette .dialogue-card {grid-template-rows:auto auto auto}
+.story-vignette .dialogue-vignette {grid-row:2}
+.story-vignette .dialogue-portrait,.story-vignette .dialogue-content{grid-row:3}
+.story-vignette .dialogue-portrait {grid-column:1}
+.story-vignette .dialogue-content{grid-column:2}

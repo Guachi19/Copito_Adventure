@@ -64,7 +64,7 @@ datos Tiled ortogonales. Ágora es el nivel inicial jugable nuevo; B21, B20,
 B14, Coliseo y B16 se cargan mediante el cargador común cuando sus portales
 están habilitados.
 
-B19 e Intercampus siguen pendientes y muestran un estado claro sin inventar
+B19 sigue pendiente y muestran un estado claro sin inventar
 un mapa definitivo.
 
 ## Ágora V2
@@ -104,12 +104,13 @@ progreso y comienza en Ágora.
 ## Mapas y niveles incluidos
 
 - Ágora V2: nivel inicial activo.
-- Bloque 21 V2: TMJ registrado, con wrap horizontal previsto.
-- Bloque 20: TMJ registrado.
-- Bloque 14: TMJ registrado.
-- Coliseo: TMJ registrado.
-- Bloque 16: TMJ registrado.
-- Bloque 19 e Intercampus: estado pendiente; no tienen nivel jugable.
+- Bloque 21 V2: jugable, con wrap horizontal.
+- Bloque 20: jugable.
+- Bloque 14: jugable.
+- Coliseo: jugable.
+- Bloque 16: jugable hasta el permiso del B19.
+- Intercampus: nivel opcional jugable.
+- Bloque 19: pendiente.
 
 ## Ejecución local
 
@@ -137,7 +138,7 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 
 - Tras desbloquear la comida de Ágora, pulsa **E** en la salida al B21.
 - Rescata a Algodón y Misky en manufactura. Se separan automáticamente: Algodón usa WASD, J (ataque), K (dash), F (Suga); Misky usa flechas, U (ataque), L (dash), O (Suga). Cada ratón tiene su propio botón de Suga y puede luchar o invocarla sin cambiar la cámara.
-- R reúne o separa a los ratones (deben estar juntos para reunirse); C alterna el seguimiento de cámara; T alterna Copito / ratones cerca de cualquier checkpoint accesible de todos los niveles, tras rescatarlos una sola vez (incluidos Ágora, B14, B16 y Coliseo). Comparten cinco corazones y un periodo de invulnerabilidad tras el golpe. Solo recibe el retroceso el ratón golpeado; ambos muestran la misma barra de vida. Cualquiera puede registrar un checkpoint y curarse con Suga en cualquier checkpoint accesible; ambos recuperan vida. Suga comparte su cooldown de ataque de 10 s. Una caída o agotar la vida devuelve al equipo al checkpoint.
+- R reúne o separa a los ratones (deben estar juntos para reunirse); C alterna el seguimiento de cámara; T alterna Copito / ratones cerca de cualquier checkpoint accesible, tras rescatarlos una sola vez; en el interior del B16 alterna Misty / ratones. Comparten cinco corazones y un periodo de invulnerabilidad tras el golpe. Solo recibe el retroceso el ratón golpeado; ambos muestran la misma barra de vida. Cualquiera puede registrar un checkpoint y curarse con Suga en cualquier checkpoint accesible; ambos recuperan vida. Suga comparte su cooldown de ataque de 10 s. Una caída o agotar la vida devuelve al equipo al checkpoint.
 - Placas de prensa y electrónica: cada ratón debe sostener su placa correspondiente durante 0,4 s. Los flags se guardan; la llave aparece habilitada después de resolver ambos circuitos.
 - E en la salida con la llave abre el Bloque 20. Se mantiene el equipo entre B21 y B20.
 - Q activa/desactiva el olfato de Copito en tierra: WASD/flechas recorren la cámara; el personaje y la simulación quedan inmóviles. Resalta objetos de progresión y salidas habilitadas. M muestra el mapa de bloques visitados, desbloqueados y bloqueados.
@@ -148,11 +149,36 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 
 - El pasillo inferior es seguro y el nivel no tiene enemigos. No hay recorrido circular aquí.
 - El checkpoint de comercio está a x=4784 (42,5 % del mapa), en el piso inferior. Allí T cambia Copito / ratones (si ya fueron rescatados), R reúne o divide, F y O permiten invocar a Suga para curar al equipo. Suga puede curar en todos los checkpoints desde su desbloqueo.
-- Julián está en comercio, x=5584 (planta baja). E abre la tienda y actualiza el mapa gratis. Sus cinco gadgets tienen los precios del catálogo: doble salto 30, dash largo 45, adhesión 35, pedrada 25 y barrera 50. Se compran una vez; se puede equipar solo uno para todo el equipo desde la mochila I. B activa la barrera (también botón rápido). No se requiere ninguna compra para progresar.
-- El piso superior se bajó a y=1120, con pasarela continua unidireccional. Las escaleras oeste, central (al lado de la tienda, hacia la derecha) y este tienen peldaños de 32 px y plataformas solapadas. En la escalera derecha (x≈10400), salta hacia la izquierda, luego camina hacia la derecha. La cinta está en x=10992, sobre la pasarela; pulsa E para recogerla y desbloquear B14.
+- Julián está en comercio, x=5584 (planta baja). E abre la tienda y actualiza el mapa gratis. Sus cinco gadgets tienen los precios del catálogo: doble salto 30, dash largo 45, adhesión 35, pedrada 25 y barrera 50. Se compran una vez; se puede equipar uno para todo el equipo desde la mochila I (dos tras hablar con Julián al final del Coliseo). B activa la barrera (también botón rápido). No se requiere ninguna compra para progresar.
+- El piso superior se bajó a y=1120, con pasarela continua unidireccional. Las escaleras oeste, central (al lado de la tienda, hacia la derecha) y este tienen peldaños de 32 px y plataformas solapadas. En la escalera derecha (x≈10400), salta hacia la izquierda, luego camina hacia la derecha. La manilla lila XKHC está en x=10992; E para recogerla y desbloquear B14. Alcides está en el extremo contrario (x=272). Catorce Alcidesbot patrullan el piso 2, vuelven tras 18 s si ningún jugador está cerca.
 - Tras recogerla, mantén S (o flecha abajo en Misky) para atravesar el piso superior y bajar. En el piso inferior, salida B14 x=11088, pulsa E con el equipo reunido. Regreso a B21 por x=112.
-- Se conserva el personaje/equipo seleccionado entre todos los niveles y al cargar. En B14 también se puede cambiar en cualquier checkpoint accesible; la misión de B14 sigue pendiente de integración.
+- Se conserva el personaje/equipo seleccionado entre todos los niveles y al cargar. En B14 también se puede cambiar en cualquier checkpoint accesible; consulta la guía de B14 más abajo.
 - [Mapa guía completo de B20 (con ampliación de las escaleras orientales)](docs/Bloque20_guia.svg).
 - Verificación específica: `node tests/b20_regression.mjs`.
 
 - Regresión del selector global: `node tests/global_mouse_roster_regression.mjs` (todos los checkpoints de los mapas cargables, conservación del equipo y reanudación de partidas).
+
+## Bloque 14, Coliseo y Bloque 16 — continuidad jugable
+
+### Bloque 14
+- [Mapa de los cuatro pisos y la ruta de rescate](docs/Bloque14_guia.svg). Los tres pisos inferiores son anillos horizontales; al cruzar el borde izquierdo/derecho se conserva la altura. El cuarto piso son dos salas aisladas, sin wrap.
+- Las pasarelas principales están a y=3456, 2656 y 1728; las salas a y=800. Las escaleras tienen peldaños unidireccionales de hasta 64 px de diferencia, subibles con el salto normal. En el piso 1, busca la escalera al este (x≈6112), sube hacia la izquierda. En el piso 2, sube por el oeste (x≈864), hacia la derecha. En el piso 3, la escalera de x≈640 sube hacia la arena izquierda; la de x≈7008 sube hacia la sala de la caja, a la izquierda.
+- Derrota los 12 robots únicos de la arena. No reaparecen al morir, salir o recargar la partida. Pulsa E al lado de Misty (x=2992) para rescatarla. Checkpoint de rescate x=2944, habilitado al limpiar la arena. V selecciona Misty o vuelve a Copito en cualquier checkpoint accesible; T selecciona los ratones. Misty usa J para garra, K para dash, F para Suga, y comparte la vida del equipo.
+- Baja con S desde la arena al piso 3 y cruza hacia la escalera de la derecha. En la caja fuerte (x=6960, y=800), da 3 golpes cercanos de garra con Misty: ni Copito, ni los ratones, ni Suga ni la pedrada pueden romperla. Pulsa E para recoger la mochila de Xamantha y desbloquear Coliseo y B16. Activa el último checkpoint a la derecha.
+- Regresa al primer piso: salidas a B20 (x=112), B16 (x=560) o Coliseo (x=7472). Pulsa E con el equipo reunido.
+
+### Coliseo
+- Evento opcional: después de la pista del Bloque 14, Suga y Copito recomiendan el Coliseo. Al entrar y caminar unos cinco pasos (120 px desde la entrada), se activa automáticamente la escena de risa con los cinco animales y el corte «Muy lejos de aquí» de Julián y Xamantha. Al final del Coliseo (x=2048) Julián mejora la mochila de Copito con un segundo bolsillo y actualiza el mapa; los portales cercanos permiten elegir Intercampus o Bloque 16. Los guardados anteriores que ya recibieron el bolsillo conservan la mejora sin duplicarla. Ahora I permite equipar dos gadgets simultáneamente; retira uno antes de equipar un tercero. El mapa no ocupa bolsillo.
+- Salida izquierda a B14, derecha a B16. Puedes llegar a B16 directamente desde B14 si ya tienes la pista.
+
+### Bloque 16
+- [Mapa de los tres circuitos mágicos](docs/Bloque16_guia.svg). Copito espera en el vestíbulo; T activa los ratones y V activa Misty en el checkpoint x=592. Dentro, T/V permiten alternar entre ellos en checkpoints sin introducir a Copito en los laboratorios.
+- En orden, pisos 2, 3 y 4: separa a los ratones (R), coloca a Algodón en el sol (WASD) y a Misky en la luna (flechas) durante 0,5 s. El ojo mágico queda apagado. Reúne el equipo cerca del checkpoint, selecciona Misty con V y da dos garras J al robot de alarma de fantasía. Los estados se guardan. Repite con los tres circuitos.
+- Obtén los permisos (E, x=624 del piso 4); baja hacia el vestíbulo, reúne el equipo y pulsa E en x=368 para volver a Copito. B19 queda desbloqueado en el mapa como próximamente, sin inventar un nivel. Puedes volver a B14 o Coliseo.
+- Validación por simulación de entradas en tests/b14_b16_regression.mjs: escaleras sin gadgets, wrap por piso, persistencia de arena/objetos, bloqueos por personaje, recompensa/slots, tres puzles, permisos y regreso. Incluye posicionamientos de prueba para aislar cada mecánica; queda pendiente una partida manual completa y el contenido de diálogos, cinemáticas y arte definitivo.
+
+### Historia e Intercampus
+- El prólogo muestra a Xamantha acariciando a Copito; al despertar aparece su recuerdo. Los diálogos previos al Bloque 21 y posteriores al mismo se activan una vez, antes de sus transiciones. En el rescate de Misty se ve un flashback de Xamantha moviéndose y cambiando de bata a ropa casual.
+- Intercampus se desbloquea con Julián al final del Coliseo; no es necesario completarlo para visitar Bloque 16 por la ruta directa. Es una estación de 3456 px con 13 robots y tres checkpoints.
+- En el checkpoint del circuito, selecciona a Copito y pulsa Q junto al rastro. Con T selecciona los ratones, coloca a Algodón y Misky sobre ambas placas durante medio segundo. Reúnelos junto al checkpoint, cambia a Misty con V, da tres golpes J al contenedor y pulsa E junto a Nachito. La carta y el peluche quedan en la mochila.
+- Todas las pistas, la mejora de mochila, los estados del circuito y las escenas completadas se guardan. Para revisar automáticamente la ruta y las regresiones: `for f in tests/*regression.mjs; do node "$f" || exit 1; done`.

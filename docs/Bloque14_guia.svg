@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 1000" role="img" aria-label="Bloque 14 · Ruta de rescate"><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#e9ca80"/></marker><style>text{font-family:Arial,sans-serif;fill:#edf3f3}.small{font-size:15px;fill:#b3c2c8}.label{font-size:17px;font-weight:700}.floor{font-size:20px;font-weight:700;fill:#b3c2c8}.title{font-size:36px;font-weight:700}.sub{font-size:19px;fill:#b3c2c8}.note{font-size:16px;fill:#9dc6c0}</style></defs>
+<rect width="1320" height="1000" fill="#14252c"/>
+<text x="54.0" y="56.0" class="title" text-anchor="start">Bloque 14 · Ruta de rescate</text>
+<text x="54.0" y="87.0" class="sub" text-anchor="start">Plano esquemático del nivel · izquierda y derecha según la posición en el juego</text>
+<text x="36.0" y="773.0" class="floor" text-anchor="start">P1</text>
+<path d="M112.0 125.0L112.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M389.0 125.0L389.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M666.0 125.0L666.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M943.0 125.0L943.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M1220.0 125.0L1220.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<text x="36.0" y="587.0" class="floor" text-anchor="start">P2</text>
+<path d="M112.0 125.0L112.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M389.0 125.0L389.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M666.0 125.0L666.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M943.0 125.0L943.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M1220.0 125.0L1220.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<text x="36.0" y="401.0" class="floor" text-anchor="start">P3</text>
+<path d="M112.0 125.0L112.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M389.0 125.0L389.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M666.0 125.0L666.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M943.0 125.0L943.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M1220.0 125.0L1220.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<text x="36.0" y="215.0" class="floor" text-anchor="start">P4</text>
+<path d="M112.0 125.0L112.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M389.0 125.0L389.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M666.0 125.0L666.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M943.0 125.0L943.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<path d="M1220.0 125.0L1220.0 826.0" fill="none" stroke="#294047" stroke-width="1" stroke-linecap="round" stroke-dasharray="7 7"/>
+<text x="112.0" y="845.0" class="small" text-anchor="middle">0</text>
+<text x="389.0" y="845.0" class="small" text-anchor="middle">1920</text>
+<text x="666.0" y="845.0" class="small" text-anchor="middle">3840</text>
+<text x="943.0" y="845.0" class="small" text-anchor="middle">5760</text>
+<text x="1220.0" y="845.0" class="small" text-anchor="middle">7680</text>
+<rect x="112.0" y="762.0" width="1108.0" height="12.0" fill="#5b8582" stroke="none" rx="7"/>
+<text x="104.0" y="748.0" class="label" text-anchor="middle" style="fill:#e9ca80">↔</text>
+<text x="1228.0" y="748.0" class="label" text-anchor="middle" style="fill:#e9ca80">↔</text>
+<rect x="112.0" y="576.0" width="1108.0" height="12.0" fill="#5b8582" stroke="none" rx="7"/>
+<text x="104.0" y="562.0" class="label" text-anchor="middle" style="fill:#e9ca80">↔</text>
+<text x="1228.0" y="562.0" class="label" text-anchor="middle" style="fill:#e9ca80">↔</text>
+<rect x="112.0" y="390.0" width="1108.0" height="12.0" fill="#5b8582" stroke="none" rx="7"/>
+<text x="104.0" y="376.0" class="label" text-anchor="middle" style="fill:#e9ca80">↔</text>
+<text x="1228.0" y="376.0" class="label" text-anchor="middle" style="fill:#e9ca80">↔</text>
+<rect x="148.9" y="140.0" width="424.7" height="70.0" fill="#40364b" stroke="#8e7baa" rx="7"/>
+<rect x="758.3" y="140.0" width="424.7" height="70.0" fill="#314b53" stroke="#7a9c9b" rx="7"/>
+<rect x="148.9" y="204.0" width="424.7" height="12.0" fill="#5b8582" stroke="none" rx="7"/>
+<rect x="758.3" y="204.0" width="424.7" height="12.0" fill="#5b8582" stroke="none" rx="7"/>
+<text x="162.9" y="163.0" class="label" text-anchor="start">ARENA · elimina 12 robots</text>
+<text x="772.3" y="163.0" class="label" text-anchor="start">SALA DE LA CAJA</text>
+<circle cx="178.9" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="215.9" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="257.4" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="299.0" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="335.9" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="368.2" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="409.8" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="446.7" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="483.6" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="516.0" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="539.0" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="557.5" cy="190.0" r="5" fill="#ed8b8f" stroke="#14252c" stroke-width="2"/>
+<circle cx="543.7" cy="210.0" r="10" fill="#d1adff" stroke="#14252c" stroke-width="2"/>
+<path d="M543.7 220.0L478.7 258.0" fill="none" stroke="#d1adff" stroke-width="1.8" stroke-linecap="round"/>
+<text x="469.7" y="264.0" class="label" text-anchor="end" style="fill:#d1adff">Misty · E</text>
+<rect x="530.7" y="204.0" width="12.0" height="12.0" fill="#6e9088" stroke="#162a2e" rx="2"/>
+<text x="536.7" y="263.0" class="small" text-anchor="middle">CP rescate</text>
+<circle cx="1116.1" cy="210.0" r="9" fill="#e9ca80" stroke="#14252c" stroke-width="2"/>
+<path d="M1116.1 220.0L1051.1 255.0" fill="none" stroke="#e9ca80" stroke-width="1.5" stroke-linecap="round"/>
+<text x="1043.1" y="261.0" class="label" text-anchor="end" style="fill:#e9ca80">Caja · J × 3 + E</text>
+<rect x="1156.3" y="204.0" width="12.0" height="12.0" fill="#6e9088" stroke="#162a2e" rx="2"/>
+<text x="1162.3" y="252.0" class="small" text-anchor="middle">CP final</text>
+<text x="666.0" y="194.0" class="label" text-anchor="middle" style="fill:#ec9b98">SIN PASO</text>
+<text x="666.0" y="215.0" class="small" text-anchor="middle">baja al P3</text>
+<path d="M204.3 389.0L333.6 218.0" fill="none" stroke="#e9ca80" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="221.0" y="292.0" class="small" text-anchor="middle" style="fill:#e9ca80">Subir a la arena</text>
+<path d="M1123.0 389.0L993.8 218.0" fill="none" stroke="#e9ca80" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="1106.4" y="292.0" class="small" text-anchor="middle" style="fill:#e9ca80">Subir a la caja</text>
+<path d="M543.7 245.0L543.7 378.0" fill="none" stroke="#e9ca80" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 7" marker-end="url(#arrow)"/>
+<text x="555.7" y="312.0" class="small" text-anchor="start">S · bajar</text>
+<path d="M559.2 365.0L1107.5 365.0" fill="none" stroke="#e9ca80" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 7" marker-end="url(#arrow)"/>
+<text x="833.4" y="352.0" class="small" text-anchor="middle">Cruza el piso 3 hacia la escalera derecha</text>
+<rect x="242.2" y="390.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="248.2" y="428.0" class="small" text-anchor="middle">CP prearena</text>
+<rect x="620.8" y="576.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="626.8" y="614.0" class="small" text-anchor="middle">CP intermedio</text>
+<path d="M236.7 575.0L365.9 404.0" fill="none" stroke="#e9ca80" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="330.3" y="478.0" class="small" text-anchor="middle" style="fill:#e9ca80">Sube hacia →</text>
+<path d="M993.8 761.0L883.0 590.0" fill="none" stroke="#e9ca80" stroke-width="4" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="923.4" y="664.0" class="small" text-anchor="middle" style="fill:#e9ca80">Sube hacia ←</text>
+<rect x="163.7" y="762.0" width="12.0" height="12.0" fill="#a6ddc9" stroke="#162a2e" rx="2"/>
+<text x="169.7" y="813.0" class="small" text-anchor="middle">CP entrada</text>
+<circle cx="151.2" cy="768.0" r="8" fill="#f5f4ec" stroke="#14252c" stroke-width="2"/>
+<circle cx="128.2" cy="768.0" r="7" fill="#91a4ac" stroke="#14252c" stroke-width="2"/>
+<circle cx="192.8" cy="768.0" r="7" fill="#e9ca80" stroke="#14252c" stroke-width="2"/>
+<circle cx="1190.0" cy="768.0" r="7" fill="#e9ca80" stroke="#14252c" stroke-width="2"/>
+<path d="M128.2 760.0L96.0 710.0" fill="none" stroke="#91a4ac" stroke-width="2" stroke-linecap="round"/>
+<text x="96.0" y="699.0" class="small" text-anchor="middle">B20</text>
+<path d="M192.8 760.0L236.0 710.0" fill="none" stroke="#e9ca80" stroke-width="2" stroke-linecap="round"/>
+<text x="236.0" y="699.0" class="small" text-anchor="middle">B16 (E)</text>
+<text x="1190.0" y="745.0" class="label" text-anchor="end" style="fill:#e9ca80">Coliseo (E)</text>
+<path d="M54.0 870.0L1266.0 870.0" fill="none" stroke="#3a5259" stroke-width="1" stroke-linecap="round"/>
+<text x="54.0" y="901.0" class="label" text-anchor="start">↔ Anillos P1–P3: cruzar un borde te lleva al otro.    ■ Checkpoint    ● Objetivo</text>
+<text x="54.0" y="932.0" class="sub" text-anchor="start">V: Misty en checkpoint · J: garra · E: interactuar · S: bajar por pasarela · F: Suga</text>
+</svg>
