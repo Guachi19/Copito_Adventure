@@ -1,0 +1,71 @@
+# Herramientas de desarrollo
+
+El modo desarrollador solo se activa explícitamente con:
+
+```text
+http://localhost:8000/?unlock=1&dev=1
+```
+
+Pulsa `F2` para abrir o cerrar la consola.
+
+Si acabas de actualizar el proyecto y el navegador conserva una copia antigua,
+recarga sin caché (`Ctrl+F5`) o abre una ventana privada. Mantén `&dev=1` en
+la URL; el modo no se activa desde una URL normal.
+
+## Seguridad de partidas
+
+El modo desarrollador usa exclusivamente la clave de almacenamiento
+`copito-adventure-dev-save-v1`. Nunca lee ni sobrescribe
+`copito-adventure-save-v1`, la partida normal. Los cambios hechos con `reset`
+solo afectan a la partida de prueba.
+
+Las herramientas siguen desactivadas si falta `dev=1`.
+
+## Comandos
+
+| Comando | Descripción |
+|---|---|
+| `help` | Lista todos los comandos disponibles. |
+| `map <area>` | Carga directamente un mapa registrado. |
+| `tp <mapa\|objeto\|x,y> [piso\|spawn]` | Teletransporta por mapa, id de objeto o coordenadas. |
+| `checkpoint list` | Lista checkpoints registrados en los datos de progresión. |
+| `checkpoint load <id>` | Carga un checkpoint y reconstruye banderas previas conocidas. |
+| `checkpoint reset <id>` | Reinicia y coloca al jugador en el checkpoint indicado. |
+| `event list` | Lista eventos narrativos registrados. |
+| `event activate <id>` | Activa las banderas de finalización del evento. |
+| `event reset <id>` | Borra las banderas producidas por el evento. |
+| `dialogue list` | Lista diálogos registrados más los diálogos principales. |
+| `dialogue activate <id>` | Abre un diálogo de prueba. |
+| `dialogue reset <id>` | Cierra y reinicia el diálogo indicado. |
+| `combat list` | Lista arenas y combates registrados. |
+| `combat start <id>` | Carga el área del combate y coloca al jugador en su zona segura. |
+| `combat reset <id>` | Reinicia banderas y enemigos del combate indicado. |
+| `unlock all` | Desbloquea personajes, progresión principal y gadgets en la partida de prueba. |
+| `unlock character <id>` | Desbloquea un personaje: `copito`, `algodon`, `misky`, `suga`, `misty` o `julian`. |
+| `unlock item <gadget>` | Compra y equipa un gadget registrado. |
+| `unlock ability <id>` | Activa una habilidad como `dash`, `double_jump`, `mouse_pogo` o `suga`. |
+| `unlock permission <flag>` | Establece directamente una bandera o permiso registrado. |
+| `invincible on\|off` | Activa o desactiva la invulnerabilidad. |
+| `heal` | Recupera toda la vida compartida. |
+| `speed <px/s>` | Cambia la velocidad horizontal del jugador. |
+| `debug hitboxes on\|off` | Dibuja personajes y enemigos como cajas. |
+| `debug collisions on\|off` | Dibuja superficies sólidas y de una vía. |
+| `debug coords on\|off` | Muestra coordenadas, área y checkpoint. |
+| `debug fps on\|off` | Muestra FPS estimados. |
+| `debug state on\|off` | Muestra vida, velocidades y estado interno. |
+| `panel <maps\|checkpoints\|events\|combat>` | Abre y selecciona una pestaña del panel visual. |
+| `save` | Guarda la partida de prueba independiente. |
+| `reset` | Reinicia por completo la partida de prueba. |
+
+Los comandos no distinguen mayúsculas/minúsculas solo por coincidencia exacta; las áreas válidas son:
+`agora`, `bloque_21`, `bloque_20`, `bloque_14`, `coliseo` y `bloque_16`.
+
+## Consola
+
+- `F2` abre y cierra.
+- `Tab` completa comandos e identificadores conocidos.
+- Flecha arriba/abajo recorre el historial.
+- `Enter` ejecuta el comando.
+- El panel visual permite pulsar mapas, checkpoints, eventos y combates sin escribir.
+
+Los listados se generan al cargar los archivos reales `*_progression.json` y los mapas Tiled registrados.

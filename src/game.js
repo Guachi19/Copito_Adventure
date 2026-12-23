@@ -99,6 +99,7 @@ ctx.imageSmoothingEnabled = false;
 
 const UNLOCK_DATE = new Date(2026, 11, 24, 0, 0, 0);
 const DEV_UNLOCK = new URLSearchParams(window.location.search).get("unlock") === "1";
+const DEV_ENABLED = new URLSearchParams(window.location.search).get("dev") === "1";
 
 const VIEW_WIDTH = canvas.width;
 const VIEW_HEIGHT = canvas.height;
@@ -108,6 +109,8 @@ const GRAVITY = 896;
 const ZOOM = 1.65;
 const CAM_W = VIEW_WIDTH / ZOOM, CAM_H = VIEW_HEIGHT / ZOOM;
 const SAVE_KEY = "copito-adventure-save-v1";
+const DEV_SAVE_KEY = "copito-adventure-dev-save-v1";
+const ACTIVE_SAVE_KEY = DEV_ENABLED ? DEV_SAVE_KEY : SAVE_KEY;
 const LEVEL_PATHS = {
   agora: "./src/assets/maps/agora/agora.tmj",
   bloque_21: "./src/assets/maps/bloque_21/bloque_21.tmj",
@@ -282,7 +285,7 @@ const progression = {
   coliseo_scene_seen: false,
   b16_permit_b19: false,
 };
-let locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
+let locked = !DEV_UNLOCK && !DEV_ENABLED && Date.now() < UNLOCK_DATE.getTime();
 let paused = true;
 let lastTime = performance.now();
 let message = "";
@@ -293,9 +296,19 @@ let titleScreenActive = true;
 let activeDialogue = null;
 let dialogueLineIndex = 0;
 let coliseoArrivalX = null;
+const devOverlay = {
+  hitboxes: false,
+  collisions: false,
+  coords: false,
+  fps: false,
+  state: false,
+  invincible: false,
+  speed: 240,
+  fpsValue: 0,
+};
 
 function updateUnlockScreen() {
-  locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
+  locked = !DEV_UNLOCK && !DEV_ENABLED && Date.now() < UNLOCK_DATE.getTime();
 
   if (locked) {
     unlockScreen.hidden = false;
@@ -321,7 +334,7 @@ function updateUnlockScreen() {
 
 function loadSave() {
   try {
-    const save = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const save = JSON.parse(localStorage.getItem(ACTIVE_SAVE_KEY));
     if (!save) return;
     player.hasDash = Boolean(save.hasDash);
     player.health = save.health ?? player.maxHealth;
@@ -365,13 +378,13 @@ function loadSave() {
     // Old integration saved coordinates in the wrong coordinate system.
     if (!saveCheckpointId) { currentArea = "agora"; progression.world_map = progression.map_gadget = progression.backpack = false; progression.dashGateOpened = false; }
   } catch {
-    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(ACTIVE_SAVE_KEY);
   }
 }
 
 function saveGame() {
   localStorage.setItem(
-    SAVE_KEY,
+    ACTIVE_SAVE_KEY,
     JSON.stringify({
       hasDash: player.hasDash,
       health: player.health,
@@ -723,6 +736,7 @@ function updateSupport(dt) {
 
 function damagePlayer(actor=player, source=null) {
   // One pool and one immunity timer: simultaneous contacts cost only one heart.
+  if (devOverlay.invincible) return;
   if (player.invulnerable > 0) return;
   if(barrierTimer>0){barrierTimer=0;player.invulnerable=.8;showMessage("¡Barrera bloqueó el golpe!");return;}
   player.health -= 1;
@@ -1208,6 +1222,18 @@ function drawWorld() {
     }
   }
   drawMapObjects();drawLevelEnemies();drawPlayer();drawSuga();if(partner)drawMouse(partner,"misky");
+  if (devOverlay.hitboxes) {
+    ctx.strokeStyle="#ff4bd8";ctx.lineWidth=1;
+    for(const actor of activeActors()){
+      ctx.strokeRect(actor.x,actor.y,actor.width,actor.height);
+    }
+    ctx.strokeStyle="#ff6a6a";
+    for(const enemy of levelEnemies){if(enemy.alive)ctx.strokeRect(enemy.x,enemy.y,enemy.width,enemy.height);}
+  }
+  if (devOverlay.collisions) {
+    ctx.strokeStyle="#55ddff";ctx.lineWidth=1;
+    for(const collider of colliders()){ctx.strokeRect(collider.x,collider.y,collider.width,collider.height);}
+  }
   if(barrierTimer>0){for(const a of activeActors()){ctx.strokeStyle="#96e9ff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(centerX(a),a.y+a.height/2,24,0,Math.PI*2);ctx.stroke();}}
   camera.x=baseCameraX;ctx.restore();
   }
@@ -1507,6 +1533,20 @@ function drawHud() {
     ctx.fillStyle="rgba(29,48,41,.96)";ctx.fillRect(x,y,width,39);
     ctx.fillStyle="#e6bd68";ctx.fillRect(x,y,width,2);
     ctx.fillStyle="#fff0d4";ctx.textAlign="center";ctx.fillText(message,VIEW_WIDTH/2,y+25,width-22);
+    ctx.textAlign = "left";
+  }
+
+  if (devOverlay.coords || devOverlay.fps || devOverlay.state) {
+    ctx.fillStyle="rgba(5, 8, 18, 0.88)";
+    ctx.fillRect(VIEW_WIDTH-286,18,268,devOverlay.state?112:78);
+    ctx.fillStyle="#aef4dc";ctx.font="700 12px system-ui";
+    let y=38;
+    if(devOverlay.fps){ctx.fillText("FPS: "+Math.round(devOverlay.fpsValue),VIEW_WIDTH-270,y);y+=18;}
+    if(devOverlay.coords){ctx.fillText(`POS: ${Math.round(player.x)}, ${Math.round(player.y)} · MAP: ${currentArea}`,VIEW_WIDTH-270,y);y+=18;}
+    if(devOverlay.state){
+      ctx.fillStyle="#cbd4ef";ctx.fillText(`HP ${player.health}/${player.maxHealth} · VX ${Math.round(player.vx)} · VY ${Math.round(player.vy)}`,VIEW_WIDTH-270,y);y+=18;
+      ctx.fillText(`Checkpoint: ${saveCheckpointId||"-"} · Speed: ${player.speed}`,VIEW_WIDTH-270,y);
+    }
   }
   if(paused&&activeLevel){ctx.fillStyle="rgba(15,25,20,.69)";ctx.fillRect(0,0,VIEW_WIDTH,VIEW_HEIGHT);}
   ctx.restore();
@@ -1519,6 +1559,7 @@ function render() {
 
 function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.033);
+  devOverlay.fpsValue = dt > 0 ? devOverlay.fpsValue * 0.9 + (1/dt) * 0.1 : devOverlay.fpsValue;
   lastTime = now;
   update(dt);
   render();
@@ -1795,7 +1836,7 @@ soundVolume.addEventListener("input", () => {
 });
 
 resetButton.addEventListener("click", () => {
-  localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem(ACTIVE_SAVE_KEY);
   location.reload();
 });
 
@@ -1853,7 +1894,7 @@ function startTitleScreen() {
   titleScreenActive = true;
   paused = true;
   pauseButton.disabled = locked;
-  const hasSave = Boolean(localStorage.getItem(SAVE_KEY));
+  const hasSave = Boolean(localStorage.getItem(ACTIVE_SAVE_KEY));
   continueGameButton.disabled = !hasSave;
   continueGameButton.textContent = hasSave
     ? "Jugar partida anterior"
@@ -1878,13 +1919,13 @@ async function enterGame(fromSave) {
 }
 
 newGameButton.addEventListener("click", () => {
-  localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem(ACTIVE_SAVE_KEY);
   resetCurrentGame();
   enterGame(false);
 });
 
 continueGameButton.addEventListener("click", () => {
-  if (!localStorage.getItem(SAVE_KEY)) return;
+  if (!localStorage.getItem(ACTIVE_SAVE_KEY)) return;
   enterGame(true);
 });
 
@@ -1909,7 +1950,7 @@ soundVolume.addEventListener("input", () => {
 });
 
 titleResetButton.addEventListener("click", () => {
-  localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem(ACTIVE_SAVE_KEY);
   resetCurrentGame();
   startTitleScreen();
 });
@@ -1935,5 +1976,344 @@ if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") 
     partnerPos(x,y){if(!partner)throw Error("No partner");partner.x=x-partner.width/2;partner.y=y-partner.height;partner.vx=partner.vy=0;partner.grounded=true;},
     frame(input,dt=1/120){keys.clear();pressed.clear();for(const k of input){keys.add(k);pressed.add(k);}update(dt);},
     waitLevel:()=>new Promise(resolve=>{const check=()=>loadingLevel?setTimeout(check,5):resolve();check();})
+  };
+}
+
+if (DEV_ENABLED) {
+  const DEV_MAPS = {
+    agora: "./src/assets/maps/agora/agora.tmj",
+    bloque_21: "./src/assets/maps/bloque_21/bloque_21.tmj",
+    bloque_20: "./src/assets/maps/bloque_20/bloque_20.tmj",
+    bloque_14: "./src/assets/maps/bloque_14/bloque_14.tmj",
+    coliseo: "./src/assets/maps/coliseo/coliseo.tmj",
+    bloque_16: "./src/assets/maps/bloque_16/bloque_16.tmj",
+  };
+  const DEV_PROGRESSION = {
+    agora: "./src/assets/maps/agora/agora_progression.json",
+    bloque_21: "./src/assets/maps/bloque_21/bloque_21_progression.json",
+    bloque_20: "./src/assets/maps/bloque_20/bloque_20_progression.json",
+    bloque_14: "./src/assets/maps/bloque_14/bloque_14_progression.json",
+    coliseo: "./src/assets/maps/coliseo/coliseo_progression.json",
+    bloque_16: "./src/assets/maps/bloque_16/bloque_16_progression.json",
+  };
+  const devRegistries = { maps:Object.keys(DEV_MAPS), checkpoints:[], events:[], dialogues:[], combats:[], rooms:[] };
+  const devHistory=[];
+  let devUi=null;
+  let devHistoryIndex=-1;
+  let devPanelTab="maps";
+
+  function devEnableGame() {
+    titleScreen.hidden=true;
+    titleScreenActive=false;
+    locked=false;
+    paused=false;
+    introActive=false;
+  }
+
+  async function devLoadRegistries() {
+    for(const [area,path] of Object.entries(DEV_PROGRESSION)){
+      try{
+        const response=await fetch(path,{cache:"no-store"});
+        if(!response.ok)continue;
+        const data=await response.json();
+        const walk=(value,parentKey="")=>{
+          if(Array.isArray(value)){
+            for(const item of value)walk(item,parentKey);
+          }else if(value&&typeof value==="object"){
+            if(value.type==="checkpoint")devRegistries.checkpoints.push({area,id:value.id,record:value});
+            if(value.type==="event")devRegistries.events.push({area,id:value.id,record:value});
+            if(value.type==="dialogue")devRegistries.dialogues.push({area,id:value.id,record:value});
+            if(value.rooms&&Array.isArray(value.rooms))devRegistries.rooms.push(...value.rooms.map(room=>({...room,area})));
+            if(value.arena&&value.arena.id)devRegistries.combats.push({area,id:value.arena.id,record:value.arena,type:"arena"});
+            if(value.enemyType)devRegistries.combats.push({area,id:value.id,record:value,type:"boss"});
+            for(const [key,item] of Object.entries(value))walk(item,key);
+          }
+        };
+        walk(data);
+      }catch{}
+    }
+  }
+  devLoadRegistries().then(()=>devRenderPanel());
+
+  async function devWaitLevel() {
+    for(let i=0;i<400&&loadingLevel;i++)await new Promise(resolve=>setTimeout(resolve,5));
+  }
+
+  async function devMap(area) {
+    if(!DEV_MAPS[area])throw new Error("Mapa desconocido: "+area);
+    devEnableGame();
+    await switchLevel(area);
+    await devWaitLevel();
+  }
+
+  function devGrantPrerequisites(area, target=null) {
+    const mapChain={
+      agora:[],
+      bloque_21:["food"],
+      bloque_20:["b21_key"],
+      bloque_14:["b20_clue"],
+      coliseo:["b14_coliseo_clue"],
+      bloque_16:["b16_permit_b19","b14_coliseo_clue"],
+    };
+    for(const flag of mapChain[area]||[])progression[flag]=true;
+    progression.backpack=true;progression.world_map=true;progression.map_gadget=true;
+    if(target){
+      const props=target.properties||target.record?.properties||{};
+      for(const key of [props.requires,props.grants,props.sets,props.reward].flatMap(v=>Array.isArray(v)?v:String(v||"").split(","))){
+        if(key){progression[key]=true;if(key==="dash")player.hasDash=true;}
+      }
+    }
+    player.hasDash=Boolean(progression.hasDash||progression.dash);
+  }
+
+  async function devTeleport(arg) {
+    const parts=arg.trim().split(/\s+/);
+    if(!parts.length)return "Uso: tp <mapa|objeto|x,y> [floor|room|spawn]";
+    devEnableGame();
+    const first=parts[0];
+    if(DEV_MAPS[first]){
+      await devMap(first);
+      if(parts[1]&&/^\\d+$/.test(parts[1])){
+        const room=devRegistries.rooms.find(r=>r.area===first&&String(r.floor)===parts[1]);
+        if(room){
+          const spawn=[...(activeLevel.objects.spawn||[]),...(activeLevel.objects.checkpoint||[])].find(o=>o.properties.floor==room.floor);
+          if(spawn){placeAt(spawn);saveCheckpointId=spawn.id||saveCheckpointId;player.checkpointX=player.x;player.checkpointY=player.y;}
+        }
+      }else if(parts[1]){
+        const point=Object.values(activeLevel.objects).flat().find(o=>o.id===parts[1]||(o.properties.name===parts[1]));
+        if(point){placeAt(point);snapCamera();}else throw new Error("Punto desconocido: "+parts[1]);
+      }
+      snapCamera();return "Teletransporte a "+first+(parts[1]?"/"+parts[1]:"");
+    }
+    if(first.includes(",")){
+      const [x,y]=first.split(",").map(Number);
+      if(!Number.isFinite(x)||!Number.isFinite(y))throw new Error("Coordenadas inválidas");
+      placeAt({x,y});snapCamera();return `Teletransporte a ${x},${y}`;
+    }
+    const point=activeLevel&&Object.values(activeLevel.objects).flat().find(o=>o.id===first);
+    if(!point)throw new Error("Mapa, punto o coordenada desconocida: "+first);
+    placeAt(point);snapCamera();return "Teletransporte a "+first;
+  }
+
+  async function devCheckpoint(action,id) {
+    if(action==="list")return devRegistries.checkpoints.map(c=>c.area+"/"+c.id).join("\n");
+    if(!id)throw new Error("Uso: checkpoint load|reset|list [id]");
+    if(action==="reset"){
+      const cp=devRegistries.checkpoints.find(c=>c.id===id);
+      if(!cp)throw new Error("Checkpoint desconocido: "+id);
+      devGrantPrerequisites(cp.area);
+      saveCheckpointId=null;
+      await devMap(cp.area);
+      const point=activeLevel.objects.checkpoint?.find(o=>o.id===id)||activeLevel.objects.spawn?.find(o=>o.id===id);
+      if(point){placeAt(point);saveCheckpointId=id;player.checkpointX=player.x;player.checkpointY=player.y;}
+      return "Checkpoint reiniciado: "+id;
+    }
+    if(action==="load"){
+      const cp=devRegistries.checkpoints.find(c=>c.id===id);
+      if(!cp)throw new Error("Checkpoint desconocido: "+id);
+      devEnableGame();
+      await devMap(cp.area);
+      devGrantPrerequisites(cp.area,cp.record);
+      const point=activeLevel.objects.checkpoint?.find(o=>o.id===id)||activeLevel.objects.spawn?.find(o=>o.id===id);
+      if(!point)throw new Error("El checkpoint no existe en el TMJ activo: "+id);
+      placeAt(point);saveCheckpointId=id;player.checkpointX=player.x;player.checkpointY=player.y;
+      grantFlags(cp.record.properties?.grants);
+      saveGame();snapCamera();syncQuickActions();
+      return "Checkpoint cargado con requisitos previos: "+cp.area+"/"+id;
+    }
+    throw new Error("Acción de checkpoint desconocida: "+action);
+  }
+
+  async function devEvent(action,id) {
+    if(action==="list")return devRegistries.events.map(e=>e.area+"/"+e.id).join("\n");
+    if(!id)throw new Error("Uso: event activate|reset|list [id]");
+    const event=devRegistries.events.find(e=>e.id===id);
+    if(!event)throw new Error("Evento desconocido: "+id);
+    const props=event.record.properties||{};
+    if(action==="activate"){devGrantPrerequisites(event.area,props.requires?{properties:{requires:props.requires}}:null);grantFlags(props.sets||props.grants);saveGame();return "Evento activado: "+id;}
+    if(action==="reset"){for(const key of [props.sets,props.grants,props.reward].flatMap(v=>Array.isArray(v)?v:String(v||"").split(",")))if(key)progression[key]=false;saveGame();return "Evento reiniciado: "+id;}
+    throw new Error("Acción de evento desconocida: "+action);
+  }
+
+  async function devDialogue(action,id) {
+    if(action==="list")return devRegistries.dialogues.map(d=>d.area+"/"+d.id).join("\n")||"suga\njulian\nxamantha";
+    if(!id)throw new Error("Uso: dialogue activate|reset|list [id]");
+    if(action==="reset"){closeDialogue();return "Diálogo cerrado/reiniciado: "+id;}
+    if(action!=="activate")throw new Error("Acción de diálogo desconocida: "+action);
+    devEnableGame();
+    if(activeDialogue)closeDialogue();
+    const registry=devRegistries.dialogues.find(d=>d.id===id);
+    const text=typeof registry?.record?.dialogue==="string"?registry.record.dialogue:"Diálogo de desarrollo: "+id;
+    openDialogue({name:id.toUpperCase(),portrait:"./src/assets/portraits/xamantha_portrait.png",portraitAlt:id,lines:[text]});
+    return "Diálogo activado: "+id;
+  }
+
+  async function devCombat(action,id) {
+    if(action==="list")return [...new Map(devRegistries.combats.map(c=>[c.area+"/"+c.id,c])).values()].map(c=>c.area+"/"+c.id).join("\n");
+    if(!id)throw new Error("Uso: combat start|reset|list [id]");
+    const combat=devRegistries.combats.find(c=>c.id===id);
+    if(!combat)throw new Error("Combate desconocido: "+id);
+    if(action==="reset"){for(const key of combat.record.requiredDefeatedIds||[])progression[key]=false;if(combat.record.sets)progression[combat.record.sets]=false;await devMap(combat.area);saveGame();return "Combate reiniciado: "+id;}
+    if(action!=="start")throw new Error("Acción de combate desconocida: "+action);
+    devEnableGame();
+    await devMap(combat.area);
+    devGrantPrerequisites(combat.area);
+    const set=combat.record.sets;
+    if(set)progression[set]=false;
+    const point=activeLevel.objects.checkpoint?.find(o=>o.id==="b14_checkpoint_pre_arena")||activeLevel.objects.spawn?.[0];
+    if(point){placeAt(point);saveCheckpointId=point.id;player.checkpointX=player.x;player.checkpointY=player.y;}
+    saveGame();snapCamera();syncQuickActions();
+    return "Combate iniciado: "+combat.area+"/"+id;
+  }
+
+  function devUnlock(type,id) {
+    if(!type||type==="all"){
+      for(const key of ["backpack","world_map","map_gadget","suga","mouse_roster","mouse_split","mouse_charge","mouse_pogo","mouse_dash","food","b21_press","b21_circuit","b21_key","b20_clue","b14_arena_clear","b14_coliseo_clue","b16_permit_b19","misty_roster","misty_claw","hasDash","dashGateOpened"])progression[key]=true;
+      player.hasDash=true;player.health=player.maxHealth;
+      for(const gadget of GADGET_IDS)progression["gadget_owned_"+gadget]=true;
+      equippedGadget="double_jump";
+    }else if(type==="character"){
+      const chars={copito:true,algodon:"mouse_roster",misky:"mouse_roster",suga:"suga",misty:"misty_roster",julian:"backpack"};
+      const flag=chars[id];if(flag===undefined)throw new Error("Personaje desconocido: "+id);if(flag===true){}else progression[flag]=true;if(id==="algodon"||id==="misky"){progression.mouse_roster=true;progression.mouse_split=true;}
+    }else if(type==="item"){
+      if(!GADGET_IDS.includes(id))throw new Error("Objeto desconocido: "+id);
+      progression["gadget_owned_"+id]=true;equippedGadget=id;
+    }else if(type==="ability"){
+      const abilities={dash:"hasDash",double_jump:"gadget_owned_double_jump",long_dash:"gadget_owned_long_dash",wall_grip:"gadget_owned_wall_grip",pebble:"gadget_owned_pebble",barrier:"gadget_owned_barrier",mouse_dash:"mouse_dash",mouse_pogo:"mouse_pogo",mouse_charge:"mouse_charge",suga:"suga"};
+      const flag=abilities[id];if(!flag)throw new Error("Habilidad desconocida: "+id);progression[flag]=true;if(id==="double_jump")progression.gadget_owned_double_jump=true;if(id==="long_dash")progression.gadget_owned_long_dash=true;if(id==="wall_grip")progression.gadget_owned_wall_grip=true;if(id==="pebble")progression.gadget_owned_pebble=true;if(id==="barrier")progression.gadget_owned_barrier=true;if(flag==="hasDash")player.hasDash=true;
+    }else if(type==="permission"){
+      if(!id)throw new Error("Permiso requerido");
+      progression[id]=true;
+    }else throw new Error("Tipo desbloqueable desconocido: "+type);
+    player.hasDash=Boolean(progression.hasDash);saveGame();syncQuickActions();return "Desbloqueado: "+(type==="all"?"todo":type+"/"+id);
+  }
+
+  function devExecute(line) {
+    const [command,...rest]=line.trim().match(/(?:[^"\s]+|"[^"]*")+/g)?.map(s=>s.replace(/^"|"$/g,""))||[];
+    if(!command)return "";
+    const args=rest.join(" ");
+    switch(command){
+      case "help": return [
+        "help",
+        "map <área>",
+        "tp <mapa|objeto|x,y> [piso|spawn]",
+        "checkpoint list|load|reset [id]",
+        "event list|activate|reset [id]",
+        "dialogue list|activate|reset [id]",
+        "combat list|start|reset [id]",
+        "unlock all",
+        "unlock character <copito|algodon|misky|suga|misty|julian>",
+        "unlock item <gadget>",
+        "unlock ability <habilidad>",
+        "unlock permission <flag>",
+        "invincible on|off",
+        "heal",
+        "speed <px/s>",
+        "debug hitboxes|collisions|coords|fps|state on|off",
+        "panel [maps|checkpoints|events|combat]",
+        "save",
+        "reset"
+      ].join("\n");
+      case "map": return devMap(rest[0]).then(()=> "Mapa cargado: "+rest[0]);
+      case "tp": return devTeleport(args);
+      case "checkpoint": return devCheckpoint(rest[0],rest[1]);
+      case "event": return devEvent(rest[0],rest[1]);
+      case "dialogue": return devDialogue(rest[0],rest[1]);
+      case "combat": return devCombat(rest[0],rest[1]);
+      case "unlock": return devUnlock(rest[0],rest[1]);
+      case "invincible": devOverlay.invincible=rest[0]!=="off";return "Invulnerabilidad "+(devOverlay.invincible?"activada":"desactivada");
+      case "heal": player.health=player.maxHealth;saveGame();return "Vida recuperada";
+      case "speed": {const speed=Number(rest[0]);if(!Number.isFinite(speed)||speed<=0)throw new Error("Velocidad inválida");devOverlay.speed=speed;player.speed=speed;return "Velocidad: "+speed+" px/s";}
+      case "debug": {const name=rest[0],value=rest[1];if(!(name in devOverlay)||value===undefined)throw new Error("Uso: debug <hitboxes|collisions|coords|fps|state> on|off");devOverlay[name]=value==="on";return "Debug "+name+": "+(devOverlay[name]?"on":"off");}
+      case "panel": devPanelTab=rest[0]||"maps";devRenderPanel();if(devUi)devUi.root.hidden=false;return "Panel visual abierto";
+      case "save": saveGame();return "Partida de prueba guardada en "+DEV_SAVE_KEY;
+      case "reset": localStorage.removeItem(DEV_SAVE_KEY);resetCurrentGame();devEnableGame();switchLevel("agora");return "Partida de prueba reiniciada";
+      default: throw new Error("Comando desconocido: "+command+" (usa help)");
+    }
+  }
+
+  function devCandidates(line) {
+    const commands=["help","map","tp","checkpoint","event","dialogue","combat","unlock","invincible","heal","speed","debug","panel","save","reset"];
+    const parts=line.trim().split(/\s+/);
+    if(parts.length<=1)return commands.filter(c=>c.startsWith(parts[0]||"")).map(c=>c+" ");
+    const command=parts[0];
+    if(command==="map")return devRegistries.maps.filter(v=>v.startsWith(parts[1]||""));
+    if(command==="tp"){const activeIds=Object.values(activeLevel?.objects||{}).flat().map(o=>o.id).filter(Boolean);return [...devRegistries.maps,...activeIds].filter(v=>String(v).startsWith(parts[1]||""));}
+    if(command==="checkpoint")return parts.length===2?["list","load","reset"]:devRegistries.checkpoints.map(c=>c.id);
+    if(command==="event")return parts.length===2?["list","activate","reset"]:devRegistries.events.map(e=>e.id);
+    if(command==="dialogue")return parts.length===2?["list","activate","reset"]:devRegistries.dialogues.map(d=>d.id);
+    if(command==="combat")return parts.length===2?["list","start","reset"]:devRegistries.combats.map(c=>c.id);
+    if(command==="unlock")return parts.length===2?["all","character","item","ability","permission"]:parts[1]==="character"?["copito","algodon","misky","suga","misty","julian"]:parts[1]==="item"?GADGET_IDS:["dash","double_jump","long_dash","wall_grip","pebble","barrier","mouse_dash","mouse_pogo","mouse_charge","suga"];
+    if(command==="invincible")return ["on","off"];
+    if(command==="debug")return parts.length===2?["hitboxes","collisions","coords","fps","state"]:["on","off"];
+    if(command==="panel")return ["maps","checkpoints","events","combat"];
+    return [];
+  }
+
+  function devRenderPanel() {
+    if(!devUi)return;
+    for(const [name,button] of Object.entries(devUi.tabs)){
+      button.classList.toggle("active",name===devPanelTab);
+    }
+    let list=[];
+    if(devPanelTab==="maps")list=devRegistries.maps.map(area=>({label:area,action:`map ${area}`}));
+    if(devPanelTab==="checkpoints")list=devRegistries.checkpoints.map(c=>({label:c.area+"/"+c.id,action:`checkpoint load ${c.id}`}));
+    if(devPanelTab==="events")list=devRegistries.events.map(e=>({label:e.area+"/"+e.id,action:`event activate ${e.id}`}));
+    if(devPanelTab==="combat")list=devRegistries.combats.map(c=>({label:c.area+"/"+c.id,action:`combat start ${c.id}`}));
+    devUi.list.replaceChildren();
+    for(const item of list){
+      const button=document.createElement("button");button.type="button";button.textContent=item.label;
+      button.addEventListener("click",()=>{void devRun(item.action);});
+      devUi.list.appendChild(button);
+    }
+  }
+
+  async function devRun(line) {
+    devHistory.push(line);devHistoryIndex=devHistory.length;
+    const lineElement=document.createElement("div");lineElement.className="dev-command";lineElement.textContent="> "+line;
+    devUi.output.appendChild(lineElement);
+    try{
+      const result=await devExecute(line);
+      if(result){const output=document.createElement("div");output.className="dev-output";output.textContent=result;devUi.output.appendChild(output);}
+      devRenderPanel();
+    }catch(error){const output=document.createElement("div");output.className="dev-error";output.textContent=error.message;devUi.output.appendChild(output);}
+    devUi.output.scrollTop=devUi.output.scrollHeight;
+  }
+
+  if(typeof document.createElement==="function"){
+    const root=document.createElement("div");root.id="dev-console";root.className="dev-console";root.hidden=true;
+    root.innerHTML=`<div class="dev-console-header"><strong>Herramientas de desarrollo</strong><button type="button" class="dev-close" aria-label="Cerrar consola">×</button></div><div class="dev-tabs"><button type="button" data-tab="maps">Mapas</button><button type="button" data-tab="checkpoints">Checkpoints</button><button type="button" data-tab="events">Eventos</button><button type="button" data-tab="combat">Combates</button></div><div class="dev-console-body"><div class="dev-output-panel"><div class="dev-output" id="dev-output"></div><div class="dev-input-row"><span>&gt;</span><input id="dev-input" autocomplete="off" spellcheck="false"></div></div><div class="dev-panel-list" id="dev-panel-list"></div></div>`;
+    const canvasWrap=document.querySelector(".canvas-wrap");if(canvasWrap)canvasWrap.appendChild(root);
+    devUi={root,tabs:{},output:root.querySelector("#dev-output"),input:root.querySelector("#dev-input"),list:root.querySelector("#dev-panel-list")};
+    root.querySelectorAll("[data-tab]").forEach(button=>{devUi.tabs[button.dataset.tab]=button;button.addEventListener("click",()=>{devPanelTab=button.dataset.tab;devRenderPanel();});});
+    root.querySelector(".dev-close").addEventListener("click",()=>{root.hidden=true;paused=false;});
+    devUi.input.addEventListener("keydown",(event)=>{
+      if(event.key==="Enter"){event.preventEventDefault?.();event.preventDefault();const line=devUi.input.value.trim();if(line){void devRun(line);}devUi.input.value="";}
+      else if(event.key==="ArrowUp"){event.preventDefault();if(devHistoryIndex>0)devHistoryIndex-=1;devUi.input.value=devHistory[devHistoryIndex]||"";devUi.input.setSelectionRange(devUi.input.value.length,devUi.input.value.length);}
+      else if(event.key==="ArrowDown"){event.preventDefault();if(devHistoryIndex<devHistory.length)devHistoryIndex+=1;devUi.input.value=devHistoryIndex<devHistory.length?devHistory[devHistoryIndex]:"";devUi.input.setSelectionRange(devUi.input.value.length,devUi.input.value.length);}
+      else if(event.key==="Tab"){event.preventDefault();const candidates=devCandidates(devUi.input.value);if(candidates.length===1)devUi.input.value=devUi.input.value.trim().split(/\s+/).slice(0,-1).concat(candidates[0]).join(" ").replace(/ $/,"");}
+    });
+    devRenderPanel();
+  }
+
+  window.addEventListener("keydown",(event)=>{
+    if(event.code==="F2"){
+      event.preventDefault();
+      if(!devUi)return;
+      devEnableGame();
+      devUi.root.hidden=!devUi.root.hidden;
+      paused=!devUi.root.hidden;
+      keys.clear();pressed.clear();
+      if(!devUi.root.hidden){devUi.input.focus();devRenderPanel();}
+      else{paused=false;}
+    }
+  });
+
+  window.__copitoDev = {
+    registries:devRegistries,
+    execute:devRun,
+    executeCommand:devExecute,
+    overlay:devOverlay,
+    state:()=>window.__copitoDebug?.state?.()||null,
   };
 }
