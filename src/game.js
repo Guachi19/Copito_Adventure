@@ -139,7 +139,6 @@ const touchMice = document.querySelector("#touch-mice");
 const touchScout = document.querySelector("#touch-scout");
 const mapNodes = document.querySelector("#map-nodes");
 const wrap = () => currentArea === "bloque_21";
-const miceAllowed = (area=currentArea) => area==="bloque_21" || area==="bloque_20";
 const mod = (x,w) => ((x%w)+w)%w;
 const deltaX = (a,b) => wrap() ? mod(a-b+WORLD_WIDTH/2,WORLD_WIDTH)-WORLD_WIDTH/2 : a-b;
 const mouseSprites = Object.fromEntries(["algodon","misky"].map(id=>[id,
@@ -296,7 +295,7 @@ function loadSave() {
     barrierCooldown=Math.max(0,Math.min(15,Number(save.barrierCooldown)||0));
     for(const area of save.visited || []) if(LEVEL_PATHS[area]) visited.add(area);
     visited.add(currentArea);
-    mouseMode = miceAllowed(currentArea) && progression.mouse_roster && save.mouseMode !== false;
+    mouseMode = Boolean(progression.mouse_roster && save.mouseMode !== false);
     split = mouseMode && Boolean(save.split);
     foodKills = progression.food ? Math.max(0, Math.min(FOOD_KILLS, Math.floor(Number(save.foodKills) || 0))) : 0;
     sugaCooldown = progression.suga ? Math.max(0, Math.min(SUGA_COOLDOWN, Number(save.sugaCooldown) || 0)) : 0;
@@ -404,7 +403,9 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
       id: item.id, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
     }));
     scout = false; focusMouse = false; puzzleHold = {}; checkpointContacts.clear();
-    if(!miceAllowed(area)) { mouseMode=false; split=false; }
+    // Once rescued, the duo is a global playable roster; portals do not change selection.
+    if(!progression.mouse_roster) mouseMode=false;
+    split=mouseMode && split;
     setBody(mouseMode);
     partner=null; visited.add(area);
     sugaCast = null;barrierTimer=0;
@@ -703,7 +704,7 @@ function createPartner() {
     grounded:player.grounded,facing:1,dashTimer:0,attackTimer:0,hurtTimer:0,knockback:0,dashReady:true,dropTimer:0};
 }
 function toggleMice(force=false) {
-  if(!progression.mouse_roster || !miceAllowed()) return;
+  if(!progression.mouse_roster || !activeLevel || loadingLevel) return;
   if(!force && !(activeLevel.objects.checkpoint||[]).some(cp=>requirementsMet(cp.properties.requires)&&activeActors().some(a=>actorNear(a,cp,48)))) {
     showMessage("Cambia de personaje junto a un checkpoint"); return;
   }
@@ -1204,7 +1205,7 @@ function syncQuickActions() {
   quickActions.hidden = !available;
   quickBarrier.hidden=!equipped("barrier");quickBarrier.textContent=barrierCooldown>0?"Barrera · "+Math.ceil(barrierCooldown)+"s":"Barrera (B)";
   quickScout.hidden=mouseMode;quickScout.textContent=scout?"Volver (Q)":"Olfato (Q)";
-  quickMice.hidden=!progression.mouse_roster||!miceAllowed();quickMice.textContent=mouseMode?"Copito (T)":"Ratones (T)";
+  quickMice.hidden=!progression.mouse_roster;quickMice.textContent=mouseMode?"Copito (T)":"Ratones (T)";
   quickSplit.hidden=!mouseMode;quickSplit.textContent=split?"Reunir (R)":"Dividir (R)";quickFocus.hidden=!partner;touchMice.hidden=!split;touchScout.hidden=!scout;
   inventoryButton.hidden = !progression.backpack;
   quickMap.hidden = !progression.world_map;
