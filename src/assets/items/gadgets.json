@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "tileSize": 32,
+  "atlas": "gadgets_atlas.png",
+  "items": [
+    {
+      "id": "dog_backpack",
+      "name": "Mochila de senderismo",
+      "icon": "dog_backpack.png",
+      "price": 0,
+      "ability": "backpack",
+      "description": "Se obtiene en Ágora, no se vuelve a cobrar.",
+      "stock": "owned_from_agora",
+      "tentativePrice": false,
+      "frame": 0
+    },
+    {
+      "id": "map_gadget",
+      "name": "Mapa plegable",
+      "icon": "map_gadget.png",
+      "price": 0,
+      "ability": "map_gadget",
+      "description": "Mapa adquirido en Ágora; Julián actualiza en B20.",
+      "stock": "owned_from_agora",
+      "tentativePrice": false,
+      "frame": 1
+    },
+    {
+      "id": "double_jump",
+      "name": "Botines de resorte",
+      "icon": "double_jump.png",
+      "price": 30,
+      "ability": "double_jump",
+      "description": "Impulso extra en el aire.",
+      "stock": "julian_shop",
+      "tentativePrice": true,
+      "frame": 2
+    },
+    {
+      "id": "long_dash",
+      "name": "Micropropulsor",
+      "icon": "long_dash.png",
+      "price": 45,
+      "ability": "long_dash",
+      "description": "Extiende dash existente.",
+      "stock": "julian_shop",
+      "tentativePrice": true,
+      "frame": 3
+    },
+    {
+      "id": "wall_grip",
+      "name": "Almohadillas gecko",
+      "icon": "wall_grip.png",
+      "price": 35,
+      "ability": "wall_grip",
+      "description": "Adhesión a muros compatibles.",
+      "stock": "julian_shop",
+      "tentativePrice": true,
+      "frame": 4
+    },
+    {
+      "id": "pebble",
+      "name": "Morral de pedradas",
+      "icon": "pebble.png",
+      "price": 25,
+      "ability": "ranged_pebble",
+      "description": "Ataque a distancia con piedra.",
+      "stock": "julian_shop",
+      "tentativePrice": true,
+      "frame": 5
+    },
+    {
+      "id": "barrier",
+      "name": "Emisor de barrera",
+      "icon": "barrier.png",
+      "price": 50,
+      "ability": "barrier",
+      "description": "Escudo breve, parámetros pendientes.",
+      "stock": "julian_shop",
+      "tentativePrice": true,
+      "frame": 6
+    }
+  ],
+  "shop": {
+    "npc": "julian",
+    "area": "bloque_20",
+    "currency": "money",
+    "pricesAreProvisional": true,
+    "persistPurchases": true,
+    "sharedInventory": true,
+    "doNotGateMainRouteOnPurchases": true
+  },
+  "overlays": {
+    "dog": [
+      24,
+      24
+    ],
+    "cat": [
+      20,
+      20
+    ],
+    "mouse": [
+      13,
+      13
+    ],
+    "anchor": "torso center; tune to actual animation frames"
+  }
+}

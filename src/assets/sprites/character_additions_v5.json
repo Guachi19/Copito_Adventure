@@ -1,0 +1,145 @@
+{
+  "version": 5,
+  "mode": "merge-by-character-and-state/outfit",
+  "notes": "Frame indices are zero-based. Timing and active frames are suggestions, not final balance. Use separate hitboxes and laser ray. Retain prior idle assets and neutral portraits.",
+  "characters": {
+    "alcidesbot_melee": {
+      "attackKind": "physical_contact",
+      "states": {
+        "attack": {
+          "file": "alcidesbot_melee_attack.png",
+          "frameWidth": 128,
+          "frameHeight": 96,
+          "frames": 4,
+          "anchorX": 64,
+          "anchorY": 88,
+          "baseFacing": -1,
+          "loop": false,
+          "frameDurationsMs": [
+            240,
+            120,
+            120,
+            280
+          ],
+          "activeFrames": [
+            1,
+            2
+          ],
+          "damageOncePerTarget": true
+        }
+      }
+    },
+    "alcidesbot_laser": {
+      "attackKind": "optical_laser",
+      "states": {
+        "attack": {
+          "file": "alcidesbot_laser_attack.png",
+          "frameWidth": 128,
+          "frameHeight": 96,
+          "frames": 4,
+          "anchorX": 64,
+          "anchorY": 88,
+          "baseFacing": -1,
+          "loop": false,
+          "frameDurationsMs": [
+            240,
+            120,
+            120,
+            280
+          ],
+          "activeFrames": [
+            2
+          ],
+          "emitFrame": 2,
+          "emitterSourcePixelSuggested": [
+            32,
+            63
+          ],
+          "rayIndependent": true,
+          "fireIntervalSeconds": null
+        }
+      }
+    },
+    "alcidesbot_maceta": {
+      "attackKind": "vine_whip",
+      "states": {
+        "attack": {
+          "file": "alcidesbot_maceta_attack.png",
+          "frameWidth": 128,
+          "frameHeight": 96,
+          "frames": 4,
+          "anchorX": 64,
+          "anchorY": 88,
+          "baseFacing": -1,
+          "loop": false,
+          "frameDurationsMs": [
+            240,
+            120,
+            120,
+            280
+          ],
+          "activeFrames": [
+            1,
+            2
+          ],
+          "damageOncePerTarget": true
+        }
+      }
+    },
+    "julian": {
+      "portraits": {
+        "excited": {
+          "file": "../portraits/julian_excited.png",
+          "width": 911,
+          "height": 911
+        },
+        "worried": {
+          "file": "../portraits/julian_worried.png",
+          "width": 911,
+          "height": 911
+        }
+      }
+    },
+    "xamantha": {
+      "outfits": {
+        "casual": {
+          "portraits": {
+            "angry": {
+              "file": "../portraits/xamantha_angry.png",
+              "width": 911,
+              "height": 911
+            },
+            "laughing": {
+              "file": "../portraits/xamantha_laughing.png",
+              "width": 911,
+              "height": 911
+            }
+          }
+        },
+        "lab": {
+          "idle": {
+            "file": "xamantha_lab_idle.png",
+            "frameWidth": 64,
+            "frameHeight": 152,
+            "frames": 1,
+            "anchorX": 32,
+            "anchorY": 152,
+            "baseFacing": -1
+          },
+          "portraits": {
+            "happy": {
+              "file": "../portraits/xamantha_lab_happy.png",
+              "width": 709,
+              "height": 911
+            },
+            "scared": {
+              "file": "../portraits/xamantha_lab_scared.png",
+              "width": 709,
+              "height": 911
+            }
+          }
+        }
+      }
+    }
+  }
+}

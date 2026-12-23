@@ -8,6 +8,10 @@ const SPRITES = Object.freeze({
   walk: { filename: "copito_walk.png",  width: 96, height: 80, anchorX: 48, anchorY: 72, count: 4, frameTime: 0.10, loop: true },
   jump: { filename: "copito_jump.png",  width: 96, height: 80, anchorX: 48, anchorY: 72, count: 2, frameTime: 0.09, loop: false },
   fall: { filename: "copito_fall.png",  width: 96, height: 80, anchorX: 48, anchorY: 72, count: 2, frameTime: 0.13, loop: false },
+  attack: { filename: "copito_attack.png", width: 96, height: 80, anchorX: 48, anchorY: 72, count: 3, frameTime: 0.10, loop: false },
+  hurt: { filename: "copito_hurt.png", width: 96, height: 80, anchorX: 48, anchorY: 72, count: 3, frameTime: 0.11, loop: false },
+  dash: { filename: "copito_dash.png", width: 96, height: 80, anchorX: 48, anchorY: 72, count: 3, frameTime: 0.075, loop: false },
+  pogo: { filename: "copito_pogo.png", width: 96, height: 80, anchorX: 48, anchorY: 72, count: 3, frameTime: 0.10, loop: false },
 });
 
 function loadSprite(filename) {
@@ -22,6 +26,9 @@ function ready(image, spec) {
 }
 
 function selectState(player) {
+  if (player.invulnerable > 0) return "hurt";
+  if (player.attackTimer > 0) return "attack";
+  if (player.dashTimer > 0) return "dash";
   if (!player.grounded) return player.vy < 0 ? "jump" : "fall";
   return Math.abs(player.vx) > 12 ? "walk" : "idle";
 }

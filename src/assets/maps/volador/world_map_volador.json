@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "el_volador",
+  "name": "Campus El Volador",
+  "initialArea": "agora",
+  "designCoordinates": {"width": 1120, "height": 680},
+  "disclaimer": "Mapa esquemático ficticio para Copito Adventure. Posiciones relativas inspiradas en el plano campus y la parada de Esculturas indicada por Julián; conexiones de juego propuestas, no rutas geográficas exactas.",
+  "initialDiscovered": ["agora"],
+  "areas": [
+    {"id":"intercampus","name":"Parada del Intercampus","mapLabel":"Intercampus","subtitle":"Esculturas","kind":"transport","x":136,"y":195,"icon":"bus","description":"Parada cercana a las Esculturas. Punto de conexión futuro con otros campus."},
+    {"id":"bloque_16","name":"Bloque 16","mapLabel":"Bloque 16","subtitle":"Zona académica","kind":"block","x":402,"y":190,"icon":"block","description":"Bloque conectado con el sector de Esculturas, los bloques 19 y 14."},
+    {"id":"bloque_19","name":"Bloque 19","mapLabel":"Bloque 19","subtitle":"Zona académica","kind":"block","x":652,"y":132,"icon":"block","description":"Bloque que enlaza el corredor académico superior con El Ágora."},
+    {"id":"bloque_14","name":"Bloque 14","mapLabel":"Bloque 14","subtitle":"Zona académica","kind":"block","x":263,"y":419,"icon":"block","description":"Cruce de caminos entre el sector de Esculturas, el Bloque 16 y el Bloque 20."},
+    {"id":"bloque_20","name":"Bloque 20","mapLabel":"Bloque 20","subtitle":"Zona académica","kind":"block","x":487,"y":438,"icon":"block","description":"Conexión entre los bloques 14 y 21."},
+    {"id":"bloque_21","name":"Bloque 21","mapLabel":"Bloque 21","subtitle":"Zona académica","kind":"block","x":660,"y":580,"icon":"block","description":"Conecta el corredor de bloques con El Ágora; será un nivel independiente."},
+    {"id":"agora","name":"Ágora","mapLabel":"Ágora","subtitle":"Comedor central","kind":"start","x":825,"y":346,"icon":"agora","description":"Punto de inicio de la aventura. Desde aquí, Copito comienza a explorar el campus."},
+    {"id":"coliseo","name":"Coliseo","mapLabel":"Coliseo","subtitle":"Zona deportiva","kind":"sports","x":1000,"y":580,"icon":"coliseo","description":"Zona deportiva accesible desde El Ágora. Nivel pendiente de diseño."}
+  ],
+  "connections": [
+    {"from":"intercampus","to":"bloque_16","points":[[136,195],[402,195],[402,190]]},
+    {"from":"intercampus","to":"bloque_14","points":[[136,195],[136,419],[263,419]]},
+    {"from":"bloque_16","to":"bloque_19","points":[[402,190],[402,132],[652,132]]},
+    {"from":"bloque_16","to":"bloque_14","points":[[402,190],[402,310],[263,310],[263,419]]},
+    {"from":"bloque_14","to":"bloque_20","points":[[263,419],[371,419],[371,438],[487,438]]},
+    {"from":"bloque_20","to":"bloque_21","points":[[487,438],[487,580],[660,580]]},
+    {"from":"bloque_21","to":"agora","points":[[660,580],[825,580],[825,346]]},
+    {"from":"bloque_19","to":"agora","points":[[652,132],[825,132],[825,346]]},
+    {"from":"agora","to":"coliseo","points":[[825,346],[1000,346],[1000,580]]}
+  ],
+  "connectionRules":{"direction":"bidirectional","status":"proposal","abilityLocks":"pending","fastTravel":"pending"},
+  "sourceReferences":[
+    {"label":"Plano oficial del Campus El Volador","url":"https://medellin.unal.edu.co/la-sede/campus-y-ubicacion"},
+    {"label":"Ágora: bloque 44","url":"https://publicaciones.medellin.unal.edu.co/tienda"},
+    {"label":"Conjunto escultórico entre los bloques 12 y 16","url":"https://www.medellin.unal.edu.co/~bitacoraun/institucional/279-trabajo-conjunto-entre-la-sede-y-la-casa-museo-pedro-nel-gomez-da-nueva-vida-al-totem-mitico-de-las-selvas.html"},
+    {"label":"Transporte Intercampus","url":"https://medellin.unal.edu.co/component/content?Itemid=171&catid=2&id=54%3Arutas-de-buses-intercampus&view=article"}
+  ]
+}

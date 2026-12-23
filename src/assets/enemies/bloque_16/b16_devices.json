@@ -1,0 +1,107 @@
+{
+  "atlas": "b16_devices_atlas.png",
+  "cellWidth": 32,
+  "cellHeight": 32,
+  "frameCount": 22,
+  "names": [
+    "eye_active_0",
+    "eye_active_1",
+    "eye_active_2",
+    "eye_active_3",
+    "eye_off_0",
+    "eye_off_1",
+    "alarm_active_0",
+    "alarm_active_1",
+    "alarm_active_2",
+    "alarm_active_3",
+    "alarm_hit_0",
+    "alarm_hit_1",
+    "alarm_hit_2",
+    "alarm_broken",
+    "plate_sun_off",
+    "plate_sun_on",
+    "plate_moon_off",
+    "plate_moon_on",
+    "permit_0",
+    "permit_1",
+    "permit_2",
+    "permit_3"
+  ],
+  "animations": {
+    "eye_active": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 6,
+      "loop": true
+    },
+    "eye_off": {
+      "frames": [
+        4,
+        5
+      ],
+      "fps": 2,
+      "loop": true
+    },
+    "alarm_active": {
+      "frames": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "fps": 6,
+      "loop": true
+    },
+    "alarm_hit": {
+      "frames": [
+        10,
+        11,
+        12
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "alarm_broken": {
+      "frames": [
+        13
+      ],
+      "fps": 1,
+      "loop": false
+    },
+    "plate_sun_off": {
+      "frames": [
+        14
+      ]
+    },
+    "plate_sun_on": {
+      "frames": [
+        15
+      ]
+    },
+    "plate_moon_off": {
+      "frames": [
+        16
+      ]
+    },
+    "plate_moon_on": {
+      "frames": [
+        17
+      ]
+    },
+    "permit_float": {
+      "frames": [
+        18,
+        19,
+        20,
+        21
+      ],
+      "fps": 4,
+      "loop": true
+    }
+  },
+  "anchor": "feet at cell bottom; eye floats in cell and is not a real camera"
+}

@@ -1,0 +1,814 @@
+{
+  "mapId": "bloque_20",
+  "version": 1,
+  "topology": {
+    "type": "linear_safe_corridor",
+    "wrapFloors": [],
+    "wrapY": false,
+    "widthPixels": 11264,
+    "floorBands": {
+      "1": {
+        "min": 43,
+        "max": 62,
+        "seamY": 55
+      },
+      "2": {
+        "min": 12,
+        "max": 34,
+        "seamY": 25
+      }
+    }
+  },
+  "grid": {
+    "width": 352,
+    "height": 66,
+    "tileSize": 32
+  },
+  "entry": {
+    "fromArea": "bloque_21",
+    "spawn": "spawn_b20"
+  },
+  "exit": {
+    "toArea": "bloque_14",
+    "point": "b20_exit_b14",
+    "requires": "b20_clue"
+  },
+  "surfaces": [
+    {
+      "id": "bloque_20_p001",
+      "floor": 1,
+      "x1": 0,
+      "x2": 352,
+      "y": 55,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p002_st0",
+      "floor": 2,
+      "x1": 0,
+      "x2": 23,
+      "y": 26,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p002_st1",
+      "floor": 2,
+      "x1": 23,
+      "x2": 25,
+      "y": 26,
+      "kind": "oneway",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p003_st1",
+      "floor": 2,
+      "x1": 28,
+      "x2": 43,
+      "y": 25,
+      "kind": "oneway",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p003_st2",
+      "floor": 2,
+      "x1": 43,
+      "x2": 55,
+      "y": 25,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p004",
+      "floor": 2,
+      "x1": 58,
+      "x2": 81,
+      "y": 23,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p005",
+      "floor": 2,
+      "x1": 84,
+      "x2": 109,
+      "y": 25,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p006",
+      "floor": 2,
+      "x1": 112,
+      "x2": 141,
+      "y": 27,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p007",
+      "floor": 2,
+      "x1": 144,
+      "x2": 169,
+      "y": 24,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p008",
+      "floor": 2,
+      "x1": 173,
+      "x2": 198,
+      "y": 25,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p009",
+      "floor": 2,
+      "x1": 202,
+      "x2": 229,
+      "y": 22,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p010",
+      "floor": 2,
+      "x1": 233,
+      "x2": 257,
+      "y": 24,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p011",
+      "floor": 2,
+      "x1": 260,
+      "x2": 287,
+      "y": 26,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p012_st1",
+      "floor": 2,
+      "x1": 291,
+      "x2": 311,
+      "y": 24,
+      "kind": "oneway",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p012_st2",
+      "floor": 2,
+      "x1": 311,
+      "x2": 319,
+      "y": 24,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p013",
+      "floor": 2,
+      "x1": 322,
+      "x2": 352,
+      "y": 25,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "bloque_20_p014",
+      "floor": 2,
+      "x1": 24,
+      "x2": 29,
+      "y": 30,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p015",
+      "floor": 2,
+      "x1": 54,
+      "x2": 59,
+      "y": 29,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p016",
+      "floor": 2,
+      "x1": 80,
+      "x2": 85,
+      "y": 27,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p017",
+      "floor": 2,
+      "x1": 108,
+      "x2": 113,
+      "y": 29,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p018",
+      "floor": 2,
+      "x1": 140,
+      "x2": 145,
+      "y": 31,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p019",
+      "floor": 2,
+      "x1": 168,
+      "x2": 173,
+      "y": 28,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p020",
+      "floor": 2,
+      "x1": 197,
+      "x2": 202,
+      "y": 29,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p021",
+      "floor": 2,
+      "x1": 228,
+      "x2": 233,
+      "y": 26,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p022",
+      "floor": 2,
+      "x1": 256,
+      "x2": 261,
+      "y": 28,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p023",
+      "floor": 2,
+      "x1": 286,
+      "x2": 291,
+      "y": 30,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p024",
+      "floor": 2,
+      "x1": 318,
+      "x2": 323,
+      "y": 28,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p025",
+      "floor": 1,
+      "x1": 4,
+      "x2": 11,
+      "y": 53,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p026",
+      "floor": 1,
+      "x1": 6,
+      "x2": 13,
+      "y": 51,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p027",
+      "floor": 1,
+      "x1": 8,
+      "x2": 15,
+      "y": 49,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p028",
+      "floor": 1,
+      "x1": 10,
+      "x2": 17,
+      "y": 47,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p029",
+      "floor": 1,
+      "x1": 12,
+      "x2": 19,
+      "y": 45,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p030",
+      "floor": 1,
+      "x1": 14,
+      "x2": 21,
+      "y": 43,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p031",
+      "floor": 1,
+      "x1": 16,
+      "x2": 23,
+      "y": 41,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p032",
+      "floor": 1,
+      "x1": 18,
+      "x2": 25,
+      "y": 39,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p033",
+      "floor": 1,
+      "x1": 20,
+      "x2": 27,
+      "y": 37,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p034",
+      "floor": 1,
+      "x1": 22,
+      "x2": 29,
+      "y": 35,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p035",
+      "floor": 1,
+      "x1": 24,
+      "x2": 31,
+      "y": 33,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p036",
+      "floor": 1,
+      "x1": 26,
+      "x2": 33,
+      "y": 31,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p037",
+      "floor": 1,
+      "x1": 28,
+      "x2": 35,
+      "y": 29,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p038",
+      "floor": 1,
+      "x1": 30,
+      "x2": 37,
+      "y": 27,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p039",
+      "floor": 1,
+      "x1": 32,
+      "x2": 39,
+      "y": 25,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p040",
+      "floor": 1,
+      "x1": 325,
+      "x2": 332,
+      "y": 53,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p041",
+      "floor": 1,
+      "x1": 323,
+      "x2": 330,
+      "y": 51,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p042",
+      "floor": 1,
+      "x1": 321,
+      "x2": 328,
+      "y": 49,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p043",
+      "floor": 1,
+      "x1": 319,
+      "x2": 326,
+      "y": 47,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p044",
+      "floor": 1,
+      "x1": 317,
+      "x2": 324,
+      "y": 45,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p045",
+      "floor": 1,
+      "x1": 315,
+      "x2": 322,
+      "y": 43,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p046",
+      "floor": 1,
+      "x1": 313,
+      "x2": 320,
+      "y": 41,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p047",
+      "floor": 1,
+      "x1": 311,
+      "x2": 318,
+      "y": 39,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p048",
+      "floor": 1,
+      "x1": 309,
+      "x2": 316,
+      "y": 37,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p049",
+      "floor": 1,
+      "x1": 307,
+      "x2": 314,
+      "y": 35,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p050",
+      "floor": 1,
+      "x1": 305,
+      "x2": 312,
+      "y": 33,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p051",
+      "floor": 1,
+      "x1": 303,
+      "x2": 310,
+      "y": 31,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p052",
+      "floor": 1,
+      "x1": 301,
+      "x2": 308,
+      "y": 29,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p053",
+      "floor": 1,
+      "x1": 299,
+      "x2": 306,
+      "y": 27,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "bloque_20_p054",
+      "floor": 1,
+      "x1": 297,
+      "x2": 304,
+      "y": 25,
+      "kind": "oneway",
+      "theme": "stairs"
+    }
+  ],
+  "walls": [],
+  "rooms": [
+    {
+      "id": "b20_llegada",
+      "floor": 1,
+      "x1": 0,
+      "x2": 65,
+      "theme": "llegada"
+    },
+    {
+      "id": "b20_bancas",
+      "floor": 1,
+      "x1": 65,
+      "x2": 128,
+      "theme": "bancas"
+    },
+    {
+      "id": "b20_comercio",
+      "floor": 1,
+      "x1": 128,
+      "x2": 216,
+      "theme": "comercio"
+    },
+    {
+      "id": "b20_jardin",
+      "floor": 1,
+      "x1": 216,
+      "x2": 289,
+      "theme": "jardin"
+    },
+    {
+      "id": "b20_salida",
+      "floor": 1,
+      "x1": 289,
+      "x2": 352,
+      "theme": "salida"
+    },
+    {
+      "id": "b20_balcon",
+      "floor": 2,
+      "x1": 0,
+      "x2": 83,
+      "theme": "balcon"
+    },
+    {
+      "id": "b20_galeria",
+      "floor": 2,
+      "x1": 83,
+      "x2": 174,
+      "theme": "galeria"
+    },
+    {
+      "id": "b20_mirador",
+      "floor": 2,
+      "x1": 174,
+      "x2": 260,
+      "theme": "mirador"
+    },
+    {
+      "id": "b20_pista",
+      "floor": 2,
+      "x1": 260,
+      "x2": 352,
+      "theme": "pista"
+    }
+  ],
+  "objects": [
+    {
+      "id": "spawn_b20",
+      "type": "spawn",
+      "x": 240,
+      "y": 1760,
+      "floor": 1,
+      "properties": {
+        "fromArea": "bloque_21"
+      }
+    },
+    {
+      "id": "b20_return_b21",
+      "type": "worldExit",
+      "x": 112,
+      "y": 1760,
+      "floor": 1,
+      "properties": {
+        "targetArea": "bloque_21",
+        "targetSpawn": "exit_20",
+        "requires": "b21_key"
+      }
+    },
+    {
+      "id": "b20_checkpoint",
+      "type": "checkpoint",
+      "x": 4784,
+      "y": 1760,
+      "floor": 1,
+      "properties": {
+        "safe": true,
+        "heal": true
+      }
+    },
+    {
+      "id": "b20_julian",
+      "type": "summon",
+      "x": 5584,
+      "y": 1760,
+      "floor": 1,
+      "properties": {
+        "npc": "julian",
+        "opens": "shop_and_map",
+        "requires": "backpack"
+      }
+    },
+    {
+      "id": "b20_map_update",
+      "type": "mapUpdate",
+      "x": 5744,
+      "y": 1760,
+      "floor": 1,
+      "properties": {
+        "requires": "map_gadget",
+        "mode": "reveal_visited_and_new_connections"
+      }
+    },
+    {
+      "id": "b20_clue",
+      "type": "clue",
+      "x": 10992,
+      "y": 800,
+      "floor": 2,
+      "properties": {
+        "interact": true,
+        "sets": "b20_clue",
+        "text": "Copito reconoce el olor de Xamantha en una cinta lila. El rastro continúa hacia el Bloque 14."
+      }
+    },
+    {
+      "id": "b20_exit_b14",
+      "type": "worldExit",
+      "x": 11088,
+      "y": 1760,
+      "floor": 1,
+      "properties": {
+        "targetArea": "bloque_14",
+        "requires": "b20_clue"
+      }
+    },
+    {
+      "id": "b20_coin_01",
+      "type": "coin",
+      "x": 1264,
+      "y": 800,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    },
+    {
+      "id": "b20_coin_02",
+      "type": "coin",
+      "x": 2256,
+      "y": 736,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    },
+    {
+      "id": "b20_coin_03",
+      "type": "coin",
+      "x": 3216,
+      "y": 800,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    },
+    {
+      "id": "b20_coin_04",
+      "type": "coin",
+      "x": 4240,
+      "y": 864,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    },
+    {
+      "id": "b20_coin_05",
+      "type": "coin",
+      "x": 5040,
+      "y": 768,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    },
+    {
+      "id": "b20_coin_06",
+      "type": "coin",
+      "x": 6064,
+      "y": 800,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    },
+    {
+      "id": "b20_coin_07",
+      "type": "coin",
+      "x": 7120,
+      "y": 704,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    },
+    {
+      "id": "b20_coin_08",
+      "type": "coin",
+      "x": 7888,
+      "y": 768,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    },
+    {
+      "id": "b20_coin_09",
+      "type": "coin",
+      "x": 8976,
+      "y": 832,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    },
+    {
+      "id": "b20_coin_10",
+      "type": "coin",
+      "x": 9872,
+      "y": 768,
+      "floor": 2,
+      "properties": {
+        "value": 1
+      }
+    }
+  ],
+  "route": [
+    "Llegar del B21",
+    "Descansar e invocar a Julián",
+    "Subir al corredor superior",
+    "Recoger pista de Xamantha",
+    "Bajar al extremo oriental",
+    "Salir al B14"
+  ],
+  "rules": {
+    "lowerSafe": true,
+    "upperEnemies": false,
+    "merchant": "julian",
+    "requiresClueForExit": true,
+    "checkpointHeal": true,
+    "keepPriorUnlocks": true
+  }
+}

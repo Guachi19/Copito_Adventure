@@ -1,0 +1,2885 @@
+{
+  "mapId": "bloque_21",
+  "version": 2,
+  "topology": {
+    "type": "horizontal_periodic",
+    "widthTiles": 224,
+    "widthPixels": 7168,
+    "wrapX": true,
+    "wrapY": false,
+    "preserve": [
+      "y",
+      "vx",
+      "vy",
+      "floor",
+      "dash",
+      "actorId"
+    ],
+    "floorBands": {
+      "1": {
+        "min": 98,
+        "max": 117,
+        "seamY": 108
+      },
+      "2": {
+        "min": 72,
+        "max": 94,
+        "seamY": 84
+      },
+      "3": {
+        "min": 43,
+        "max": 67,
+        "seamY": 56
+      },
+      "4": {
+        "min": 15,
+        "max": 37,
+        "seamY": 25
+      }
+    },
+    "seams": [
+      {
+        "floor": 1,
+        "leftX": 0,
+        "rightX": 7168,
+        "y": 3456,
+        "sameFloor": true
+      },
+      {
+        "floor": 2,
+        "leftX": 0,
+        "rightX": 7168,
+        "y": 2688,
+        "sameFloor": true
+      },
+      {
+        "floor": 3,
+        "leftX": 0,
+        "rightX": 7168,
+        "y": 1792,
+        "sameFloor": true
+      },
+      {
+        "floor": 4,
+        "leftX": 0,
+        "rightX": 7168,
+        "y": 800,
+        "sameFloor": true
+      }
+    ],
+    "verticalFalls": {
+      "type": "physical_gravity_same_x",
+      "catchLedges": [
+        {
+          "id": "fall_catch_4_168",
+          "upper": 4,
+          "lower": 3,
+          "x1": 168,
+          "x2": 169,
+          "y": 60
+        },
+        {
+          "id": "fall_catch_4_186",
+          "upper": 4,
+          "lower": 3,
+          "x1": 186,
+          "x2": 187,
+          "y": 62
+        },
+        {
+          "id": "fall_catch_2_99",
+          "upper": 2,
+          "lower": 1,
+          "x1": 99,
+          "x2": 101,
+          "y": 117
+        },
+        {
+          "id": "fall_catch_2_153",
+          "upper": 2,
+          "lower": 1,
+          "x1": 153,
+          "x2": 154,
+          "y": 112
+        },
+        {
+          "id": "fall_catch_2_187",
+          "upper": 2,
+          "lower": 1,
+          "x1": 187,
+          "x2": 189,
+          "y": 116
+        }
+      ],
+      "keepHorizontalMomentum": true,
+      "catchPolicy": "aligned openings have catch surfaces on next floor; intentional moving falls follow geometry",
+      "exampleDrops": [
+        {
+          "from": 4,
+          "to": 3,
+          "x": 99.5,
+          "startY": 27,
+          "landingY": 50
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "x": 130.5,
+          "startY": 61,
+          "landingY": 74
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "x": 47.5,
+          "startY": 85,
+          "landingY": 102
+        }
+      ]
+    }
+  },
+  "grid": {
+    "tileSize": 32,
+    "columns": 224,
+    "rows": 120,
+    "pixelWidth": 7168,
+    "pixelHeight": 3840,
+    "coordinates": "top-left, point x centered in tile, y anchored at feet"
+  },
+  "initialSpawn": "spawn_b21",
+  "entry": {
+    "from": "agora",
+    "require": "agora_completed_or_food",
+    "inheritFlags": true,
+    "allowReturnDuringFirstRun": false
+  },
+  "exit": {
+    "id": "exit_20",
+    "targetArea": "bloque_20",
+    "requires": "b21_key",
+    "keyPersistent": true
+  },
+  "rooms": [
+    {
+      "id": "lobby",
+      "name": "Vestíbulo y salida B20",
+      "floor": 1,
+      "x": 0,
+      "y": 3200,
+      "width": 800,
+      "height": 352
+    },
+    {
+      "id": "manufacture_w",
+      "name": "Tornos y bancos",
+      "floor": 1,
+      "x": 800,
+      "y": 3136,
+      "width": 1600,
+      "height": 576
+    },
+    {
+      "id": "manufacture_e",
+      "name": "Fresadoras y almacén",
+      "floor": 1,
+      "x": 2400,
+      "y": 3168,
+      "width": 2048,
+      "height": 608
+    },
+    {
+      "id": "mouse_lab",
+      "name": "Rescate de Algodón / Misky",
+      "floor": 1,
+      "x": 4448,
+      "y": 3200,
+      "width": 576,
+      "height": 352
+    },
+    {
+      "id": "split_tutorial",
+      "name": "Prensa doble de prueba",
+      "floor": 1,
+      "x": 4960,
+      "y": 3200,
+      "width": 1088,
+      "height": 544
+    },
+    {
+      "id": "east_bottom",
+      "name": "Escalera oriental",
+      "floor": 1,
+      "x": 6080,
+      "y": 2720,
+      "width": 992,
+      "height": 992
+    },
+    {
+      "id": "compute_e",
+      "name": "Sala de cómputo 1",
+      "floor": 2,
+      "x": 5888,
+      "y": 2304,
+      "width": 1184,
+      "height": 448
+    },
+    {
+      "id": "compute_mid",
+      "name": "Redes y servidores",
+      "floor": 2,
+      "x": 3840,
+      "y": 2176,
+      "width": 2080,
+      "height": 768
+    },
+    {
+      "id": "compute_w",
+      "name": "Sala de cómputo 2",
+      "floor": 2,
+      "x": 1504,
+      "y": 2336,
+      "width": 2368,
+      "height": 608
+    },
+    {
+      "id": "west_tower",
+      "name": "Escaleras occidentales",
+      "floor": 2,
+      "x": 512,
+      "y": 1792,
+      "width": 960,
+      "height": 1088
+    },
+    {
+      "id": "canteen_w",
+      "name": "Comedores oeste",
+      "floor": 3,
+      "x": 512,
+      "y": 1536,
+      "width": 1600,
+      "height": 544
+    },
+    {
+      "id": "canteen_terrace",
+      "name": "Terraza y bancas",
+      "floor": 3,
+      "x": 1984,
+      "y": 1376,
+      "width": 1536,
+      "height": 640
+    },
+    {
+      "id": "canteen_mid",
+      "name": "Comedores centrales",
+      "floor": 3,
+      "x": 3520,
+      "y": 1600,
+      "width": 1888,
+      "height": 416
+    },
+    {
+      "id": "canteen_e",
+      "name": "Cocina y pasillo",
+      "floor": 3,
+      "x": 5408,
+      "y": 1504,
+      "width": 1664,
+      "height": 480
+    },
+    {
+      "id": "east_top",
+      "name": "Escaleras a electrónica",
+      "floor": 3,
+      "x": 6080,
+      "y": 896,
+      "width": 992,
+      "height": 992
+    },
+    {
+      "id": "elab_e",
+      "name": "Instrumentación",
+      "floor": 4,
+      "x": 5408,
+      "y": 480,
+      "width": 1664,
+      "height": 544
+    },
+    {
+      "id": "elab_mid",
+      "name": "Circuito de dos estaciones",
+      "floor": 4,
+      "x": 3200,
+      "y": 480,
+      "width": 2208,
+      "height": 576
+    },
+    {
+      "id": "elab_w",
+      "name": "Electrónica y llave B20",
+      "floor": 4,
+      "x": 512,
+      "y": 512,
+      "width": 2688,
+      "height": 512
+    },
+    {
+      "id": "ring_west",
+      "name": "Galería occidental de electrónica",
+      "floor": 4,
+      "x": 0,
+      "y": 512,
+      "width": 896,
+      "height": 512
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "f1_0",
+      "x1": 0,
+      "x2": 24,
+      "y": 108,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_1",
+      "x1": 26,
+      "x2": 43,
+      "y": 110,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_2",
+      "x1": 45,
+      "x2": 60,
+      "y": 112,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_3",
+      "x1": 63,
+      "x2": 80,
+      "y": 108,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_4",
+      "x1": 83,
+      "x2": 99,
+      "y": 113,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_5",
+      "x1": 102,
+      "x2": 117,
+      "y": 115,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_6",
+      "x1": 119,
+      "x2": 135,
+      "y": 111,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_7",
+      "x1": 138,
+      "x2": 153,
+      "y": 107,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_8",
+      "x1": 156,
+      "x2": 170,
+      "y": 110,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_9",
+      "x1": 173,
+      "x2": 187,
+      "y": 112,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_10",
+      "x1": 190,
+      "x2": 205,
+      "y": 114,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f1_11",
+      "x1": 207,
+      "x2": 224,
+      "y": 108,
+      "floor": 1,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "manufactura_steps_0",
+      "x1": 58,
+      "x2": 65,
+      "y": 110,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_1",
+      "x1": 115,
+      "x2": 122,
+      "y": 113,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_2",
+      "x1": 133,
+      "x2": 140,
+      "y": 109,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_3",
+      "x1": 158,
+      "x2": 166,
+      "y": 108,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_4",
+      "x1": 161,
+      "x2": 171,
+      "y": 106,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_5",
+      "x1": 164,
+      "x2": 174,
+      "y": 104,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_6",
+      "x1": 178,
+      "x2": 186,
+      "y": 108,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_7",
+      "x1": 203,
+      "x2": 210,
+      "y": 112,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_8",
+      "x1": 205,
+      "x2": 213,
+      "y": 110,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_9",
+      "x1": 79,
+      "x2": 86,
+      "y": 111,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "manufactura_steps_10",
+      "x1": 77,
+      "x2": 84,
+      "y": 109,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "machine_upper_0",
+      "x1": 32,
+      "x2": 40,
+      "y": 106,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "machine_upper_1",
+      "x1": 37,
+      "x2": 45,
+      "y": 104,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "machine_upper_2",
+      "x1": 44,
+      "x2": 54,
+      "y": 102,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "machine_upper_3",
+      "x1": 53,
+      "x2": 64,
+      "y": 100,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "machine_upper_4",
+      "x1": 63,
+      "x2": 73,
+      "y": 102,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "machine_upper_5",
+      "x1": 73,
+      "x2": 81,
+      "y": 104,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_0",
+      "x1": 205,
+      "x2": 215,
+      "y": 108,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_1",
+      "x1": 198,
+      "x2": 208,
+      "y": 106,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_2",
+      "x1": 192,
+      "x2": 202,
+      "y": 104,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_3",
+      "x1": 196,
+      "x2": 206,
+      "y": 102,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_4",
+      "x1": 204,
+      "x2": 214,
+      "y": 100,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_5",
+      "x1": 211,
+      "x2": 221,
+      "y": 98,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_6",
+      "x1": 205,
+      "x2": 215,
+      "y": 96,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_7",
+      "x1": 198,
+      "x2": 208,
+      "y": 94,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_8",
+      "x1": 192,
+      "x2": 202,
+      "y": 92,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_9",
+      "x1": 198,
+      "x2": 208,
+      "y": 90,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_10",
+      "x1": 198,
+      "x2": 208,
+      "y": 88,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_12_11",
+      "x1": 202,
+      "x2": 208,
+      "y": 86,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "f2_0",
+      "x1": 208,
+      "x2": 224,
+      "y": 84,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_1",
+      "x1": 189,
+      "x2": 205,
+      "y": 85,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_2",
+      "x1": 172,
+      "x2": 186,
+      "y": 81,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_3",
+      "x1": 154,
+      "x2": 168,
+      "y": 84,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_4",
+      "x1": 136,
+      "x2": 151,
+      "y": 88,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_5",
+      "x1": 118,
+      "x2": 133,
+      "y": 90,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_6",
+      "x1": 101,
+      "x2": 115,
+      "y": 86,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_7",
+      "x1": 84,
+      "x2": 99,
+      "y": 89,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_8",
+      "x1": 67,
+      "x2": 81,
+      "y": 84,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_9",
+      "x1": 49,
+      "x2": 65,
+      "y": 80,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_10",
+      "x1": 31,
+      "x2": 46,
+      "y": 84,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f2_11",
+      "x1": 0,
+      "x2": 29,
+      "y": 84,
+      "floor": 2,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "computer_steps_0",
+      "x1": 183,
+      "x2": 191,
+      "y": 83,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_steps_1",
+      "x1": 114,
+      "x2": 122,
+      "y": 88,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_steps_2",
+      "x1": 79,
+      "x2": 86,
+      "y": 87,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_steps_3",
+      "x1": 75,
+      "x2": 82,
+      "y": 86,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_steps_4",
+      "x1": 63,
+      "x2": 70,
+      "y": 82,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_steps_5",
+      "x1": 149,
+      "x2": 156,
+      "y": 86,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_steps_6",
+      "x1": 168,
+      "x2": 174,
+      "y": 83,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_upper_0",
+      "x1": 154,
+      "x2": 163,
+      "y": 80,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_upper_1",
+      "x1": 145,
+      "x2": 155,
+      "y": 78,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_upper_2",
+      "x1": 137,
+      "x2": 146,
+      "y": 76,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_upper_3",
+      "x1": 128,
+      "x2": 138,
+      "y": 74,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_upper_4",
+      "x1": 119,
+      "x2": 129,
+      "y": 72,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_upper_5",
+      "x1": 109,
+      "x2": 119,
+      "y": 74,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_upper_6",
+      "x1": 100,
+      "x2": 110,
+      "y": 76,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "computer_upper_7",
+      "x1": 93,
+      "x2": 102,
+      "y": 78,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_0",
+      "x1": 23,
+      "x2": 33,
+      "y": 82,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_1",
+      "x1": 30,
+      "x2": 40,
+      "y": 82,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_2",
+      "x1": 35,
+      "x2": 45,
+      "y": 80,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_3",
+      "x1": 29,
+      "x2": 39,
+      "y": 78,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_4",
+      "x1": 23,
+      "x2": 33,
+      "y": 76,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_5",
+      "x1": 16,
+      "x2": 26,
+      "y": 74,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_6",
+      "x1": 22,
+      "x2": 32,
+      "y": 72,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_7",
+      "x1": 29,
+      "x2": 39,
+      "y": 70,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_8",
+      "x1": 35,
+      "x2": 45,
+      "y": 68,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_9",
+      "x1": 28,
+      "x2": 38,
+      "y": 66,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_10",
+      "x1": 22,
+      "x2": 32,
+      "y": 64,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_11",
+      "x1": 16,
+      "x2": 26,
+      "y": 62,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_12",
+      "x1": 22,
+      "x2": 32,
+      "y": 60,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "west_23_13",
+      "x1": 30,
+      "x2": 39,
+      "y": 58,
+      "floor": 2,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "f3_0",
+      "x1": 0,
+      "x2": 32,
+      "y": 56,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_1",
+      "x1": 35,
+      "x2": 51,
+      "y": 58,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_2",
+      "x1": 54,
+      "x2": 70,
+      "y": 62,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_3",
+      "x1": 73,
+      "x2": 89,
+      "y": 58,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_4",
+      "x1": 92,
+      "x2": 108,
+      "y": 54,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_5",
+      "x1": 111,
+      "x2": 129,
+      "y": 59,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_6",
+      "x1": 132,
+      "x2": 147,
+      "y": 61,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_7",
+      "x1": 150,
+      "x2": 166,
+      "y": 55,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_8",
+      "x1": 169,
+      "x2": 184,
+      "y": 58,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_9",
+      "x1": 187,
+      "x2": 202,
+      "y": 60,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f3_10",
+      "x1": 205,
+      "x2": 224,
+      "y": 56,
+      "floor": 3,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "dining_steps_0",
+      "x1": 67,
+      "x2": 75,
+      "y": 60,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_steps_1",
+      "x1": 87,
+      "x2": 95,
+      "y": 56,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_steps_2",
+      "x1": 145,
+      "x2": 152,
+      "y": 59,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_steps_3",
+      "x1": 148,
+      "x2": 156,
+      "y": 57,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_steps_4",
+      "x1": 200,
+      "x2": 207,
+      "y": 58,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_steps_5",
+      "x1": 108,
+      "x2": 115,
+      "y": 57,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_steps_6",
+      "x1": 104,
+      "x2": 112,
+      "y": 55,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_gallery_0",
+      "x1": 42,
+      "x2": 51,
+      "y": 54,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_gallery_1",
+      "x1": 48,
+      "x2": 57,
+      "y": 52,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_gallery_2",
+      "x1": 55,
+      "x2": 64,
+      "y": 50,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_gallery_3",
+      "x1": 62,
+      "x2": 71,
+      "y": 48,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_gallery_4",
+      "x1": 70,
+      "x2": 82,
+      "y": 46,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_gallery_5",
+      "x1": 82,
+      "x2": 92,
+      "y": 48,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "dining_gallery_6",
+      "x1": 92,
+      "x2": 102,
+      "y": 50,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_0",
+      "x1": 211,
+      "x2": 221,
+      "y": 54,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_1",
+      "x1": 204,
+      "x2": 214,
+      "y": 52,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_2",
+      "x1": 197,
+      "x2": 207,
+      "y": 50,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_3",
+      "x1": 191,
+      "x2": 201,
+      "y": 48,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_4",
+      "x1": 197,
+      "x2": 207,
+      "y": 46,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_5",
+      "x1": 204,
+      "x2": 214,
+      "y": 44,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_6",
+      "x1": 211,
+      "x2": 221,
+      "y": 42,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_7",
+      "x1": 204,
+      "x2": 214,
+      "y": 40,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_8",
+      "x1": 197,
+      "x2": 207,
+      "y": 38,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_9",
+      "x1": 191,
+      "x2": 201,
+      "y": 36,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_10",
+      "x1": 197,
+      "x2": 207,
+      "y": 34,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_11",
+      "x1": 195,
+      "x2": 205,
+      "y": 32,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_12",
+      "x1": 200,
+      "x2": 207,
+      "y": 30,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_13",
+      "x1": 199,
+      "x2": 206,
+      "y": 28,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "east_34_14",
+      "x1": 201,
+      "x2": 207,
+      "y": 27,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "f4_0",
+      "x1": 207,
+      "x2": 224,
+      "y": 25,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_1",
+      "x1": 189,
+      "x2": 204,
+      "y": 25,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_2",
+      "x1": 171,
+      "x2": 186,
+      "y": 29,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_3",
+      "x1": 154,
+      "x2": 168,
+      "y": 31,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_4",
+      "x1": 136,
+      "x2": 151,
+      "y": 26,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_5",
+      "x1": 118,
+      "x2": 133,
+      "y": 23,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_6",
+      "x1": 102,
+      "x2": 115,
+      "y": 27,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_7",
+      "x1": 84,
+      "x2": 99,
+      "y": 30,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_8",
+      "x1": 65,
+      "x2": 81,
+      "y": 26,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_9",
+      "x1": 47,
+      "x2": 62,
+      "y": 24,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_10",
+      "x1": 31,
+      "x2": 44,
+      "y": 27,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "f4_11",
+      "x1": 0,
+      "x2": 28,
+      "y": 25,
+      "floor": 4,
+      "kind": "solid",
+      "theme": "concrete"
+    },
+    {
+      "id": "electronics_steps_0",
+      "x1": 203,
+      "x2": 207,
+      "y": 27,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_steps_1",
+      "x1": 149,
+      "x2": 157,
+      "y": 29,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_steps_2",
+      "x1": 146,
+      "x2": 153,
+      "y": 28,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_steps_3",
+      "x1": 132,
+      "x2": 139,
+      "y": 25,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_steps_4",
+      "x1": 79,
+      "x2": 86,
+      "y": 28,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_steps_5",
+      "x1": 61,
+      "x2": 68,
+      "y": 25,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_steps_6",
+      "x1": 113,
+      "x2": 120,
+      "y": 25,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_upper_0",
+      "x1": 177,
+      "x2": 186,
+      "y": 25,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_upper_1",
+      "x1": 169,
+      "x2": 179,
+      "y": 23,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_upper_2",
+      "x1": 161,
+      "x2": 171,
+      "y": 21,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_upper_3",
+      "x1": 152,
+      "x2": 162,
+      "y": 19,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_upper_4",
+      "x1": 143,
+      "x2": 153,
+      "y": 17,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_upper_5",
+      "x1": 134,
+      "x2": 144,
+      "y": 19,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "electronics_upper_6",
+      "x1": 124,
+      "x2": 134,
+      "y": 21,
+      "floor": 4,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "fall_catch_4_168",
+      "x1": 167,
+      "x2": 170,
+      "y": 60,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "fall_catch"
+    },
+    {
+      "id": "fall_catch_4_186",
+      "x1": 185,
+      "x2": 188,
+      "y": 62,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "fall_catch"
+    },
+    {
+      "id": "fall_catch_2_99",
+      "x1": 98,
+      "x2": 102,
+      "y": 117,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "fall_catch"
+    },
+    {
+      "id": "fall_catch_2_153",
+      "x1": 152,
+      "x2": 155,
+      "y": 112,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "fall_catch"
+    },
+    {
+      "id": "fall_catch_2_187",
+      "x1": 186,
+      "x2": 190,
+      "y": 116,
+      "floor": 1,
+      "kind": "oneway",
+      "theme": "fall_catch"
+    }
+  ],
+  "objects": [
+    {
+      "id": "spawn_b21",
+      "type": "spawn",
+      "x": 592,
+      "y": 3456,
+      "floor": 1,
+      "properties": {
+        "sourceArea": "agora",
+        "initialCharacter": "copito",
+        "inheritSave": true
+      }
+    },
+    {
+      "id": "checkpoint_entry",
+      "type": "checkpoint",
+      "x": 688,
+      "y": 3456,
+      "floor": 1,
+      "properties": {
+        "save": true,
+        "sugaHeal": false
+      }
+    },
+    {
+      "id": "exit_20",
+      "type": "worldExit",
+      "x": 176,
+      "y": 3456,
+      "floor": 1,
+      "properties": {
+        "targetArea": "bloque_20",
+        "requires": "b21_key",
+        "consumes": false,
+        "completion": true
+      }
+    },
+    {
+      "id": "mouse_unlock",
+      "type": "unlock",
+      "x": 4656,
+      "y": 3424,
+      "floor": 1,
+      "properties": {
+        "grants": [
+          "mouse_roster",
+          "mouse_split",
+          "mouse_charge",
+          "mouse_pogo",
+          "mouse_dash"
+        ],
+        "character": "algodon",
+        "splitPartner": "misky",
+        "autoSwitchProposal": true,
+        "firstTimeOnly": true
+      }
+    },
+    {
+      "id": "checkpoint_mouse",
+      "type": "checkpoint",
+      "x": 4816,
+      "y": 3424,
+      "floor": 1,
+      "properties": {
+        "save": true,
+        "sugaHeal": false,
+        "requires": "mouse_roster"
+      }
+    },
+    {
+      "id": "plate_m1_a",
+      "type": "switch",
+      "x": 5360,
+      "y": 3328,
+      "floor": 1,
+      "properties": {
+        "puzzleId": "b21_press",
+        "acceptedActor": "algodon",
+        "mode": "hold",
+        "differentActors": true
+      }
+    },
+    {
+      "id": "plate_m1_b",
+      "type": "switch",
+      "x": 5840,
+      "y": 3584,
+      "floor": 1,
+      "properties": {
+        "puzzleId": "b21_press",
+        "acceptedActor": "misky",
+        "mode": "hold",
+        "differentActors": true
+      }
+    },
+    {
+      "id": "gate_m1",
+      "type": "abilityGate",
+      "x": 6048,
+      "y": 3232,
+      "width": 1120,
+      "height": 32,
+      "floor": 1,
+      "properties": {
+        "requires": "b21_press",
+        "opens": "when_flag_set",
+        "physicalOnly": true
+      }
+    },
+    {
+      "id": "checkpoint_canteen",
+      "type": "checkpoint",
+      "x": 3792,
+      "y": 1888,
+      "floor": 3,
+      "properties": {
+        "save": true,
+        "sugaHeal": false
+      }
+    },
+    {
+      "id": "plate_e_a",
+      "type": "switch",
+      "x": 4528,
+      "y": 832,
+      "floor": 4,
+      "properties": {
+        "puzzleId": "b21_circuit",
+        "acceptedActor": "algodon",
+        "mode": "hold",
+        "differentActors": true
+      }
+    },
+    {
+      "id": "plate_e_b",
+      "type": "switch",
+      "x": 3952,
+      "y": 736,
+      "floor": 4,
+      "properties": {
+        "puzzleId": "b21_circuit",
+        "acceptedActor": "misky",
+        "mode": "hold",
+        "differentActors": true
+      }
+    },
+    {
+      "id": "b21_key",
+      "type": "key",
+      "x": 784,
+      "y": 800,
+      "floor": 4,
+      "properties": {
+        "grants": "b21_key",
+        "requires": "b21_circuit",
+        "inventory": true,
+        "persistent": true
+      }
+    },
+    {
+      "id": "checkpoint_final",
+      "type": "checkpoint",
+      "x": 400,
+      "y": 3456,
+      "floor": 1,
+      "properties": {
+        "save": true,
+        "sugaHeal": true,
+        "requires": "b21_key"
+      }
+    },
+    {
+      "id": "pit_respawn",
+      "type": "hazard",
+      "x": 0,
+      "y": 3776,
+      "width": 7168,
+      "height": 32,
+      "floor": 1,
+      "properties": {
+        "effect": "respawn_at_last_checkpoint",
+        "retainUnlocks": true
+      }
+    },
+    {
+      "id": "enemy_1",
+      "type": "enemy",
+      "x": 1136,
+      "y": 3520,
+      "floor": 1,
+      "properties": {
+        "kind": "husky",
+        "money": 2,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_2",
+      "type": "enemy",
+      "x": 1616,
+      "y": 3584,
+      "floor": 1,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_3",
+      "type": "enemy",
+      "x": 2320,
+      "y": 3456,
+      "floor": 1,
+      "properties": {
+        "kind": "husky_puppy",
+        "money": 2,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_4",
+      "type": "enemy",
+      "x": 2960,
+      "y": 3616,
+      "floor": 1,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_5",
+      "type": "enemy",
+      "x": 3568,
+      "y": 3680,
+      "floor": 1,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_6",
+      "type": "enemy",
+      "x": 4112,
+      "y": 3552,
+      "floor": 1,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_7",
+      "type": "enemy",
+      "x": 6384,
+      "y": 3648,
+      "floor": 1,
+      "properties": {
+        "kind": "husky_puppy",
+        "money": 2,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_8",
+      "type": "enemy",
+      "x": 6928,
+      "y": 2688,
+      "floor": 2,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_9",
+      "type": "enemy",
+      "x": 6320,
+      "y": 2720,
+      "floor": 2,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_10",
+      "type": "enemy",
+      "x": 5808,
+      "y": 2592,
+      "floor": 2,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_11",
+      "type": "enemy",
+      "x": 5136,
+      "y": 2688,
+      "floor": 2,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_12",
+      "type": "enemy",
+      "x": 4592,
+      "y": 2816,
+      "floor": 2,
+      "properties": {
+        "kind": "husky_puppy",
+        "money": 2,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_13",
+      "type": "enemy",
+      "x": 4048,
+      "y": 2880,
+      "floor": 2,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_14",
+      "type": "enemy",
+      "x": 3472,
+      "y": 2752,
+      "floor": 2,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_15",
+      "type": "enemy",
+      "x": 2960,
+      "y": 2848,
+      "floor": 2,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_16",
+      "type": "enemy",
+      "x": 2384,
+      "y": 2688,
+      "floor": 2,
+      "properties": {
+        "kind": "husky",
+        "money": 2,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_17",
+      "type": "enemy",
+      "x": 1808,
+      "y": 2560,
+      "floor": 2,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_18",
+      "type": "enemy",
+      "x": 1168,
+      "y": 2688,
+      "floor": 2,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_19",
+      "type": "enemy",
+      "x": 848,
+      "y": 1792,
+      "floor": 3,
+      "properties": {
+        "kind": "husky_puppy",
+        "money": 2,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_20",
+      "type": "enemy",
+      "x": 1488,
+      "y": 1856,
+      "floor": 3,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_21",
+      "type": "enemy",
+      "x": 1968,
+      "y": 1984,
+      "floor": 3,
+      "properties": {
+        "kind": "alcidesbot_planter",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_22",
+      "type": "enemy",
+      "x": 2608,
+      "y": 1856,
+      "floor": 3,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_23",
+      "type": "enemy",
+      "x": 3248,
+      "y": 1728,
+      "floor": 3,
+      "properties": {
+        "kind": "husky_puppy",
+        "money": 2,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_24",
+      "type": "enemy",
+      "x": 4560,
+      "y": 1952,
+      "floor": 3,
+      "properties": {
+        "kind": "alcidesbot_planter",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_25",
+      "type": "enemy",
+      "x": 5072,
+      "y": 1760,
+      "floor": 3,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_26",
+      "type": "enemy",
+      "x": 5712,
+      "y": 1856,
+      "floor": 3,
+      "properties": {
+        "kind": "husky",
+        "money": 2,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_27",
+      "type": "enemy",
+      "x": 6320,
+      "y": 1920,
+      "floor": 3,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_28",
+      "type": "enemy",
+      "x": 6928,
+      "y": 800,
+      "floor": 4,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_29",
+      "type": "enemy",
+      "x": 6320,
+      "y": 800,
+      "floor": 4,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_30",
+      "type": "enemy",
+      "x": 5744,
+      "y": 928,
+      "floor": 4,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_31",
+      "type": "enemy",
+      "x": 5136,
+      "y": 992,
+      "floor": 4,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_32",
+      "type": "enemy",
+      "x": 3472,
+      "y": 864,
+      "floor": 4,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_33",
+      "type": "enemy",
+      "x": 2864,
+      "y": 960,
+      "floor": 4,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_34",
+      "type": "enemy",
+      "x": 2224,
+      "y": 832,
+      "floor": 4,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_35",
+      "type": "enemy",
+      "x": 1776,
+      "y": 768,
+      "floor": 4,
+      "properties": {
+        "kind": "alcidesbot_laser",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "enemy_36",
+      "type": "enemy",
+      "x": 1200,
+      "y": 864,
+      "floor": 4,
+      "properties": {
+        "kind": "alcidesbot_melee",
+        "money": 4,
+        "respawn": "on_checkpoint_reload"
+      }
+    },
+    {
+      "id": "coin_0_0",
+      "type": "coin",
+      "x": 1296,
+      "y": 3296,
+      "floor": 1,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_0_1",
+      "type": "coin",
+      "x": 1328,
+      "y": 3296,
+      "floor": 1,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_0_2",
+      "type": "coin",
+      "x": 1360,
+      "y": 3296,
+      "floor": 1,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_1_0",
+      "type": "coin",
+      "x": 1840,
+      "y": 3168,
+      "floor": 1,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_1_1",
+      "type": "coin",
+      "x": 1872,
+      "y": 3168,
+      "floor": 1,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_1_2",
+      "type": "coin",
+      "x": 1904,
+      "y": 3168,
+      "floor": 1,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_2_0",
+      "type": "coin",
+      "x": 4496,
+      "y": 2400,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_2_1",
+      "type": "coin",
+      "x": 4528,
+      "y": 2400,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_2_2",
+      "type": "coin",
+      "x": 4560,
+      "y": 2400,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_3_0",
+      "type": "coin",
+      "x": 3952,
+      "y": 2272,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_3_1",
+      "type": "coin",
+      "x": 3984,
+      "y": 2272,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_3_2",
+      "type": "coin",
+      "x": 4016,
+      "y": 2272,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_4_0",
+      "type": "coin",
+      "x": 1872,
+      "y": 1568,
+      "floor": 3,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_4_1",
+      "type": "coin",
+      "x": 1904,
+      "y": 1568,
+      "floor": 3,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_4_2",
+      "type": "coin",
+      "x": 1936,
+      "y": 1568,
+      "floor": 3,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_5_0",
+      "type": "coin",
+      "x": 2416,
+      "y": 1440,
+      "floor": 3,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_5_1",
+      "type": "coin",
+      "x": 2448,
+      "y": 1440,
+      "floor": 3,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_5_2",
+      "type": "coin",
+      "x": 2480,
+      "y": 1440,
+      "floor": 3,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_6_0",
+      "type": "coin",
+      "x": 5296,
+      "y": 640,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_6_1",
+      "type": "coin",
+      "x": 5328,
+      "y": 640,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_6_2",
+      "type": "coin",
+      "x": 5360,
+      "y": 640,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_7_0",
+      "type": "coin",
+      "x": 4720,
+      "y": 512,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_7_1",
+      "type": "coin",
+      "x": 4752,
+      "y": 512,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_7_2",
+      "type": "coin",
+      "x": 4784,
+      "y": 512,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_8_0",
+      "type": "coin",
+      "x": 3984,
+      "y": 704,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_8_1",
+      "type": "coin",
+      "x": 4016,
+      "y": 704,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_8_2",
+      "type": "coin",
+      "x": 4048,
+      "y": 704,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_9_0",
+      "type": "coin",
+      "x": 3984,
+      "y": 2848,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_9_1",
+      "type": "coin",
+      "x": 4016,
+      "y": 2848,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_9_2",
+      "type": "coin",
+      "x": 4048,
+      "y": 2848,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_10_0",
+      "type": "coin",
+      "x": 3472,
+      "y": 3648,
+      "floor": 1,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_10_1",
+      "type": "coin",
+      "x": 3504,
+      "y": 3648,
+      "floor": 1,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_10_2",
+      "type": "coin",
+      "x": 3536,
+      "y": 3648,
+      "floor": 1,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_11_0",
+      "type": "coin",
+      "x": 2352,
+      "y": 2656,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_11_1",
+      "type": "coin",
+      "x": 2384,
+      "y": 2656,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_11_2",
+      "type": "coin",
+      "x": 2416,
+      "y": 2656,
+      "floor": 2,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_12_0",
+      "type": "coin",
+      "x": 3824,
+      "y": 1856,
+      "floor": 3,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_12_1",
+      "type": "coin",
+      "x": 3856,
+      "y": 1856,
+      "floor": 3,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_12_2",
+      "type": "coin",
+      "x": 3888,
+      "y": 1856,
+      "floor": 3,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_13_0",
+      "type": "coin",
+      "x": 3440,
+      "y": 832,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_13_1",
+      "type": "coin",
+      "x": 3472,
+      "y": 832,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    },
+    {
+      "id": "coin_13_2",
+      "type": "coin",
+      "x": 3504,
+      "y": 832,
+      "floor": 4,
+      "properties": {
+        "value": 1,
+        "collectOnce": true
+      }
+    }
+  ],
+  "route": [
+    "Anillo de manufactura y rescate",
+    "Prensa doble y acceso a cómputo",
+    "Anillo de cómputo",
+    "Anillo de comedores",
+    "Anillo de electrónica y circuito doble",
+    "Llave B20",
+    "Descender por huecos alineados o escaleras al vestíbulo",
+    "Pasillo Bloque 20"
+  ],
+  "character": {
+    "id": "algodon",
+    "partner": "misky",
+    "visualNote": "blancos ojos rojizos; Misky usa flor morada propuesta",
+    "controls": {
+      "algodon": "WASD",
+      "misky": "arrows",
+      "splitAction": "pending_existing_controls",
+      "mergeAction": "pending_existing_controls"
+    },
+    "unlock": [
+      "mouse_split",
+      "mouse_charge",
+      "mouse_pogo",
+      "mouse_dash"
+    ],
+    "distinctActors": true,
+    "mergeDuringHolding": false,
+    "preservePriorUnlocks": true,
+    "switchAtCheckpoint": true
+  },
+  "puzzles": [
+    {
+      "id": "b21_press",
+      "floor": 1,
+      "plates": [
+        "plate_m1_a",
+        "plate_m1_b"
+      ],
+      "requires": "mouse_split",
+      "condition": "two_distinct_split_mouse_actors_simultaneous",
+      "holdSeconds": 0.4,
+      "latch": true,
+      "opens": [
+        "gate_m1"
+      ]
+    },
+    {
+      "id": "b21_circuit",
+      "floor": 4,
+      "plates": [
+        "plate_e_a",
+        "plate_e_b"
+      ],
+      "requires": [
+        "mouse_split",
+        "b21_press"
+      ],
+      "condition": "two_distinct_split_mouse_actors_simultaneous",
+      "holdSeconds": 0.4,
+      "latch": true,
+      "opens": [],
+      "unlocksPickup": "b21_key"
+    }
+  ],
+  "rules": {
+    "splitIndependent": true,
+    "splitOnRescueProposal": true,
+    "deadMouseRescue": "return_both_to_last_checkpoint_keep_latched_flags",
+    "puzzleTimers": "none_except_0.4s_stable_hold",
+    "food": "inherit_from_agora",
+    "suga": {
+      "attackCooldownSeconds": 10,
+      "healAtFinalCheckpointsOnly": true
+    },
+    "physicsReference": {
+      "widthTiles": 0.65,
+      "heightTiles": 0.8,
+      "walkSpeedTilesPerSecond": 10,
+      "gravityTilesPerSecond2": 28,
+      "jumpVelocityTilesPerSecond": 13,
+      "dashSpeedTilesPerSecond": 34,
+      "dashSeconds": 0.3,
+      "mouseHitboxWidthTiles": 0.45,
+      "mouseHitboxHeightTiles": 0.48
+    },
+    "returnRoute": "physical_falls_and_stairs_keep_x",
+    "notes": [
+      "Fictional layout inspired by photo, not actual floor plan.",
+      "Control allocation and two pressure-plate puzzles are proposals."
+    ]
+  }
+}

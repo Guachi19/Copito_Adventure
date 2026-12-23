@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "status": "concept_pending_approval",
+  "characters": {
+    "alcides": {
+      "displayName": "A.I.cides",
+      "role": "final_boss",
+      "idle": {"file": "alcides_idle.png", "frameWidth": 96, "frameHeight": 128, "frames": 1, "anchorX": 48, "anchorY": 120, "baseFacing": -1},
+      "portrait": {"file": "../portraits/alcides_portrait.png", "width": 972, "height": 963},
+      "combat": "not_defined"
+    },
+    "alcidesbot_melee": {
+      "idle": {"file": "alcidesbot_melee_idle.png", "frameWidth": 96, "frameHeight": 80, "frames": 1, "anchorX": 48, "anchorY": 72, "baseFacing": -1},
+      "attackKind": "physical_contact"
+    },
+    "alcidesbot_laser": {
+      "idle": {"file": "alcidesbot_laser_idle.png", "frameWidth": 96, "frameHeight": 80, "frames": 1, "anchorX": 48, "anchorY": 72, "baseFacing": -1},
+      "attackKind": "optical_laser",
+      "fireIntervalSeconds": null
+    },
+    "alcidesbot_maceta": {
+      "idle": {"file": "alcidesbot_maceta_idle.png", "frameWidth": 96, "frameHeight": 80, "frames": 1, "anchorX": 48, "anchorY": 72, "baseFacing": -1},
+      "attackKind": "vine_whip",
+      "note": "Tree canopy extends above the chassis; keep collision based on chassis unless design changes."
+    }
+  }
+}

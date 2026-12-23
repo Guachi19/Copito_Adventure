@@ -1,0 +1,224 @@
+{
+  "mapId": "coliseo",
+  "version": 1,
+  "topology": {
+    "type": "small_linear_safe_room",
+    "wrapFloors": [],
+    "wrapY": false,
+    "widthPixels": 2304,
+    "floorBands": {
+      "1": {
+        "min": 8,
+        "max": 32,
+        "seamY": 27
+      }
+    }
+  },
+  "grid": {
+    "width": 72,
+    "height": 34,
+    "tileSize": 32
+  },
+  "entry": {
+    "fromArea": "bloque_14",
+    "spawn": "spawn_coliseo"
+  },
+  "exit": {
+    "toArea": "bloque_16",
+    "point": "coliseo_exit_b16",
+    "requires": "b14_coliseo_clue"
+  },
+  "surfaces": [
+    {
+      "id": "coliseo_p001",
+      "floor": 1,
+      "x1": 0,
+      "x2": 72,
+      "y": 27,
+      "kind": "solid",
+      "theme": "corridor"
+    },
+    {
+      "id": "coliseo_p002",
+      "floor": 1,
+      "x1": 5,
+      "x2": 15,
+      "y": 25,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "coliseo_p003",
+      "floor": 1,
+      "x1": 5,
+      "x2": 12,
+      "y": 23,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "coliseo_p004",
+      "floor": 1,
+      "x1": 5,
+      "x2": 9,
+      "y": 21,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "coliseo_p005",
+      "floor": 1,
+      "x1": 57,
+      "x2": 67,
+      "y": 25,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "coliseo_p006",
+      "floor": 1,
+      "x1": 60,
+      "x2": 67,
+      "y": 23,
+      "kind": "oneway",
+      "theme": "stairs"
+    },
+    {
+      "id": "coliseo_p007",
+      "floor": 1,
+      "x1": 63,
+      "x2": 67,
+      "y": 21,
+      "kind": "oneway",
+      "theme": "stairs"
+    }
+  ],
+  "walls": [],
+  "rooms": [
+    {
+      "id": "coliseo_gradas_oeste",
+      "floor": 1,
+      "x1": 0,
+      "x2": 20,
+      "theme": "bleachers"
+    },
+    {
+      "id": "coliseo_cancha",
+      "floor": 1,
+      "x1": 20,
+      "x2": 52,
+      "theme": "court"
+    },
+    {
+      "id": "coliseo_gradas_este",
+      "floor": 1,
+      "x1": 52,
+      "x2": 72,
+      "theme": "bleachers"
+    }
+  ],
+  "objects": [
+    {
+      "id": "spawn_coliseo",
+      "type": "spawn",
+      "x": 112,
+      "y": 864,
+      "floor": 1,
+      "properties": {
+        "fromArea": "bloque_14"
+      }
+    },
+    {
+      "id": "coliseo_cp",
+      "type": "checkpoint",
+      "x": 560,
+      "y": 864,
+      "floor": 1,
+      "properties": {
+        "safe": true
+      }
+    },
+    {
+      "id": "coliseo_laugh_event",
+      "type": "event",
+      "x": 1168,
+      "y": 864,
+      "floor": 1,
+      "properties": {
+        "requires": "b14_coliseo_clue",
+        "once": true,
+        "sets": "coliseo_laugh_complete",
+        "reward": "backpack_second_pocket",
+        "portraitSet": "coliseo_laugh",
+        "dialogueStatus": "joke_pending_user"
+      }
+    },
+    {
+      "id": "coliseo_reward",
+      "type": "reward",
+      "x": 1264,
+      "y": 864,
+      "floor": 1,
+      "properties": {
+        "requires": "coliseo_laugh_complete",
+        "once": true,
+        "sets": "backpack_second_pocket",
+        "capacity": 2,
+        "autoReceive": true
+      }
+    },
+    {
+      "id": "coliseo_return_b14",
+      "type": "worldExit",
+      "x": 48,
+      "y": 864,
+      "floor": 1,
+      "properties": {
+        "targetArea": "bloque_14",
+        "targetSpawn": "b14_exit_coliseo"
+      }
+    },
+    {
+      "id": "coliseo_exit_b16",
+      "type": "worldExit",
+      "x": 2256,
+      "y": 864,
+      "floor": 1,
+      "properties": {
+        "targetArea": "bloque_16",
+        "requires": "b14_coliseo_clue",
+        "targetStatus": "pending_level"
+      }
+    }
+  ],
+  "route": [
+    "Llegar desde B14",
+    "Acercarse a evento central",
+    "Reproducir retratos y diálogo interno",
+    "Recibir segundo bolsillo una sola vez",
+    "Regresar o ir a B16 cuando exista"
+  ],
+  "rules": {
+    "safe": true,
+    "noEnemies": true,
+    "event": {
+      "id": "coliseo_laugh_event",
+      "requiredFlag": "b14_coliseo_clue",
+      "once": true,
+      "rewardFlag": "backpack_second_pocket",
+      "equipCapacity": 2,
+      "portraits": [
+        "copito",
+        "misty",
+        "suga",
+        "algodon",
+        "misky",
+        "julian",
+        "xamantha"
+      ],
+      "optionalCameo": "husky",
+      "dialogue": "El contenido exacto del chiste requiere confirmación de Julián; no inventar la anécdota."
+    },
+    "mapUnlock": "b14_coliseo_clue"
+  }
+}

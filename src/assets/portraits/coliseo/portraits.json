@@ -1,0 +1,88 @@
+{
+  "portraits": {
+    "julian": {
+      "file": "julian_risa.png",
+      "size": [
+        887,
+        887
+      ],
+      "expression": "laugh",
+      "optional": false
+    },
+    "xamantha": {
+      "file": "xamantha_risa.png",
+      "size": [
+        887,
+        887
+      ],
+      "expression": "laugh",
+      "optional": false
+    },
+    "copito": {
+      "file": "copito_risa.png",
+      "size": [
+        724,
+        724
+      ],
+      "expression": "laugh",
+      "optional": false
+    },
+    "suga": {
+      "file": "suga_risa.png",
+      "size": [
+        724,
+        724
+      ],
+      "expression": "laugh",
+      "optional": false
+    },
+    "misty": {
+      "file": "misty_risa.png",
+      "size": [
+        724,
+        724
+      ],
+      "expression": "laugh",
+      "optional": false
+    },
+    "algodon": {
+      "file": "algodon_risa.png",
+      "size": [
+        724,
+        724
+      ],
+      "expression": "laugh",
+      "optional": false
+    },
+    "misky": {
+      "file": "misky_risa.png",
+      "size": [
+        724,
+        724
+      ],
+      "expression": "laugh",
+      "optional": false
+    },
+    "husky": {
+      "file": "husky_risa.png",
+      "size": [
+        724,
+        724
+      ],
+      "expression": "laugh",
+      "optional": true
+    }
+  },
+  "eventOrder": [
+    "copito",
+    "suga",
+    "misty",
+    "algodon",
+    "misky",
+    "julian",
+    "xamantha"
+  ],
+  "scale": "preserve_native_resolution",
+  "huskyOptional": true,
+  "dialogueStatus": "pending_user_inside_joke"
+}

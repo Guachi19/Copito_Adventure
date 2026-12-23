@@ -1,0 +1,11 @@
+{
+  "mode":"merge_into_existing_alcides",
+  "displayName":"A.I.cides",
+  "idle":{"file":"alcides_idle.png","frameWidth":96,"frameHeight":128,"frames":1,"anchorX":48,"anchorY":120,"baseFacing":-1,"visibleHeight":94},
+  "portraits":{
+    "angry":{"file":"../portraits/alcides_angry.png","width":1280,"height":1280},
+    "happy":{"file":"../portraits/alcides_happy.png","width":1280,"height":1280}
+  },
+  "relativeHeightTargetToJulian":0.84,
+  "relativeHeightVerifiedInGame":false
+}

@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "notes": "Assets only; timings and active frames are suggestions. Coordinates in source pixels. Use common world scale; flip by comparing desired facing with baseFacing.",
+  "characters": {
+    "misty": {
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "anchorX": 48,
+      "anchorY": 72,
+      "baseFacing": 1,
+      "attackKind": "claw",
+      "states": {
+        "idle": {
+          "file": "misty_idle.png",
+          "frames": 1,
+          "frameDurationMs": 150,
+          "loop": false
+        },
+        "walk": {
+          "file": "misty_walk.png",
+          "frames": 4,
+          "frameDurationMs": 105,
+          "loop": true
+        },
+        "jump": {
+          "file": "misty_jump.png",
+          "frames": 1,
+          "frameDurationMs": 100,
+          "loop": false
+        },
+        "fall": {
+          "file": "misty_fall.png",
+          "frames": 1,
+          "frameDurationMs": 100,
+          "loop": false
+        },
+        "hurt": {
+          "file": "misty_hurt.png",
+          "frames": 1,
+          "frameDurationMs": 180,
+          "loop": false
+        },
+        "attack": {
+          "file": "misty_attack.png",
+          "frames": 4,
+          "frameDurationMs": 90,
+          "loop": false,
+          "activeFrame": 2
+        }
+      }
+    },
+    "algodon": {
+      "frameWidth": 56,
+      "frameHeight": 40,
+      "anchorX": 28,
+      "anchorY": 36,
+      "baseFacing": 1,
+      "attackKind": "ram",
+      "states": {
+        "idle": {
+          "file": "algodon_idle.png",
+          "frames": 1,
+          "frameDurationMs": 150,
+          "loop": false
+        },
+        "walk": {
+          "file": "algodon_walk.png",
+          "frames": 4,
+          "frameDurationMs": 105,
+          "loop": true
+        },
+        "jump": {
+          "file": "algodon_jump.png",
+          "frames": 1,
+          "frameDurationMs": 100,
+          "loop": false
+        },
+        "fall": {
+          "file": "algodon_fall.png",
+          "frames": 1,
+          "frameDurationMs": 100,
+          "loop": false
+        },
+        "hurt": {
+          "file": "algodon_hurt.png",
+          "frames": 1,
+          "frameDurationMs": 180,
+          "loop": false
+        },
+        "attack": {
+          "file": "algodon_attack.png",
+          "frames": 4,
+          "frameDurationMs": 90,
+          "loop": false,
+          "activeFrame": 2
+        }
+      }
+    },
+    "misky": {
+      "frameWidth": 56,
+      "frameHeight": 40,
+      "anchorX": 28,
+      "anchorY": 36,
+      "baseFacing": 1,
+      "attackKind": "ram",
+      "states": {
+        "idle": {
+          "file": "misky_idle.png",
+          "frames": 1,
+          "frameDurationMs": 150,
+          "loop": false
+        },
+        "walk": {
+          "file": "misky_walk.png",
+          "frames": 4,
+          "frameDurationMs": 105,
+          "loop": true
+        },
+        "jump": {
+          "file": "misky_jump.png",
+          "frames": 1,
+          "frameDurationMs": 100,
+          "loop": false
+        },
+        "fall": {
+          "file": "misky_fall.png",
+          "frames": 1,
+          "frameDurationMs": 100,
+          "loop": false
+        },
+        "hurt": {
+          "file": "misky_hurt.png",
+          "frames": 1,
+          "frameDurationMs": 180,
+          "loop": false
+        },
+        "attack": {
+          "file": "misky_attack.png",
+          "frames": 4,
+          "frameDurationMs": 90,
+          "loop": false,
+          "activeFrame": 2
+        }
+      }
+    },
+    "copito": {
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "anchorX": 48,
+      "anchorY": 72,
+      "baseFacing": 1,
+      "attackKind": "ram",
+      "states": {
+        "attack": {
+          "file": "copito_attack.png",
+          "frames": 3,
+          "frameDurationMs": 100,
+          "loop": false,
+          "activeFrame": 1
+        },
+        "hurt": {
+          "file": "copito_hurt.png",
+          "frames": 3,
+          "frameDurationMs": 110,
+          "loop": false
+        }
+      }
+    },
+    "husky": {
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "anchorX": 48,
+      "anchorY": 72,
+      "baseFacing": 1,
+      "attackKind": "ram",
+      "states": {
+        "attack": {
+          "file": "husky_attack.png",
+          "frames": 3,
+          "frameDurationMs": 100,
+          "loop": false,
+          "activeFrame": 1
+        },
+        "hurt": {
+          "file": "husky_hurt.png",
+          "frames": 3,
+          "frameDurationMs": 110,
+          "loop": false
+        }
+      }
+    },
+    "gata": {
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "anchorX": 48,
+      "anchorY": 72,
+      "baseFacing": -1,
+      "attackKind": "claw",
+      "states": {
+        "attack": {
+          "file": "gata_attack.png",
+          "frames": 3,
+          "frameDurationMs": 100,
+          "loop": false,
+          "activeFrame": 1
+        }
+      }
+    }
+  },
+  "splitForms": {
+    "forms": [
+      "algodon",
+      "misky"
+    ],
+    "mechanicImplemented": false
+  }
+}

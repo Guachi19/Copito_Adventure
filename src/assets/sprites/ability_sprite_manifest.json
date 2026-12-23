@@ -1,0 +1,241 @@
+{
+  "version": 4,
+  "mode": "merge-by-character-and-state-into-v3",
+  "notes": "RGBA horizontal sheets; use nearest-neighbor. Timings are proposed visual timings, not fixed physics. Suga uses existing gata_idle and gata_attack as fallback. The last recovery pose of each dog and Misky dash/pogo is reused from another pose.",
+  "characters": {
+    "copito": {
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "anchorX": 48,
+      "anchorY": 72,
+      "baseFacing": 1,
+      "attackKind": "ram",
+      "states": {
+        "dash": {
+          "file": "copito_dash.png",
+          "frames": 3,
+          "frameDurationMs": 75,
+          "loop": false,
+          "sustainFrame": 1
+        },
+        "pogo": {
+          "file": "copito_pogo.png",
+          "frames": 3,
+          "frameDurationMs": 100,
+          "loop": false,
+          "activeFrame": 1,
+          "sustainFrame": 1
+        }
+      }
+    },
+    "husky": {
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "anchorX": 48,
+      "anchorY": 72,
+      "baseFacing": 1,
+      "attackKind": "ram",
+      "states": {
+        "dash": {
+          "file": "husky_dash.png",
+          "frames": 3,
+          "frameDurationMs": 75,
+          "loop": false,
+          "sustainFrame": 1
+        },
+        "pogo": {
+          "file": "husky_pogo.png",
+          "frames": 3,
+          "frameDurationMs": 100,
+          "loop": false,
+          "activeFrame": 1,
+          "sustainFrame": 1
+        }
+      }
+    },
+    "misty": {
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "anchorX": 48,
+      "anchorY": 72,
+      "baseFacing": 1,
+      "attackKind": "claw",
+      "states": {
+        "dash": {
+          "file": "misty_dash.png",
+          "frames": 3,
+          "frameDurationMs": 75,
+          "loop": false,
+          "sustainFrame": 1
+        },
+        "pogo": {
+          "file": "misty_pogo.png",
+          "frames": 3,
+          "frameDurationMs": 100,
+          "loop": false,
+          "activeFrame": 1,
+          "sustainFrame": 1
+        }
+      },
+      "breaksTaggedStructures": true,
+      "attackAssetV3": "misty_attack.png"
+    },
+    "algodon": {
+      "frameWidth": 56,
+      "frameHeight": 40,
+      "anchorX": 28,
+      "anchorY": 36,
+      "baseFacing": 1,
+      "attackKind": "ram",
+      "states": {
+        "dash": {
+          "file": "algodon_dash.png",
+          "frames": 3,
+          "frameDurationMs": 75,
+          "loop": false,
+          "sustainFrame": 1
+        },
+        "pogo": {
+          "file": "algodon_pogo.png",
+          "frames": 3,
+          "frameDurationMs": 100,
+          "loop": false,
+          "activeFrame": 1,
+          "sustainFrame": 1
+        }
+      },
+      "splitControl": "WASD"
+    },
+    "misky": {
+      "frameWidth": 56,
+      "frameHeight": 40,
+      "anchorX": 28,
+      "anchorY": 36,
+      "baseFacing": 1,
+      "attackKind": "ram",
+      "states": {
+        "idle": {
+          "file": "misky_idle.png",
+          "frames": 1,
+          "frameDurationMs": 150,
+          "loop": false
+        },
+        "walk": {
+          "file": "misky_walk.png",
+          "frames": 4,
+          "frameDurationMs": 105,
+          "loop": true
+        },
+        "jump": {
+          "file": "misky_jump.png",
+          "frames": 1,
+          "frameDurationMs": 100,
+          "loop": false
+        },
+        "fall": {
+          "file": "misky_fall.png",
+          "frames": 1,
+          "frameDurationMs": 100,
+          "loop": false
+        },
+        "hurt": {
+          "file": "misky_hurt.png",
+          "frames": 1,
+          "frameDurationMs": 180,
+          "loop": false
+        },
+        "attack": {
+          "file": "misky_attack.png",
+          "frames": 4,
+          "frameDurationMs": 90,
+          "loop": false,
+          "activeFrame": 2
+        },
+        "dash": {
+          "file": "misky_dash.png",
+          "frames": 3,
+          "frameDurationMs": 75,
+          "loop": false,
+          "sustainFrame": 1
+        },
+        "pogo": {
+          "file": "misky_pogo.png",
+          "frames": 3,
+          "frameDurationMs": 100,
+          "loop": false,
+          "activeFrame": 1,
+          "sustainFrame": 1
+        }
+      },
+      "splitControl": "Arrow keys",
+      "accessory": "pink flower"
+    },
+    "suga": {
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "anchorX": 48,
+      "anchorY": 72,
+      "baseFacing": -1,
+      "attackKind": "claw",
+      "states": {
+        "walk": {
+          "file": "suga_walk.png",
+          "frames": 4,
+          "frameDurationMs": 110,
+          "loop": true
+        },
+        "heal": {
+          "file": "suga_heal.png",
+          "frames": 4,
+          "frameDurationMs": 180,
+          "loop": false,
+          "effectFrame": 2
+        },
+        "dash": {
+          "file": "suga_dash.png",
+          "frames": 4,
+          "frameDurationMs": 75,
+          "loop": false,
+          "sustainFrame": 1
+        },
+        "pogo": {
+          "file": "suga_pogo.png",
+          "frames": 4,
+          "frameDurationMs": 100,
+          "loop": false,
+          "activeFrame": 2,
+          "sustainFrame": 2
+        }
+      },
+      "role": "summon support",
+      "fallbackStatesV3": {
+        "idle": "gata_idle.png",
+        "attack": "gata_attack.png"
+      },
+      "attackCooldownSeconds": 10,
+      "healCondition": "player overlaps final checkpoint of current level",
+      "healAmount": null
+    }
+  },
+  "controls": {
+    "split": {
+      "algodon": "WASD",
+      "misky": "arrows"
+    },
+    "pogoRequested": [
+      "KeyA",
+      "ArrowDown"
+    ],
+    "pogoConflict": "KeyA currently moves WASD character left; confirm before rebinding.",
+    "pogoProposed": [
+      "KeyS",
+      "ArrowDown"
+    ],
+    "summon": "configurable"
+  },
+  "pending": {
+    "copitoSmell": "future",
+    "splitResourceRules": "not yet decided",
+    "healingAmountAndUses": "not yet decided"
+  }
+}
