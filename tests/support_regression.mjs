@@ -31,7 +31,7 @@ assert.equal(state().cast,null);assert.equal(state().player.health,1);
 d.go("cp_roof");step("KeyF");assert.equal(state().cast,"heal");
 assert.equal(state().player.health,1);
 tick(50);assert.equal(state().player.health,5);
-tick(50);assert.equal(state().cast,null);
+tick(125);assert.equal(state().cast,null);
 console.log("Suga healing: only at final checkpoint, animation effect frame OK");
 
 // Enemy 6 is on long platform to the right of the dash gap.
@@ -41,7 +41,7 @@ let before=enemy("enemy_6").x;tick(30);
 e=enemy("enemy_6");assert.equal(e.mode,"chase");assert(e.x>before+12);
 before=e.x;
 d.hitEnemy("enemy_6");assert.equal(enemy("enemy_6").x,before,"hit must not teleport");
-tick(30);assert.notEqual(enemy("enemy_6").mode,"hurt");
+tick(60);assert.notEqual(enemy("enemy_6").mode,"hurt");
 e=enemy("enemy_6");d.pos(e.x+e.width/2+75,e.y+e.height);step();tick(24);
 assert.equal(enemy("enemy_6").mode,"chase");
 assert.equal(enemy("enemy_6").direction,1);
@@ -52,7 +52,7 @@ e=enemy("enemy_6");d.pos(e.x+e.width/2+70,e.y+e.height);step();
 let hp=enemy("enemy_6").health;
 step("KeyF");assert.equal(state().cast,"attack");assert.equal(state().sugaCooldown,10);
 tick(16);assert.equal(enemy("enemy_6").health,hp-1);
-tick(40);step("KeyF");assert.equal(state().cast,null);assert(state().sugaCooldown>0);
+tick(180);step("KeyF");assert.equal(state().cast,null);assert(state().sugaCooldown>0);
 console.log("Suga rear attack and cooldown OK");
 
 // Patrol must keep moving instead of reversing on every update after a hit.

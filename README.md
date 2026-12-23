@@ -132,3 +132,14 @@ http://localhost:8000/?unlock=1&debugSprites=1
 ```
 
 El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
+
+## Bloque 21 V2 — integración jugable
+
+- Tras desbloquear la comida de Ágora, pulsa **E** en la salida al B21.
+- Rescata a Algodón y Misky en manufactura. Se separan automáticamente: Algodón usa WASD, J (ataque), K (dash); Misky usa flechas, U (ataque), L (dash).
+- R reúne o separa a los ratones (deben estar juntos para reunirse); C alterna el seguimiento de cámara; T alterna Copito / ratones cerca de un checkpoint. Se usa la vida compartida provisional del jugador; una caída devuelve al equipo al checkpoint.
+- Placas de prensa y electrónica: cada ratón debe sostener su placa correspondiente durante 0,4 s. Los flags se guardan; la llave aparece habilitada después de resolver ambos circuitos.
+- E en la salida con la llave abre el Bloque 20. El regreso al B21 funciona; el resto de la progresión de B20 sigue pendiente.
+- Q activa/desactiva el olfato de Copito en tierra: WASD/flechas recorren la cámara; el personaje y la simulación quedan inmóviles. Resalta objetos de progresión y salidas habilitadas. M muestra el mapa de bloques visitados, desbloqueados y bloqueados.
+- Se conserva la velocidad reducida de Copito (240 px/s y dash de 707,2 px/s); la duración del dash del perro pasa a 0,42 s para atravesar la brecha obligatoria de Ágora. Los ratones conservan 0,30 s.
+- Pruebas: `node tests/agora_regression.mjs`, `node tests/support_regression.mjs`, `node tests/b21_regression.mjs`. Las pruebas simulan entradas y posiciones en puntos del mapa; no sustituyen una partida completa manual.

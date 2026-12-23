@@ -122,6 +122,22 @@ const player = {
 };
 
 const camera = { x: 0, y: 0 };
+let scout = false, mouseMode = false, split = false, focusMouse = false;
+let partner = null, puzzleHold = {};
+const visited = new Set(["agora"]);
+const quickScout = document.querySelector("#quick-scout");
+const quickMice = document.querySelector("#quick-mice");
+const quickSplit = document.querySelector("#quick-split");
+const quickFocus = document.querySelector("#quick-focus");
+const touchMice = document.querySelector("#touch-mice");
+const touchScout = document.querySelector("#touch-scout");
+const mapNodes = document.querySelector("#map-nodes");
+const wrap = () => currentArea === "bloque_21";
+const mod = (x,w) => ((x%w)+w)%w;
+const deltaX = (a,b) => wrap() ? mod(a-b+WORLD_WIDTH/2,WORLD_WIDTH)-WORLD_WIDTH/2 : a-b;
+const mouseSprites = Object.fromEntries(["algodon","misky"].map(id=>[id,
+  Object.fromEntries(["idle","walk","jump","fall","attack","dash"].map(state=>[state,spriteAsset(id+"_"+state+".png")]))]));
+
 let activeLevel = null;
 let loadingLevel = false;
 let saveCheckpointId = null;
@@ -148,6 +164,8 @@ const progression = {
   food: false,
   mouse_roster: false,
   mouse_split: false,
+  mouse_charge: false, mouse_pogo: false, mouse_dash: false,
+  b21_press: false, b21_circuit: false, copito_scent: true,
   b21_key: false,
   b20_clue: false,
   misty_roster: false,
@@ -212,6 +230,10 @@ function loadSave() {
     player.hasDash = progression.hasDash;
     saveCheckpointId = save.checkpointId || null;
     money = save.money || 0;
+    for(const area of save.visited || []) if(LEVEL_PATHS[area]) visited.add(area);
+    visited.add(currentArea);
+    mouseMode = currentArea === "bloque_21" && progression.mouse_roster && save.mouseMode !== false;
+    split = mouseMode && Boolean(save.split);
     foodKills = progression.food ? Math.max(0, Math.min(FOOD_KILLS, Math.floor(Number(save.foodKills) || 0))) : 0;
     sugaCooldown = progression.suga ? Math.max(0, Math.min(SUGA_COOLDOWN, Number(save.sugaCooldown) || 0)) : 0;
     for (const id of save.collectedCoins || []) collectedCoins.add(id);
@@ -233,7 +255,7 @@ function saveGame() {
       area: currentArea,
       checkpointId: saveCheckpointId,
       money, collectedCoins: [...collectedCoins], foodKills, sugaCooldown,
-      progression: { ...progression },
+      progression: { ...progression }, visited:[...visited], mouseMode, split,
     }),
   );
 }
@@ -272,8 +294,9 @@ function isGateOpen(gate) {
   return requirementsMet(gate.properties.requires);
 }
 function snapCamera() {
-  camera.x = Math.max(0, Math.min(WORLD_WIDTH - CAM_W, player.x - CAM_W * .42));
-  camera.y = Math.max(0, Math.min(WORLD_HEIGHT - CAM_H, player.y - CAM_H * .55));
+  const target = focusMouse && partner ? partner : player;
+  camera.x = wrap() ? target.x-CAM_W*.42 : Math.max(0, Math.min(WORLD_WIDTH - CAM_W, target.x - CAM_W * .42));
+  camera.y = Math.max(0, Math.min(WORLD_HEIGHT - CAM_H, target.y - CAM_H * .55));
 }
 function placeAt(point) {
   player.x = point.x - player.width / 2;
@@ -292,6 +315,9 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     image.src = new URL(ts.image, new URL(LEVEL_PATHS[area], location.href)).href;
     await image.decode();
     levelTileImages[area] = image;
+    const saved = preserveCheckpoint && Object.values(next.objects).flat().find(item => item.id === saveCheckpointId && ((next.objects.checkpoint||[]).includes(item)||(next.objects.spawn||[]).includes(item)||(next.objects.worldExit||[]).includes(item)));
+    const spawn = saved || [...(next.objects.spawn||[]),...(next.objects.worldExit||[])].find(item => item.id === spawnId) || next.objects.spawn?.[0];
+    if (!spawn) throw new Error("Falta el punto de inicio del mapa");
     activeLevel = next;
     currentArea = area;
     WORLD_WIDTH = next.width; WORLD_HEIGHT = next.height;
@@ -300,18 +326,21 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
       kind: item.properties.kind, vx: 45, vy:0, health: 3, alive: true,
       id: item.id, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
     }));
-    const saved = preserveCheckpoint && (next.objects.checkpoint || []).find(item => item.id === saveCheckpointId);
-    const spawn = saved || (next.objects.spawn || []).find(item => item.id === spawnId) || next.objects.spawn?.[0];
-    if (!spawn) throw new Error("Falta el punto de inicio del mapa");
+    scout = false; focusMouse = false; puzzleHold = {};
+    if(area !== "bloque_21") { mouseMode=false; split=false; }
+    setBody(mouseMode);
+    partner=null; visited.add(area);
     sugaCast = null;
     placeAt(spawn);
     saveCheckpointId = spawn.id;
     player.checkpointX = player.x; player.checkpointY = player.y;
+    if (split) createPartner();
     snapCamera();
+    saveGame();
     return true;
   } catch (error) {
     levelLoadError = error.message;
-    activeLevel = null;
+    showMessage("No se pudo abrir el nivel: "+levelLoadError,4);
     return false;
   } finally {
     loadingLevel = false;
@@ -320,8 +349,10 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
 }
 function colliders() {
   if (!activeLevel) return [];
-  return activeLevel.solid.concat(activeLevel.oneway,
+  const base = activeLevel.solid.concat(activeLevel.oneway,
     (activeLevel.objects.abilityGate || []).filter(g => !isGateOpen(g)));
+  if(!wrap()) return base;
+  return base.concat(base.filter(c=>c.x<64).map(c=>({...c,x:c.x+WORLD_WIDTH})),base.filter(c=>c.x+c.width>WORLD_WIDTH-64).map(c=>({...c,x:c.x-WORLD_WIDTH})));
 }
 
 function moveAndCollide(entity, dt) {
@@ -343,12 +374,13 @@ function moveAndCollide(entity, dt) {
     entity.vx = 0;
   }
 
+  if(wrap()) entity.x = mod(entity.x+entity.width/2,WORLD_WIDTH)-entity.width/2;
   const previousBottom = entity.y + entity.height;
   entity.y += entity.vy * dt;
   entity.grounded = false;
   for (const collider of colliders()) {
     if (collider.kind === "oneway" && (
-      (entity === player && dropTimer > 0) || entity.vy <= 0 ||
+      ((entity === player ? dropTimer : entity.dropTimer || 0) > 0) || entity.vy <= 0 ||
       previousBottom > collider.y + 2 ||
       entity.y + entity.height < collider.y
     )) continue;
@@ -382,15 +414,23 @@ function hurtEnemy(e, amount, direction) {
   }
   return true;
 }
-function playerAttack() {
-  if (player.attackTimer > 0) return;
-  player.attackTimer = 0.24;
+function mousePogo(actor, down){
+  if(!mouseMode||!progression.mouse_pogo||!down||actor.grounded||actor.vy<0)return false;
+  const feet=actor.y+actor.height;
+  const e=levelEnemies.find(e=>e.alive&&Math.abs(deltaX(actor.x+actor.width/2,e.x+e.width/2))<22&&e.y-feet>=-12&&e.y-feet<38);
+  if(!e)return false;
+  hurtEnemy(e,1,actor.facing);actor.vy=-360;actor.grounded=false;
+  actor.attackTimer=.24;return true;
+}
+function playerAttack(actor=player) {
+  if (actor.attackTimer > 0) return;
+  actor.attackTimer = 0.24;
   const hitbox = {
-    x: player.facing > 0 ? player.x + player.width : player.x - 42,
-    y: player.y + 2, width: 42, height: player.height - 2,
+    x: actor.facing > 0 ? actor.x + actor.width : actor.x - 42,
+    y: actor.y + 2, width: 42, height: actor.height - 2,
   };
   for (const e of levelEnemies) {
-    if (e.alive && rectsOverlap(hitbox, e)) hurtEnemy(e, 1, player.facing);
+    if (e.alive && rectsOverlap(hitbox, e)) hurtEnemy(e, 1, actor.facing);
   }
 }
 
@@ -525,20 +565,99 @@ function updateLevelEnemies(dt) {
         else if (e.mode==="patrol" && e.turnTimer<=0) { e.direction*=-1; e.turnTimer=.22; }
       }
     }
-    if (e.y > WORLD_HEIGHT-96) { e.alive=false; continue; }
-    if (rectsOverlap(player,e)) damagePlayer();
+    if (e.y > WORLD_HEIGHT-(wrap()?0:96)) { e.alive=false; continue; }
+    if (rectsOverlap(player,e) || (partner && rectsOverlap(partner,e))) damagePlayer();
   }
 }
 
-function near(point, radius = 36) {
-  return Math.abs(player.x + player.width/2 - point.x) <= radius &&
-    Math.abs(player.y + player.height - point.y) <= radius;
+function actorNear(actor, point, radius=36) {
+  return Math.abs(deltaX(actor.x+actor.width/2,point.x))<=radius &&
+    Math.abs(actor.y+actor.height-point.y)<=radius;
 }
+function near(point,radius=36) { return actorNear(player,point,radius); }
+function setBody(mouse) {
+  const x=player.x+player.width/2, feet=player.y+player.height;
+  const cx=player.checkpointX+player.width/2, cf=player.checkpointY+player.height;
+  player.width=mouse?14.4:20.8; player.height=mouse?15.36:25.6;
+  player.x=x-player.width/2; player.y=feet-player.height;
+  player.checkpointX=cx-player.width/2; player.checkpointY=cf-player.height;
+}
+function createPartner() {
+  partner={x:player.x,y:player.y,width:14.4,height:15.36,vx:0,vy:0,
+    grounded:player.grounded,facing:1,dashTimer:0,attackTimer:0,dashReady:true,dropTimer:0};
+}
+function toggleMice(force=false) {
+  if(!progression.mouse_roster || currentArea!=="bloque_21") return;
+  if(!force && !(activeLevel.objects.checkpoint||[]).some(cp=>near(cp,48)&&requirementsMet(cp.properties.requires))) {
+    showMessage("Cambia de personaje junto a un checkpoint"); return;
+  }
+  if(partner && !actorNear(partner,{x:player.x+player.width/2,y:player.y+player.height},48)){
+    showMessage("Reúne a los ratones primero"); return;
+  }
+  mouseMode=!mouseMode; split=mouseMode; setBody(mouseMode); partner=null;
+  if(split) createPartner();
+  scout=false; focusMouse=false; saveGame();
+  showMessage(mouseMode?"Algodón: WASD · Misky: flechas · R: reunir":"Copito activo · Q: olfato",4);
+}
+function toggleSplit(){
+  if(!mouseMode || !progression.mouse_split)return;
+  if(split && !actorNear(partner,{x:player.x+player.width/2,y:player.y+player.height},48)){
+    showMessage("Acerca a ambos ratones para reunirlos");return;
+  }
+  split=!split; partner=null; focusMouse=false; puzzleHold={};
+  if(split)createPartner();
+  saveGame();showMessage(split?"Ratones separados · WASD / flechas":"Ratones reunidos");
+}
+function toggleScout(){
+  if(mouseMode || !progression.copito_scent || !activeLevel)return;
+  if(!scout && (!player.grounded || player.dashTimer>0)){showMessage("Detente en el suelo para buscar pistas");return;}
+  scout=!scout; keys.clear();pressed.clear();
+  if(scout){player.vx=player.vy=0;showMessage("Olfato · mueve la cámara con WASD o flechas · Q para volver",5);}
+  else snapCamera();
+}
+function updateScout(dt){
+  const dx=Number(keys.has("ArrowRight")||keys.has("KeyD"))-Number(keys.has("ArrowLeft")||keys.has("KeyA"));
+  const dy=Number(keys.has("ArrowDown")||keys.has("KeyS"))-Number(keys.has("ArrowUp")||keys.has("KeyW"));
+  const speed=520*dt/(dx&&dy?Math.SQRT2:1);
+  camera.x=wrap()?mod(camera.x+dx*speed,WORLD_WIDTH):Math.max(0,Math.min(WORLD_WIDTH-CAM_W,camera.x+dx*speed));
+  camera.y=Math.max(0,Math.min(WORLD_HEIGHT-CAM_H,camera.y+dy*speed));
+}
+function updatePuzzles(dt){
+  if(currentArea!=="bloque_21") return;
+  for(const id of ["b21_press","b21_circuit"]){
+    if(progression[id])continue;
+    const plates=(activeLevel.objects.switch||[]).filter(p=>p.properties.puzzleId===id);
+    const held=split && partner && (id==="b21_press"||progression.b21_press) && plates.length===2 &&
+      plates.every(p=>{const a=p.properties.acceptedActor==="algodon"?player:partner;return a.grounded&&actorNear(a,p,18);});
+    puzzleHold[id]=held?(puzzleHold[id]||0)+dt:0;
+    if(puzzleHold[id]>=.4){grantFlags(id);saveGame();showMessage(id==="b21_press"?"Prensa doble desbloqueada":"Circuito activado: busca la llave",4);}
+  }
+}
+function updatePartner(dt){
+  if(!partner)return;
+  const a=partner, move=Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft"));
+  if(move && !a.dashTimer)a.facing=move;
+  if(pressed.has("ArrowUp")&&a.grounded){a.vy=-416;a.grounded=false;}
+  if(pressed.has("ArrowDown")){a.dropTimer=.24;a.vy=Math.max(a.vy,64);}
+  if(pressed.has("KeyL")&&progression.mouse_dash&&a.dashReady){a.dashTimer=.30;a.dashReady=false;a.vy=0;}
+  for(let i=0,n=Math.max(1,Math.ceil(dt*120));i<n;i++){
+    const h=dt/n; a.dropTimer=Math.max(0,a.dropTimer-h);
+    const dash=a.dashTimer>0;a.vx=dash?a.facing*707.2:move*player.speed;
+    a.vy=dash?0:Math.min(1056,a.vy+GRAVITY*h);moveAndCollide(a,h);
+    if(dash)a.dashTimer=a.vx?Math.max(0,a.dashTimer-h):0;
+    if(a.grounded){a.dashReady=true;a.dashTimer=0;}
+  }
+  a.attackTimer=Math.max(0,a.attackTimer-dt);
+  if(pressed.has("KeyU")&&!mousePogo(a,keys.has("ArrowDown")))playerAttack(a);
+  if(a.y+a.height>=WORLD_HEIGHT||a.y<-a.height||(activeLevel.objects.hazard||[]).some(h=>rectsOverlap(a,h))){respawn();showMessage("Los dos ratones vuelven al checkpoint");}
+}
+
 function respawn() {
   sugaCast = null;
   player.x = player.checkpointX; player.y = player.checkpointY;
   player.vx = player.vy = player.dashTimer = 0;
   player.grounded = true; dashReady = true; dropTimer = 0;
+  scout=false;focusMouse=false;puzzleHold={};if(split)createPartner();
   snapCamera();
 }
 function interactMap() {
@@ -565,36 +684,54 @@ function interactMap() {
   }
   for (const pickup of activeLevel.objects.unlock || []) {
     if (!near(pickup) || !pickup.properties.grants || !requirementsMet(pickup.properties.requires) || requirementsMet(pickup.properties.grants)) continue;
-    grantFlags(pickup.properties.grants); showMessage(pickup.id === "food" ? "Comida: derrota 5 enemigos y pulsa H" : "Habilidad adquirida", 4); saveGame();
+    grantFlags(pickup.properties.grants);
+    if(pickup.id==="mouse_unlock"){toggleMice(true);showMessage("¡Algodón y Misky rescatados! WASD / flechas · R para reunir · C cámara",5);}
+    else showMessage(pickup.id === "food" ? "Comida: derrota 5 enemigos y pulsa H" : "Habilidad adquirida", 4);
+    saveGame();
+  }
+  for(const item of activeLevel.objects.key||[]){
+    if(requirementsMet(item.properties.requires)&&!requirementsMet(item.properties.grants)&&
+      (near(item,24)||(partner&&actorNear(partner,item,24)))){
+      grantFlags(item.properties.grants);saveGame();showMessage("Llave del Bloque 20 conseguida",4);
+    }
   }
   for (const coin of activeLevel.objects.coin || []) {
     const id = currentArea+":"+coin.id;
-    if (near(coin, 20) && !collectedCoins.has(id)) { collectedCoins.add(id); money += coin.properties.value || 1; }
+    if ((near(coin,20)||(partner&&actorNear(partner,coin,20))) && !collectedCoins.has(id)) { collectedCoins.add(id); money += coin.properties.value || 1; }
   }
   for (const exit of activeLevel.objects.worldExit || []) {
     if (!near(exit,24) || !pressed.has("KeyE")) continue;
     if (!requirementsMet(exit.properties.requires)) { showMessage("Salida todavía bloqueada"); continue; }
     const target = exit.properties.targetArea;
-    // No saltar a niveles con sistemas aún no implementados.
-    showMessage("Salida a "+String(target).replaceAll("_"," ")+" · pendiente de integración", 4);
-    saveGame();
+    if ((currentArea==="agora" && target==="bloque_21")||
+        (currentArea==="bloque_21" && target==="bloque_20")||
+        (currentArea==="bloque_20" && target==="bloque_21")){
+      if(partner && !actorNear(partner,exit,64)){showMessage("Reúne al equipo antes de salir");continue;}
+      switchLevel(target,exit.properties.targetSpawn); return;
+    }
+    showMessage("Salida a "+String(target).replaceAll("_"," ")+" · pendiente de integración",4);
   }
 }
 
 function updatePlayer(dt) {
   if (!activeLevel || loadingLevel) return;
-  const left = keys.has("ArrowLeft") || keys.has("KeyA");
-  const right = keys.has("ArrowRight") || keys.has("KeyD");
-  const jump = ["ArrowUp","KeyW","KeyX","Space"].some(k=>pressed.has(k));
+  if(pressed.has("KeyT"))toggleMice();
+  if(pressed.has("KeyR"))toggleSplit();
+  if(pressed.has("KeyC")&&partner){focusMouse=!focusMouse;snapCamera();}
+  if(pressed.has("KeyQ"))toggleScout();
+  if(scout){updateScout(dt);return;}
+  const left = (!split && keys.has("ArrowLeft")) || keys.has("KeyA");
+  const right = (!split && keys.has("ArrowRight")) || keys.has("KeyD");
+  const jump = (split?["KeyW"]:["ArrowUp","KeyW","KeyX","Space"]).some(k=>pressed.has(k));
   const dash = ["KeyK","ShiftLeft","ShiftRight"].some(k=>pressed.has(k));
   const move = Number(right)-Number(left);
   if (move && player.dashTimer <= 0) player.facing = move;
   if (jump && player.grounded) { player.vy = -player.jumpSpeed; player.grounded = false; }
-  if (pressed.has("ArrowDown") || pressed.has("KeyS")) {
+  if ((!split && pressed.has("ArrowDown")) || pressed.has("KeyS")) {
     dropTimer = .24; player.grounded = false; player.vy = Math.max(player.vy,64);
   }
-  if (dash && player.hasDash && dashReady) {
-    player.dashTimer = .30; dashReady = false; player.grounded = false; player.vy = 0;
+  if (dash && (mouseMode?progression.mouse_dash:player.hasDash) && dashReady) {
+    player.dashTimer = mouseMode ? .30 : .42; dashReady = false; player.grounded = false; player.vy = 0;
   }
   player.attackTimer = Math.max(0, player.attackTimer - dt);
   player.invulnerable = Math.max(0, player.invulnerable - dt);
@@ -609,10 +746,11 @@ function updatePlayer(dt) {
     if (dashing) player.dashTimer = player.vx === 0 ? 0 : Math.max(0, player.dashTimer-h);
     if (player.grounded) { dashReady=true; player.dashTimer=0; }
   }
-  player.x = Math.max(0,Math.min(WORLD_WIDTH-player.width,player.x));
-  if (player.y + player.height >= WORLD_HEIGHT-96 || player.y < -player.height ||
+  if(!wrap())player.x = Math.max(0,Math.min(WORLD_WIDTH-player.width,player.x));
+  if (player.y + player.height >= WORLD_HEIGHT-(wrap()?0:96) || player.y < -player.height ||
       (activeLevel.objects.hazard||[]).some(h=>rectsOverlap(player,h))) { respawn(); return; }
-  if (pressed.has("KeyJ")) playerAttack();
+  if (pressed.has("KeyJ")&&!mousePogo(player,keys.has("KeyS")||(!split&&keys.has("ArrowDown")))) playerAttack();
+  updatePartner(dt);updatePuzzles(dt);
   interactMap();
   if (!activeDialogue) {
     if (pressed.has("KeyH")) consumeFood();
@@ -627,15 +765,17 @@ function update(dt) {
     return;
   }
   updatePlayer(dt);
+  if(scout){syncQuickActions();messageTimer=Math.max(0,messageTimer-dt);pressed.clear();return;}
   copitoAnimator.update(player, dt);
 
   if (!activeDialogue) { updateLevelEnemies(dt); updateSupport(dt); }
   syncQuickActions();
 
-  const targetCameraX = player.x - CAM_W * 0.42;
-  camera.x += (targetCameraX - camera.x) * Math.min(1, dt * 5);
-  camera.x = Math.max(0, Math.min(WORLD_WIDTH - CAM_W, camera.x));
-  const targetCameraY = player.y - CAM_H * 0.55;
+  const target=focusMouse&&partner?partner:player;
+  const targetCameraX = target.x - CAM_W * 0.42;
+  camera.x += deltaX(targetCameraX,camera.x) * Math.min(1, dt * 5);
+  camera.x = wrap()?mod(camera.x,WORLD_WIDTH):Math.max(0,Math.min(WORLD_WIDTH-CAM_W,camera.x));
+  const targetCameraY = target.y - CAM_H * 0.55;
   camera.y += (targetCameraY - camera.y) * Math.min(1, dt * 5);
   camera.y = Math.max(0, Math.min(WORLD_HEIGHT - CAM_H, camera.y));
 
@@ -660,6 +800,10 @@ function drawWorld() {
   ctx.translate(-Math.round(camera.x),-Math.round(camera.y));
   const tileImage = levelTileImages[currentArea];
   const ts = activeLevel.map.tilesets[0], tile = activeLevel.tileSize;
+  const baseCameraX=camera.x;
+  for(const offset of (wrap()?[-WORLD_WIDTH,0,WORLD_WIDTH]:[0])){
+  if(baseCameraX+CAM_W<offset || baseCameraX>offset+WORLD_WIDTH)continue;
+  ctx.save();ctx.translate(offset,0);camera.x=baseCameraX-offset;
   for (const layer of activeLevel.tileLayers) {
     const x0=Math.max(0,Math.floor(camera.x/tile)), x1=Math.min(layer.width,Math.ceil((camera.x+CAM_W)/tile)+1);
     const y0=Math.max(0,Math.floor(camera.y/tile)), y1=Math.min(layer.height,Math.ceil((camera.y+CAM_H)/tile)+1);
@@ -680,7 +824,9 @@ function drawWorld() {
       for(let x=gate.x;x<gate.x+gate.width;x+=24)ctx.fillRect(x,gate.y+4,4,gate.height-8);
     }
   }
-  drawMapObjects();drawLevelEnemies();drawPlayer();drawSuga();
+  drawMapObjects();drawLevelEnemies();drawPlayer();drawSuga();if(partner)drawMouse(partner,"misky");
+  camera.x=baseCameraX;ctx.restore();
+  }
   ctx.restore();
 }
 function drawMapObjects() {
@@ -706,6 +852,23 @@ function drawMapObjects() {
     ctx.fillStyle="#bd8150";ctx.fillRect(o.x-9,o.y-15,18,15);ctx.fillStyle="#f2d2a0";ctx.fillRect(o.x-7,o.y-13,14,4);
     label(o.x,o.y-22,o.id==="food"?"COMIDA":"OBJETO");
   }
+  for(const p of activeLevel.objects.switch||[]){
+    const a=p.properties.acceptedActor==="algodon"?player:partner;
+    const held=split&&a&&a.grounded&&actorNear(a,p,18);
+    ctx.fillStyle=progression[p.properties.puzzleId]||held?"#6cdbb1":"#b7a4d4";
+    ctx.fillRect(p.x-16,p.y-5,32,5);label(p.x,p.y-14,p.properties.acceptedActor==="algodon"?"ALGODÓN":"MISKY");
+  }
+  for(const o of activeLevel.objects.key||[]){
+    if(requirementsMet(o.properties.grants))continue;
+    ctx.fillStyle=requirementsMet(o.properties.requires)?"#f5d278":"#68717a";ctx.fillRect(o.x-10,o.y-22,20,7);ctx.fillRect(o.x+4,o.y-22,5,14);label(o.x,o.y-28,"LLAVE B20");
+  }
+  if(scout){
+    const targets=[...(activeLevel.objects.unlock||[]).filter(o=>!requirementsMet(o.properties.grants)),
+      ...(activeLevel.objects.clue||[]).filter(o=>requirementsMet(o.properties.requires)&&!requirementsMet(o.properties.sets)),
+      ...(activeLevel.objects.key||[]).filter(o=>requirementsMet(o.properties.requires)&&!requirementsMet(o.properties.grants)),
+      ...(activeLevel.objects.worldExit||[]).filter(o=>requirementsMet(o.properties.requires))];
+    for(const o of targets){ctx.strokeStyle="#a9ffe2";ctx.lineWidth=2;ctx.beginPath();ctx.arc(o.x,o.y-25,20,0,Math.PI*2);ctx.stroke();label(o.x,o.y-50,"RASTRO");}
+  }
   for(const o of activeLevel.objects.coin||[]) {
     if(collectedCoins.has(currentArea+":"+o.id))continue;
     ctx.fillStyle="#bb8434";ctx.fillRect(o.x-4,o.y-8,8,10);ctx.fillStyle="#f5d278";ctx.fillRect(o.x-2,o.y-7,4,7);
@@ -716,7 +879,21 @@ function drawMapObjects() {
   }
 }
 
+function drawMouse(a,id){
+  const state=a.dashTimer>0?"dash":a.attackTimer>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle";
+  const im=mouseSprites[id][state];
+  ctx.save();ctx.translate(a.x+a.width/2,a.y+a.height);ctx.scale(a.facing,1);
+  if(im.complete&&im.naturalWidth>=56){
+    const count=Math.max(1,Math.floor(im.naturalWidth/56));
+    const frame=state==="idle"?0:Math.floor(performance.now()/100)%count;
+    ctx.drawImage(im,frame*56,0,56,40,-18,-23,36,26);
+  }else{ctx.fillStyle="#fff";ctx.fillRect(-a.width/2,-a.height,a.width,a.height);}
+  ctx.restore();
+  ctx.fillStyle=id==="misky"?"#e1a9ff":"#fff";ctx.font="bold 10px system-ui";
+  ctx.fillText(id==="misky"?"Misky":"Algodón",a.x-10,a.y-13);
+}
 function drawPlayer() {
+  if(mouseMode){drawMouse(player,"algodon");return;}
   ctx.save();
   ctx.translate(player.x + player.width / 2, player.y);
   ctx.scale(player.facing, 1);
@@ -796,7 +973,8 @@ function drawHud() {
   ctx.fillRect(22, 20, 230, 66);
   ctx.fillStyle = "#eaf0ff";
   ctx.font = "700 14px system-ui";
-  ctx.fillText("COPITO", 38, 42);
+  ctx.fillText(mouseMode?"ALGODÓN":"COPITO", 38, 42);
+  if(scout){ctx.fillStyle="#b6e9d6";ctx.fillText("OLFATO ACTIVO · Q para volver",300,42);}
 
   for (let i = 0; i < player.maxHealth; i += 1) {
     ctx.fillStyle = i < player.health ? "#f06b82" : "#454c67";
@@ -843,7 +1021,10 @@ function loop(now) {
 function syncQuickActions() {
   const available = !!activeLevel && !loadingLevel && !locked && !titleScreenActive &&
     !activeDialogue && gameMenu.hidden && inventoryBox.hidden && worldMapBox.hidden;
-  quickActions.hidden = !available || !(progression.backpack || progression.food || progression.suga);
+  quickActions.hidden = !available;
+  quickScout.hidden=mouseMode;quickScout.textContent=scout?"Volver (Q)":"Olfato (Q)";
+  quickMice.hidden=!progression.mouse_roster||currentArea!=="bloque_21";quickMice.textContent=mouseMode?"Copito (T)":"Ratones (T)";
+  quickSplit.hidden=!mouseMode;quickSplit.textContent=split?"Reunir (R)":"Dividir (R)";quickFocus.hidden=!partner;touchMice.hidden=!split;touchScout.hidden=!scout;
   inventoryButton.hidden = !progression.backpack;
   quickMap.hidden = !progression.world_map;
   quickFood.hidden = !progression.food;
@@ -884,7 +1065,7 @@ function setMenuOpen(open) {
   paused = open;
   pauseButton.textContent = open ? "Cerrar Menu" : "Menu";
   if (!open) saveStatus.textContent = "";
-  pressed.clear();
+  keys.clear();pressed.clear();
 }
 
 function openDialogue(config) {
@@ -943,11 +1124,10 @@ function openWorldMap() {
   paused = true;
   keys.clear();
   pressed.clear();
-  const discovered = [currentArea, "agora"].filter(
-    (area, index, areas) => areas.indexOf(area) === index,
-  );
-  worldMapStatus.textContent =
-    `Zona actual: ${currentArea.replaceAll("_", " ")} · Descubiertas: ${discovered.join(", ")}`;
+  const nodes=[["intercampus","Intercampus",136,195,false],["bloque_16","Bloque 16",402,190,progression.b14_coliseo_clue],["bloque_19","Bloque 19",652,132,progression.b16_permit_b19],["bloque_14","Bloque 14",263,419,progression.b20_clue],["bloque_20","Bloque 20",487,438,progression.b21_key],["bloque_21","Bloque 21",660,580,progression.food],["agora","Ágora",825,346,true],["coliseo","Coliseo",1000,580,progression.b14_coliseo_clue]];
+  const status=([id,,x,y,unlocked])=>id===currentArea?"current":visited.has(id)?"visited":unlocked?"unlocked":"locked";
+  mapNodes.innerHTML=nodes.map(n=>`<g class="campus-node ${status(n)}" transform="translate(${n[2]} ${n[3]})"><circle r="19"/><text y="39">${n[1]}</text><text y="56" class="node-status">${({current:"Estás aquí",visited:"Visitado",unlocked:"Desbloqueado",locked:"Bloqueado"})[status(n)]}</text></g>`).join("");
+  worldMapStatus.textContent="Zona actual: "+nodes.find(n=>n[0]===currentArea)?.[1]+" · Verde: visitado · Dorado: desbloqueado · Gris: bloqueado";
   closeWorldMapButton.focus();
 }
 
@@ -1013,6 +1193,10 @@ inventoryMapButton.addEventListener("click", openWorldMap);
 quickMap.addEventListener("click", openWorldMap);
 quickFood.addEventListener("click", ()=>useQuickAction(consumeFood));
 quickSuga.addEventListener("click", ()=>useQuickAction(summonSuga));
+quickScout.addEventListener("click",()=>useQuickAction(toggleScout));
+quickMice.addEventListener("click",()=>useQuickAction(toggleMice));
+quickSplit.addEventListener("click",()=>useQuickAction(toggleSplit));
+quickFocus.addEventListener("click",()=>useQuickAction(()=>{focusMouse=!focusMouse;snapCamera();}));
 inventoryFoodButton.addEventListener("click", ()=>{closeInventory();useQuickAction(consumeFood);});
 
 dialogueButton.addEventListener("click", advanceDialogue);
@@ -1072,6 +1256,7 @@ document.querySelectorAll("[data-key]").forEach((button) => {
 });
 
 function resetCurrentGame() {
+  setBody(false);mouseMode=false;split=false;partner=null;scout=false;focusMouse=false;puzzleHold={};visited.clear();visited.add("agora");
   player.x = 96;
   player.y = 344;
   player.vx = 0;
@@ -1093,7 +1278,7 @@ function resetCurrentGame() {
   foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
   levelEnemies = []; activeLevel = null;
   Object.keys(progression).forEach((key) => {
-    progression[key] = false;
+    progression[key] = key==="copito_scent";
   });
 }
 
@@ -1178,13 +1363,16 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},
     sync(){syncQuickActions();},
     go(id){const points=Object.values(activeLevel.objects).flat();const o=points.find(o=>o.id===id);if(!o)throw Error(id);placeAt(o);snapCamera();},
     step(input,dt=1/120){keys.clear();pressed.clear();for(const k of input){keys.add(k);pressed.add(k);}updatePlayer(dt);},
-    pos(x,y){placeAt({x,y});snapCamera();}
+    pos(x,y){placeAt({x,y});snapCamera();},
+    partnerPos(x,y){if(!partner)throw Error("No partner");partner.x=x-partner.width/2;partner.y=y-partner.height;partner.vx=partner.vy=0;partner.grounded=true;},
+    frame(input,dt=1/120){keys.clear();pressed.clear();for(const k of input){keys.add(k);pressed.add(k);}update(dt);},
+    waitLevel:()=>new Promise(resolve=>{const check=()=>loadingLevel?setTimeout(check,5):resolve();check();})
   };
 }

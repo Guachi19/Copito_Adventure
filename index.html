@@ -39,6 +39,11 @@
           <button id="quick-suga" type="button" title="Invocar a Suga (F)" hidden>
             <img src="./src/assets/sprites/gata_idle.png" alt=""><span>Suga <kbd>F</kbd><small id="suga-status">Lista</small></span>
           </button>
+          <button id="quick-scout" type="button" hidden>Olfato (Q)</button>
+          <button id="quick-mice" type="button" hidden>Ratones (T)</button>
+          <button id="quick-split" type="button" hidden>Dividir (R)</button>
+          <button id="quick-focus" type="button" hidden>Cámara (C)</button>
+          <button type="button" data-key="KeyE" title="Entrar / interactuar">Entrar (E)</button>
         </nav>
         <div id="inventory-box" class="inventory-box" role="dialog" aria-modal="true" aria-labelledby="inventory-title" hidden>
           <section class="inventory-card">
@@ -56,7 +61,10 @@
             <button id="close-world-map" class="world-map-close" type="button" aria-label="Cerrar mapa">×</button>
             <p class="eyebrow">MAPA EL VOLADOR</p>
             <h2 id="world-map-title">Campus</h2>
-            <img src="./src/assets/maps/volador/map_background.png" alt="Mapa esquematico del Campus El Volador">
+            <div class="campus-map"><svg viewBox="0 0 1120 680" role="img" aria-label="Mapa esquemático del campus y estado de desbloqueo">
+              <g class="campus-paths" fill="none"><path d="M136 195H402V132H652H825V346H1000V580 M136 195V419H263V310H402V190 M263 419H371V438H487V580H660H825V346"/></g>
+              <g id="map-nodes"></g>
+            </svg></div>
             <div id="world-map-status" class="world-map-status"></div>
           </div>
         </div>
@@ -123,6 +131,10 @@
           </div>
         </div>
         <div id="touch-controls" class="touch-controls" aria-label="Controles táctiles">
+          <div id="touch-mice" class="touch-extra" hidden aria-label="Algodón">
+            <button data-key="KeyA">Alg. ◀</button><button data-key="KeyD">Alg. ▶</button><button data-key="KeyW">Alg. ↑</button><button data-key="KeyJ">Alg. ataque</button><button data-key="KeyK">Alg. dash</button><button data-key="KeyU">Misky ataque</button><button data-key="KeyL">Misky dash</button><button data-key="ArrowUp">Misky ↑</button>
+          </div>
+          <div id="touch-scout" class="touch-extra" hidden><button data-key="ArrowUp">Cámara ↑</button><button data-key="ArrowDown">Cámara ↓</button></div>
           <div class="touch-group">
             <button data-key="ArrowLeft" aria-label="Mover a la izquierda">◀</button>
             <button data-key="ArrowRight" aria-label="Mover a la derecha">▶</button>
