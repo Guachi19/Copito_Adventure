@@ -4,14 +4,25 @@ import {pathToFileURL} from "node:url";
 const root=process.argv[2] || process.cwd();
 const elems=new Map(); const no=()=>{};
 const ctx=new Proxy({measureText:()=>({width:100}),createLinearGradient:()=>({addColorStop:no})},{get:(o,k)=>o[k]??no});
-function elem(id){if(!elems.has(id)) elems.set(id,{hidden:true,width:960,height:540,events:{},style:{},classList:{add:no,remove:no,toggle:no},addEventListener(k,f){this.events[k]=f},getContext:()=>ctx,focus:no});return elems.get(id);}
+function elem(id){if(!elems.has(id)) elems.set(id,{hidden:true,width:960,height:540,events:{},style:{},classList:{add:no,remove:no,toggle:no},addEventListener(k,f){this.events[k]=f},getContext:()=>ctx,querySelector:()=>({getContext:()=>ctx}),focus:no});return elems.get(id);}
 globalThis.document={querySelector:elem,querySelectorAll:()=>[],addEventListener:no};
 globalThis.window=globalThis;window.addEventListener=no;window.setInterval=no;
 globalThis.location={search:"?unlock=1&debugLevel=1",href:"http://localhost/index.html"};
 const mem=new Map();globalThis.localStorage={getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v),removeItem:k=>mem.delete(k)};
 globalThis.Image=class {complete=true;naturalWidth=80;naturalHeight=56;async decode(){}};
 globalThis.fetch=async path=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(root+"/"+path,"utf8"))});
-globalThis.requestAnimationFrame=no;
+// Drive only cinematic rAF callbacks; the simulation uses explicit debug steps.
+const filmFrames=new Map();let filmId=0,filmNow=0;
+globalThis.requestAnimationFrame=fn=>{if(fn.name==="tick"){filmFrames.set(++filmId,fn);return filmId;}};
+globalThis.cancelAnimationFrame=id=>filmFrames.delete(id);
+globalThis.advanceTestFilm=async milliseconds=>{
+  await new Promise(resolve=>setImmediate(resolve));
+  for(let i=0;i<=milliseconds;i+=50){
+    const callbacks=[...filmFrames.values()];filmFrames.clear();
+    for(const callback of callbacks)callback(filmNow);
+    filmNow+=50;
+  }
+};
 await import(pathToFileURL(root+"/src/game.js"));
 elem("#new-game-button").events.click();
 await new Promise(r=>setTimeout(r,10));

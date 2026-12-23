@@ -7,19 +7,29 @@ const elems=new Map();
 const no=()=>{};
 const ctx=new Proxy({measureText:()=>({width:100}),createLinearGradient:()=>({addColorStop:no})},{get:(object,key)=>object[key]??no});
 function elem(id){
-  if(!elems.has(id))elems.set(id,{hidden:true,width:960,height:540,events:{},style:{},classList:{add:no,remove:no,toggle:no},addEventListener(key,handler){this.events[key]=handler},getContext:()=>ctx,focus:no});
+  if(!elems.has(id))elems.set(id,{hidden:true,width:960,height:540,events:{},style:{},classList:{add:no,remove:no,toggle:no},addEventListener(key,handler){this.events[key]=handler},getContext:()=>ctx,focus:no,children:[],value:"",dataset:{},querySelector(sel){return elem(id+" "+sel)},querySelectorAll(){return ["maps","checkpoints","events","combat"].map(tab=>Object.assign(elem("tab "+tab),{dataset:{tab}}))},appendChild(child){this.children.push(child)},replaceChildren(){this.children=[]},setSelectionRange:no});
   return elems.get(id);
 }
-globalThis.document={querySelector:elem,querySelectorAll:()=>[],addEventListener:no};
+let created=0;
+globalThis.document={querySelector:elem,querySelectorAll:()=>[],addEventListener:no,removeEventListener:no,createElement:tag=>elem(tag+(++created))};
 globalThis.window=globalThis;
-window.addEventListener=no;
+const handlers={};
+window.addEventListener=(key,fn)=>(handlers[key]??=[]).push(fn);
 window.setInterval=no;
 globalThis.location={search:"?unlock=1&dev=1",href:"http://localhost/index.html"};
 const mem=new Map();
 globalThis.localStorage={getItem:key=>mem.get(key)||null,setItem:(key,value)=>mem.set(key,value),removeItem:key=>mem.delete(key)};
 globalThis.Image=class{complete=true;naturalWidth=80;naturalHeight=56;async decode(){}};
 globalThis.fetch=async file=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(root+"/"+file,"utf8"))});
-globalThis.requestAnimationFrame=no;
+const raf=new Map();let serial=0,now=0;
+globalThis.requestAnimationFrame=fn=>{if(fn.name==="tick"){raf.set(++serial,fn);return serial;}};
+globalThis.cancelAnimationFrame=id=>raf.delete(id);
+const advance=async ms=>{
+  await new Promise(resolve=>setImmediate(resolve));
+  for(let t=0;t<=ms;t+=50){const pending=[...raf.values()];raf.clear();for(const fn of pending)fn(now);now+=50;}
+};
+const key=(code,target)=>{const event={code,key:code==="KeyJ"?"j":code,preventDefault(){this.defaultPrevented=true},stopPropagation(){this.stopped=true}};target?.events.keydown?.(event);if(!event.stopped)for(const fn of handlers.keydown||[])fn(event);return event;};
+
 
 await import(pathToFileURL(root+"/src/game.js").href);
 assert(window.__copitoDev,"El modo desarrollador debe exponerse solo con dev=1");
@@ -36,4 +46,38 @@ await window.__copitoDev.executeCommand("map agora");
 assert.equal(window.__copitoDev.executeCommand("debug coords on"),"Debug coords: on");
 assert.equal(window.__copitoDev.executeCommand("debug hitboxes on"),"Debug hitboxes: on");
 
+// Reproduce the real keyboard propagation path, not only executeCommand().
+await new Promise(resolve=>setImmediate(resolve));
+const dev=window.__copitoDev;
+const overlay=elem("div1"),input=overlay.querySelector("#dev-input");
+assert((await dev.executeCommand("event list")).split("\n").filter(x=>x==="bloque_14/misty_memory").length===1);
+assert.deepEqual(dev.candidates("event activate mist"),["misty_memory"]);
+key("F2");
+assert(!overlay.hidden);
+elem("tab events").events.click();
+assert(overlay.querySelector("#dev-panel-list").children.some(b=>b.textContent==="bloque_14/misty_memory"));
+input.value="event activate mist";key("Tab",input);assert.equal(input.value,"event activate misty_memory");
+assert(key("Enter",input).stopped,"Enter must not bubble to advanceDialogue");
+await advance(100);
+assert(overlay.hidden,"activation reveals the cinematic");
+assert.equal(elem("#dialogue-name").textContent,"XAMANTHA");
+assert(elem("#dialogue-button").disabled);
+key("F2");assert(!overlay.hidden);
+await advance(10000);
+assert.equal(elem("#dialogue-name").textContent,"XAMANTHA","no elapsed time behind F2");
+key("F2",input);await advance(3000);assert(overlay.hidden);
+assert.equal(elem("#dialogue-name").textContent,"XAMANTHA");
+key("Enter");assert.equal(elem("#dialogue-name").textContent,"XAMANTHA");
+await advance(1900);assert.equal(elem("#dialogue-name").textContent,"MISTY");
+assert(elem("#dialogue-button").disabled);await advance(5000);assert(!elem("#dialogue-button").disabled);
+key("Enter");assert(elem("#dialogue-box").hidden);
+assert.equal(JSON.parse(mem.get("copito-adventure-dev-save-v1")).progression.story_misty_memory,false,"preview cannot mark the story complete");
+await dev.executeCommand("event activate misty_memory");await advance(100);
+assert.equal(elem("#dialogue-name").textContent,"XAMANTHA");
+await dev.executeCommand("event reset misty_memory");assert(elem("#dialogue-box").hidden);
+key("F2");elem("tab events").events.click();
+overlay.querySelector("#dev-panel-list").children.find(b=>b.textContent==="bloque_14/misty_memory").events.click();
+await advance(100);assert.equal(elem("#dialogue-name").textContent,"XAMANTHA");
+assert(overlay.hidden);
+console.log("Misty: Enter propagation, F2 pause, one canvas, auto dialogue, reset and graphical panel OK");
 console.log("Dev console: save aislado, ayuda, invulnerabilidad, velocidad y debug OK");

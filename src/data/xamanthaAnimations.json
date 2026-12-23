@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "stage": {
     "width": 720,
     "height": 242,
@@ -17,13 +17,16 @@
   "animations": {
     "labWalk": { "atlas": "lab", "frames": [0, 1, 2, 3], "frameMs": 155, "loop": true },
     "placeBackpack": { "atlas": "lab", "frames": [4, 5, 6, 7], "frameMs": 315, "loop": false },
+    "labStop": { "atlas": "lab", "frames": [0], "frameMs": 1000, "loop": false },
     "labIdle": { "atlas": "lab", "frames": [7], "frameMs": 1000, "loop": false },
     "casualIdle": { "atlas": "casual", "frames": [1], "frameMs": 1000, "loop": false },
     "casualWalk": { "atlas": "casual", "frames": [0, 1, 2, 3], "frameMs": 155, "loop": true }
   },
+  "sequences": { "mistyMemory": ["deposit", "departure"] },
   "clips": {
     "deposit": [
       { "animation": "labWalk", "durationMs": 2200, "fromX": 48, "toX": 284 },
+      { "animation": "labStop", "durationMs": 250, "fromX": 284, "toX": 284 },
       { "animation": "placeBackpack", "durationMs": 1260, "fromX": 284, "toX": 284, "showBackpackAfterMs": 630 },
       { "animation": "labIdle", "durationMs": 400, "fromX": 284, "toX": 284, "backpack": true },
       { "animation": "casualIdle", "durationMs": 640, "fromX": 284, "toX": 284, "backpack": true, "transition": "outfit" }
@@ -31,7 +34,7 @@
     "departure": [
       { "animation": "casualIdle", "durationMs": 400, "fromX": 284, "toX": 284, "backpack": true },
       { "animation": "casualWalk", "durationMs": 3200, "fromX": 284, "toX": 770, "backpack": true },
-      { "animation": "casualIdle", "durationMs": 750, "fromX": 770, "toX": 770, "backpack": true }
+      { "animation": "casualIdle", "durationMs": 1000, "fromX": 770, "toX": 770, "backpack": true }
     ]
   }
 }

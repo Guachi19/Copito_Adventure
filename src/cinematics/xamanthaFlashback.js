@@ -1,12 +1,16 @@
 import definition from "../data/xamanthaAnimations.json" with { type: "json" };
 export const xamanthaAnimation = definition;
 
+function segmentsFor(clip) {
+  return definition.sequences?.[clip]?.flatMap(name => definition.clips[name]) || definition.clips[clip];
+}
+
 export function clipDuration(clip) {
-  return (definition.clips[clip] || []).reduce((duration, segment) => duration + segment.durationMs, 0);
+  return (segmentsFor(clip) || []).reduce((duration, segment) => duration + segment.durationMs, 0);
 }
 
 export function sampleFlashback(clip, milliseconds) {
-  const segments = definition.clips[clip];
+  const segments = segmentsFor(clip);
   if (!segments?.length) throw new RangeError("Cinemática desconocida: " + clip);
   const total = clipDuration(clip);
   let time = Math.max(0, Math.min(total, Number(milliseconds) || 0));
@@ -88,33 +92,56 @@ export function preloadXamanthaFlashback() {
   return loadImages().then(() => true).catch(() => false);
 }
 
-// Called after the dialogue creates its canvas; the returned cleanup also
-// cancels animation frames when a card is skipped or closed.
-export function playXamanthaFlashback(canvas, clip) {
-  if (!canvas?.getContext) return () => {};
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return () => {};
+// A visible-time clock: neither loading, an obscured frame, nor a suspended tab
+// may consume part of the cinematic. Limit long frame gaps to avoid skipping poses.
+export function createFlashbackClock(total) {
+  let elapsed = 0, previous = null;
+  return {
+    tick(now, visible = true) {
+      if (!visible) previous = null;
+      else {
+        if (previous !== null) elapsed = Math.min(total, elapsed + Math.max(0, Math.min(100, now - previous)));
+        previous = now;
+      }
+      return elapsed;
+    },
+    pause() { previous = null; }
+  };
+}
+
+export function playXamanthaFlashback(canvas, clip, {isVisible = () => true, onProgress, onComplete, onError} = {}) {
+  const ctx = canvas?.getContext?.("2d");
+  if (!ctx) { onError?.(); return () => {}; }
   let active = true, frameId = null;
   const total = clipDuration(clip);
-  const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const clock = createFlashbackClock(total);
+  const pause = () => clock.pause();
+  document.addEventListener?.("visibilitychange", pause);
   loadImages().then(images => {
     if (!active) return;
-    const start = performance.now();
     const tick = (now) => {
       if (!active) return;
-      const elapsed = reducedMotion ? total : Math.min(total, now - start);
-      drawFlashbackFrame(ctx, images, clip, elapsed);
-      if (elapsed < total) frameId = requestAnimationFrame(tick);
+      const visible = !document.hidden && isVisible();
+      const elapsed = clock.tick(now, visible);
+      if (visible) {
+        const state = drawFlashbackFrame(ctx, images, clip, elapsed);
+        onProgress?.(elapsed, state);
+        if (elapsed >= total) { onComplete?.(); return; }
+      }
+      frameId = requestAnimationFrame(tick);
     };
-    tick(start);
-  }).catch(() => {
+    // The first visible rAF renders time zero, even if decoding was slow.
+    frameId = requestAnimationFrame(tick);
+  }).catch(error => {
     if (!active) return;
     ctx.fillStyle = "#372f45";ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.fillStyle = "#f4e9ff";ctx.font = "16px sans-serif";ctx.textAlign = "center";
     ctx.fillText("Recuerdo no disponible",canvas.width/2,canvas.height/2);
+    onError?.(error);
   });
   return () => {
     active = false;
+    document.removeEventListener?.("visibilitychange", pause);
     if (frameId !== null) globalThis.cancelAnimationFrame?.(frameId);
   };
 }

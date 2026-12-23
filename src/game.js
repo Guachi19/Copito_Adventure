@@ -1,7 +1,7 @@
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
 import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
-import { storyScenes } from "./data/storyScenes.js?v=2";
+import { storyScenes } from "./data/storyScenes.js?v=3";
 import { playXamanthaFlashback, preloadXamanthaFlashback, xamanthaAnimation } from "./cinematics/xamanthaFlashback.js";
 import { drawCampusArt } from "./world/campusArt.js?v=2";
 import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
@@ -294,6 +294,7 @@ let shake = 0;
 let introActive = true;
 let titleScreenActive = true;
 let activeDialogue = null;
+let flashbackRunning = false, devConsoleVisible = false, devMistyManual = false;
 let dialogueLineIndex = 0;
 let coliseoArrivalX = null;
 const devOverlay = {
@@ -328,7 +329,7 @@ function updateUnlockScreen() {
   } else {
     unlockScreen.hidden = true;
     pauseButton.disabled = false;
-    if (gameMenu.hidden && worldMapBox.hidden && inventoryBox.hidden && !titleScreenActive && !activeDialogue && !loadingLevel) paused = false;
+    if (gameMenu.hidden && worldMapBox.hidden && inventoryBox.hidden && !titleScreenActive && !activeDialogue && !loadingLevel && !devConsoleVisible) paused = false;
   }
 }
 
@@ -982,7 +983,7 @@ function checkColiseoScene(){
 function interactMap() {
   if(checkColiseoScene())return;
   if(currentArea==="bloque_14"&&progression.b14_coliseo_clue&&!progression.story_b14_backpack&&playStory("b14Backpack","story_b14_backpack",()=>playColiseoSuggestion()))return;
-  if(currentArea==="bloque_14"&&progression.misty_roster&&!progression.story_misty_memory&&playStory("mistyMemory","story_misty_memory"))return;
+  if(currentArea==="bloque_14"&&progression.misty_roster&&!progression.story_misty_memory&&!(DEV_ENABLED&&devMistyManual)&&playStory("mistyMemory","story_misty_memory"))return;
   for(const npc of activeLevel.objects.storyNpc||[]){
     const p=npc.properties;
     if(!requirementsMet(p.requires)||progression[p.flag]||!activeActors().some(a=>actorNear(a,npc,80)))continue;
@@ -1149,7 +1150,7 @@ function updatePlayer(dt) {
 }
 
 function update(dt) {
-  if (paused || introActive || activeDialogue || loadingLevel || !activeLevel) {
+  if (paused || devConsoleVisible || introActive || activeDialogue || loadingLevel || !activeLevel) {
     syncQuickActions();
     pressed.clear();
     return;
@@ -1630,6 +1631,7 @@ let stopFlashback = () => {};
 function renderDialogueEnsemble(config){
   stopFlashback();
   stopFlashback = () => {};
+  flashbackRunning = false;
   const group=Array.isArray(config.portraits)&&config.portraits.length>0;
   dialogueBox.classList.toggle("ensemble-dialogue",group);
   dialogueBox.classList.toggle("coliseo-cutaway",Boolean(config.scene));
@@ -1640,7 +1642,27 @@ function renderDialogueEnsemble(config){
   dialogueVignette.hidden=!config.vignette;
   dialogueVignette.innerHTML=config.vignette==="pat-head"?'<img class="cinematic-art" src="'+config.illustration+'" alt="Xamantha acaricia a Copito">':config.vignette==="xamantha-flashback"?'<canvas class="flashback-canvas" data-clip="'+config.flashbackClip+'" width="'+xamanthaAnimation.stage.width+'" height="'+xamanthaAnimation.stage.height+'" role="img" aria-label="Recuerdo de Xamantha: deja su mochila y sale con ropa casual"></canvas>':"";
   if (config.vignette==="xamantha-flashback") {
-    stopFlashback=playXamanthaFlashback(dialogueVignette.querySelector?.("canvas"),config.flashbackClip);
+    flashbackRunning = Boolean(config.timedLines);
+    const finish = () => {
+      if (activeDialogue !== config) return;
+      flashbackRunning = false;
+      dialogueLineIndex = config.lines.length - 1;
+      renderDialogueLine();
+    };
+    stopFlashback=playXamanthaFlashback(dialogueVignette.querySelector?.("canvas"),config.flashbackClip,{
+      isVisible: () => activeDialogue === config && !dialogueBox.hidden && !devConsoleVisible,
+      onProgress: elapsed => {
+        if (activeDialogue !== config || !config.timedLines) return;
+        let index = 0;
+        while (index + 1 < config.timedLines.length && elapsed >= config.timedLines[index+1]) index++;
+        if (index !== dialogueLineIndex) {dialogueLineIndex=index;renderDialogueLine();}
+      },
+      onComplete: finish,
+      onError: () => {
+        // Still allow reading both original lines if graphics cannot be decoded.
+        queueMicrotask(() => {if (activeDialogue === config) {flashbackRunning=false;renderDialogueLine();}});
+      },
+    });
   }
   dialogueMemory.hidden=true;dialogueMemory.innerHTML="";
   dialogueEnsemble.innerHTML=group?config.portraits.map(p=>'<figure><img src="'+p.src+'" alt="'+p.name+' riéndose"><figcaption>'+p.name+'</figcaption></figure>').join(""):"";
@@ -1655,9 +1677,11 @@ function renderDialogueLine() {
   dialoguePortrait.alt = (data.portraitAlt || config.portraitAlt || config.name) +
     (data.expression ? " · " + data.expression : "");
   dialogueText.textContent = data.text;
+  dialogueBox.classList.toggle("cat-dialogue", (data.theme || config.theme) === "cat");
   dialogueMemory.hidden=!data.memory;
   dialogueMemory.innerHTML=data.memory?'<img src="'+data.memory+'" alt="Recuerdo de Xamantha">':"";
-  dialogueButton.textContent = dialogueLineIndex === config.lines.length - 1 ? (config.continueLabel || "Cerrar") : "Continuar";
+  dialogueButton.disabled = flashbackRunning;
+  dialogueButton.textContent = flashbackRunning ? "Recuerdo en curso…" : dialogueLineIndex === config.lines.length - 1 ? (config.continueLabel || "Cerrar") : "Continuar";
 }
 
 function openDialogue(config) {
@@ -1673,7 +1697,7 @@ function openDialogue(config) {
   keys.clear();
   pressed.clear();
   syncQuickActions();
-  dialogueButton.focus();
+  if(!flashbackRunning)dialogueButton.focus();
   return true;
 }
 
@@ -1686,7 +1710,7 @@ function playAgoraStory(scene, flag) {
 }
 
 function advanceDialogue() {
-  if (!activeDialogue) return;
+  if (!activeDialogue || flashbackRunning || devConsoleVisible) return;
   if (dialogueLineIndex < activeDialogue.lines.length - 1) {
     dialogueLineIndex += 1;
     renderDialogueLine();
@@ -1695,7 +1719,7 @@ function advanceDialogue() {
   closeDialogue();
 }
 
-function closeDialogue() {
+function closeDialogue(complete = true) {
   if (!activeDialogue) return;
   const onClose = activeDialogue.onClose;
   activeDialogue = null;
@@ -1709,7 +1733,7 @@ function closeDialogue() {
   keys.clear();
   pressed.clear();
   lastTime = performance.now();
-  if (onClose) onClose();
+  if (complete && onClose) onClose();
   syncQuickActions();
 }
 
@@ -1741,7 +1765,7 @@ function closeWorldMap() {
 }
 
 window.addEventListener("keydown", (event) => {
-  if (titleScreenActive || locked) return;
+  if (titleScreenActive || locked || devConsoleVisible || event.defaultPrevented || event.code === "F2") return;
   if (event.code === "Escape" && !activeDialogue) {
     if (!inventoryBox.hidden) { closeInventory(); return; }
     if (!worldMapBox.hidden) { closeWorldMap(); return; }
@@ -1861,6 +1885,8 @@ document.querySelectorAll("[data-key]").forEach((button) => {
 });
 
 function resetCurrentGame() {
+  if(activeDialogue) closeDialogue(false);
+  devMistyManual=false;
   mistyMode=false;setBody(false);mouseMode=false;split=false;partner=null;scout=false;focusMouse=false;puzzleHold={};visited.clear();visited.add("agora");
   player.x = 96;
   player.y = 344;
@@ -1996,11 +2022,20 @@ if (DEV_ENABLED) {
     coliseo: "./src/assets/maps/coliseo/coliseo_progression.json",
     bloque_16: "./src/assets/maps/bloque_16/bloque_16_progression.json",
   };
-  const devRegistries = { maps:Object.keys(DEV_MAPS), checkpoints:[], events:[], dialogues:[], combats:[], rooms:[] };
+  const devRegistries = { maps:Object.keys(DEV_MAPS), checkpoints:[], events:[{area:"bloque_14",id:"misty_memory",record:{type:"event",id:"misty_memory",properties:{sets:"story_misty_memory"}}}], dialogues:[], combats:[], rooms:[] };
   const devHistory=[];
   let devUi=null;
   let devHistoryIndex=-1;
   let devPanelTab="maps";
+
+  function setDevConsoleVisible(open) {
+    devConsoleVisible = open;
+    if (devUi) devUi.root.hidden = !open;
+    paused = open || Boolean(activeDialogue) || !gameMenu.hidden || !worldMapBox.hidden || !inventoryBox.hidden;
+    keys.clear();pressed.clear();
+    if (open && devUi) {devUi.input.focus();devRenderPanel();}
+    else if (activeDialogue && !flashbackRunning) dialogueButton.focus();
+  }
 
   function devEnableGame() {
     titleScreen.hidden=true;
@@ -2125,24 +2160,27 @@ if (DEV_ENABLED) {
   }
 
   async function devEvent(action,id) {
-    if(action==="list")return [...devRegistries.events.map(e=>e.area+"/"+e.id),"bloque_14/misty_memory"].join("\n");
+    if(action==="list")return devRegistries.events.map(e=>e.area+"/"+e.id).join("\n");
 
     if(id==="misty_memory"){
       if(action==="activate"){
         devEnableGame();
-        if(activeDialogue)closeDialogue();
-        progression.story_misty_memory=false;
-
-        if(!playStory("mistyMemory","story_misty_memory")){
+        if(activeDialogue)closeDialogue(false);
+        if (!activeLevel) await devMap(currentArea);
+        gameMenu.hidden=worldMapBox.hidden=inventoryBox.hidden=true;
+        devMistyManual=true;
+        // Release the overlay before beginning the first visible frame.
+        setDevConsoleVisible(false);
+        if(!playColiseoCards(openDialogue,storyScenes.mistyMemory)){
           throw new Error("No se pudo iniciar el recuerdo de Misty");
         }
-
-        return "Cinematica de Xamantha iniciada";
+        return "Cinemática de Xamantha iniciada";
       }
-
       if(action==="reset"){
-        if(activeDialogue)closeDialogue();
+        if(activeDialogue?.flashbackClip==="mistyMemory")closeDialogue(false);
+        devMistyManual=true;
         progression.story_misty_memory=false;
+        paused=devConsoleVisible||Boolean(activeDialogue);
         saveGame();
         return "Recuerdo de Misty reiniciado";
       }
@@ -2246,7 +2284,7 @@ if (DEV_ENABLED) {
       case "heal": player.health=player.maxHealth;saveGame();return "Vida recuperada";
       case "speed": {const speed=Number(rest[0]);if(!Number.isFinite(speed)||speed<=0)throw new Error("Velocidad inválida");devOverlay.speed=speed;player.speed=speed;return "Velocidad: "+speed+" px/s";}
       case "debug": {const name=rest[0],value=rest[1];if(!(name in devOverlay)||value===undefined)throw new Error("Uso: debug <hitboxes|collisions|coords|fps|state> on|off");devOverlay[name]=value==="on";return "Debug "+name+": "+(devOverlay[name]?"on":"off");}
-      case "panel": devPanelTab=rest[0]||"maps";devRenderPanel();if(devUi)devUi.root.hidden=false;return "Panel visual abierto";
+      case "panel": devPanelTab=rest[0]||"maps";devRenderPanel();if(devUi)setDevConsoleVisible(true);return "Panel visual abierto";
       case "save": saveGame();return "Partida de prueba guardada en "+DEV_SAVE_KEY;
       case "reset": localStorage.removeItem(DEV_SAVE_KEY);resetCurrentGame();devEnableGame();switchLevel("agora");return "Partida de prueba reiniciada";
       default: throw new Error("Comando desconocido: "+command+" (usa help)");
@@ -2261,7 +2299,7 @@ if (DEV_ENABLED) {
     if(command==="map")return devRegistries.maps.filter(v=>v.startsWith(parts[1]||""));
     if(command==="tp"){const activeIds=Object.values(activeLevel?.objects||{}).flat().map(o=>o.id).filter(Boolean);return [...devRegistries.maps,...activeIds].filter(v=>String(v).startsWith(parts[1]||""));}
     if(command==="checkpoint")return parts.length===2?["list","load","reset"]:devRegistries.checkpoints.map(c=>c.id);
-    if(command==="event")return parts.length===2?["list","activate","reset"]:devRegistries.events.map(e=>e.id);
+    if(command==="event")return parts.length===2?["list","activate","reset"].filter(v=>v.startsWith(parts[1])):devRegistries.events.map(e=>e.id).filter(v=>v.startsWith(parts[2]||""));
     if(command==="dialogue")return parts.length===2?["list","activate","reset"]:devRegistries.dialogues.map(d=>d.id);
     if(command==="combat")return parts.length===2?["list","start","reset"]:devRegistries.combats.map(c=>c.id);
     if(command==="unlock")return parts.length===2?["all","character","item","ability","permission"]:parts[1]==="character"?["copito","algodon","misky","suga","misty","julian"]:parts[1]==="item"?GADGET_IDS:["dash","double_jump","long_dash","wall_grip","pebble","barrier","mouse_dash","mouse_pogo","mouse_charge","suga"];
@@ -2307,9 +2345,11 @@ if (DEV_ENABLED) {
     const canvasWrap=document.querySelector(".canvas-wrap");if(canvasWrap)canvasWrap.appendChild(root);
     devUi={root,tabs:{},output:root.querySelector("#dev-output"),input:root.querySelector("#dev-input"),list:root.querySelector("#dev-panel-list")};
     root.querySelectorAll("[data-tab]").forEach(button=>{devUi.tabs[button.dataset.tab]=button;button.addEventListener("click",()=>{devPanelTab=button.dataset.tab;devRenderPanel();});});
-    root.querySelector(".dev-close").addEventListener("click",()=>{root.hidden=true;paused=false;});
+    root.querySelector(".dev-close").addEventListener("click",()=>setDevConsoleVisible(false));
     devUi.input.addEventListener("keydown",(event)=>{
-      if(event.key==="Enter"){event.preventEventDefault?.();event.preventDefault();const line=devUi.input.value.trim();if(line){void devRun(line);}devUi.input.value="";}
+      if(event.code==="F2")return;
+      event.stopPropagation();
+      if(event.key==="Enter"){event.preventDefault();const line=devUi.input.value.trim();if(line){void devRun(line);}devUi.input.value="";}
       else if(event.key==="ArrowUp"){event.preventDefault();if(devHistoryIndex>0)devHistoryIndex-=1;devUi.input.value=devHistory[devHistoryIndex]||"";devUi.input.setSelectionRange(devUi.input.value.length,devUi.input.value.length);}
       else if(event.key==="ArrowDown"){event.preventDefault();if(devHistoryIndex<devHistory.length)devHistoryIndex+=1;devUi.input.value=devHistoryIndex<devHistory.length?devHistory[devHistoryIndex]:"";devUi.input.setSelectionRange(devUi.input.value.length,devUi.input.value.length);}
       else if(event.key==="Tab"){event.preventDefault();const candidates=devCandidates(devUi.input.value);if(candidates.length===1)devUi.input.value=devUi.input.value.trim().split(/\s+/).slice(0,-1).concat(candidates[0]).join(" ").replace(/ $/,"");}
@@ -2322,16 +2362,13 @@ if (DEV_ENABLED) {
       event.preventDefault();
       if(!devUi)return;
       devEnableGame();
-      devUi.root.hidden=!devUi.root.hidden;
-      paused=!devUi.root.hidden;
-      keys.clear();pressed.clear();
-      if(!devUi.root.hidden){devUi.input.focus();devRenderPanel();}
-      else{paused=false;}
+      setDevConsoleVisible(!devConsoleVisible);
     }
   });
 
   window.__copitoDev = {
     registries:devRegistries,
+    candidates:devCandidates,
     execute:devRun,
     executeCommand:devExecute,
     overlay:devOverlay,

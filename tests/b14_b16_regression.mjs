@@ -62,8 +62,8 @@ for(const e of state().enemies.filter(e=>e.persistent&&e.alive)){
 }
 assert(state().progression.b14_arena_clear);
 d.go("b14_misty");step("KeyE");assert(state().mistyMode&&state().progression.misty_claw);
-assert.equal(el("#dialogue-text").textContent,"Ay no, que pereza no quiero ir Juli...");assert(el("#dialogue-vignette").innerHTML.includes('data-clip="deposit"'));el("#dialogue-button").events.click();
-assert.equal(el("#dialogue-name").textContent,"MISTY");assert(el("#dialogue-vignette").innerHTML.includes('data-clip="departure"'));assert(el("#dialogue-text").textContent.includes("Encontré a Xamantha guardando algo"));el("#dialogue-button").events.click();
+assert.equal(el("#dialogue-text").textContent,"Ay no, que pereza no quiero ir Juli...");assert(el("#dialogue-vignette").innerHTML.includes('data-clip="mistyMemory"'));el("#dialogue-button").events.click();assert.equal(el("#dialogue-name").textContent,"XAMANTHA");await advanceTestFilm(4800);
+assert.equal(el("#dialogue-name").textContent,"MISTY");assert(el("#dialogue-vignette").innerHTML.includes('data-clip="mistyMemory"'));assert(el("#dialogue-text").textContent.includes("Encontré a Xamantha guardando algo"));el("#dialogue-button").events.click();assert(!state().progression.story_misty_memory);await advanceTestFilm(4800);el("#dialogue-button").events.click();assert(state().progression.story_misty_memory);
 d.go("b14_checkpoint_rescue");step();assert.equal(state().checkpoint,"b14_checkpoint_rescue");
 d.hurtPlayer(2);step("KeyF");assert.equal(state().castActor,"Misty");for(let i=0;i<180;i++)d.tick();assert.equal(state().player.health,5);
 step("KeyV");assert(!state().mistyMode);step("KeyT");assert(state().mouseMode);

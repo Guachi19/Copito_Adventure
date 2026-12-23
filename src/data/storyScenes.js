@@ -1,4 +1,5 @@
 // Las escenas son datos; el motor conserva el control de las transiciones.
+import { clipDuration } from "../cinematics/xamanthaFlashback.js";
 import { petDialogueLine } from "./portraits.js";
 const portrait = "./src/assets/portraits/";
 const human = (name, file, text, extra = {}) => ({
@@ -16,14 +17,15 @@ export const storyScenes = {
   ],
   b21End: [human("ALCIDES", "alcides_angry.png", "Agh, alguien rompió las computadoras del 2do y 4to piso, ahora hay que repararlo")],
   b20Alcides: [human("ALCIDES", "alcides_portrait.png", "Mire que había un gato por aquí, compre unos chumrus pero no sé lo he podido dar, me pregunto dónde estará, casi seguro entro al bloque 14")],
-  mistyMemory: [
-    human("XAMANTHA", "xamantha_angry.png", "Ay no, que pereza no quiero ir Juli...", {
-      scene: "Recuerdo de Misty", vignette: "xamantha-flashback", flashbackClip: "deposit",
-    }),
-    {name: "MISTY", theme: "cat", scene: "Recuerdo de Misty", vignette: "xamantha-flashback", flashbackClip: "departure", lines: [
-      petDialogueLine("misty", "worried", "Encontré a Xamantha guardando algo en el otro lado del bloque, pero como estaba sucia, me venía a bañar cuando rompí algo y los Alcides bot llegaron para atacarme"),
-    ]},
-  ],
+  mistyMemory: [{
+    name: "XAMANTHA", portrait: portrait + "xamantha_angry.png",
+    scene: "Recuerdo de Misty", vignette: "xamantha-flashback", flashbackClip: "mistyMemory",
+    timedLines: [0, clipDuration("deposit")],
+    lines: [
+      "Ay no, que pereza no quiero ir Juli...",
+      {...petDialogueLine("misty", "worried", "Encontré a Xamantha guardando algo en el otro lado del bloque, pero como estaba sucia, me venía a bañar cuando rompí algo y los Alcides bot llegaron para atacarme"), theme: "cat"},
+    ],
+  }],
   b14Backpack: [
     human("SUGA", "gata_portrait.png", "¡Es la mochila de Xamantha! Seguramente se fue a buscar a Julián.", {theme: "cat"}),
   ],
