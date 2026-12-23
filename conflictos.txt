@@ -1,0 +1,171 @@
+﻿diff --cc index.html
+index f89f77f,4fec88a..0000000
+--- a/index.html
++++ b/index.html
+@@@ -8,9 -8,7 +8,13 @@@
+        content="Esqueleto de un metroidvania para navegador, listo para GitHub Pages."
+      />
+      <title>Copito Adventure</title>
+++<<<<<<< HEAD
+ +    <link rel="stylesheet" href="./styles.css?v=18" />
+ +    <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
+ +    <link rel="stylesheet" href="./src/world/coliseoScene.css?v=3" />
+++=======
++     <link rel="stylesheet" href="./styles.css?v=19" />
+++>>>>>>> feature/dev-tools
+    </head>
+    <body>
+      <main class="game-shell">
+@@@ -189,6 -173,6 +193,10 @@@
+        </section>
+      </main>
+  
+++<<<<<<< HEAD
+ +    <script type="module" src="./src/game.js?v=22"></script>
+++=======
++     <script type="module" src="./src/game.js?v=19"></script>
+++>>>>>>> feature/dev-tools
+    </body>
+  </html>
+diff --cc src/game.js
+index ae530d8,a8734a7..0000000
+--- a/src/game.js
++++ b/src/game.js
+@@@ -278,11 -236,9 +281,11 @@@ const progression = 
+    misty_claw: false,
+    b14_arena_clear: false,
+    b14_coliseo_clue: false,
+ +  coliseo_suggestion_seen: false,
+ +  coliseo_scene_seen: false,
+    b16_permit_b19: false,
+  };
+- let locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
++ let locked = !DEV_UNLOCK && !DEV_ENABLED && Date.now() < UNLOCK_DATE.getTime();
+  let paused = true;
+  let lastTime = performance.now();
+  let message = "";
+@@@ -292,10 -248,19 +295,23 @@@ let introActive = true
+  let titleScreenActive = true;
+  let activeDialogue = null;
+  let dialogueLineIndex = 0;
+++<<<<<<< HEAD
+ +let coliseoArrivalX = null;
+++=======
++ const devOverlay = {
++   hitboxes: false,
++   collisions: false,
++   coords: false,
++   fps: false,
++   state: false,
++   invincible: false,
++   speed: 240,
++   fpsValue: 0,
++ };
+++>>>>>>> feature/dev-tools
+  
+  function updateUnlockScreen() {
+-   locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
++   locked = !DEV_UNLOCK && !DEV_ENABLED && Date.now() < UNLOCK_DATE.getTime();
+  
+    if (locked) {
+      unlockScreen.hidden = false;
+@@@ -1472,44 -1169,60 +1501,75 @@@ function drawLevelEnemies() 
+  }
+  
+  function drawHud() {
+ -  ctx.fillStyle = "rgba(8, 10, 18, 0.78)";
+ -  ctx.fillRect(22, 20, mouseMode?260:230, mouseMode?78:66);
+ -  ctx.fillStyle = "#eaf0ff";
+ -  ctx.font = "700 14px system-ui";
+ -  ctx.fillText(mouseMode?"ALGOD├ôN + MISKY":"COPITO", 38, 42);
+ -  if(scout){ctx.fillStyle="#b6e9d6";ctx.fillText("OLFATO ACTIVO ┬╖ Q para volver",300,42);}
+ -
+ -  for (let i = 0; i < player.maxHealth; i += 1) {
+ -    ctx.fillStyle = i < player.health ? "#f06b82" : "#454c67";
+ -    ctx.fillRect(38 + i * 25, 54, 18, 18);
+ -  }
+ -
+ -  ctx.fillStyle = "#8ea2ff";
+ -  ctx.font = "600 13px system-ui";
+ -  if (mouseMode) {
+ -    ctx.fillText("Vida compartida "+player.health+"/"+player.maxHealth, 38, 89);
+ -    ctx.fillStyle="#bac5e8";
+ -    ctx.fillText("C├ímara: "+actorName(focusMouse&&partner?partner:player),169,63);
+ -    ctx.fillText("Monedas: "+money,38,112);
+ -  } else {
+ -    ctx.fillText(player.hasDash ? "HABILIDAD: DASH" : "HABILIDAD: ---", 140, 42);
+ -    ctx.fillStyle = "#bac5e8";
+ -    ctx.fillText(player.hasDash ? "ORBE CONSEGUIDO" : "BUSCA EL ORBE", 140, 63);
+ -    ctx.fillText("Monedas: "+money, 38, 100);
+ +  ctx.save();
+ +  const areaName=({agora:"├üGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",coliseo:"COLISEO",intercampus:"INTERCAMPUS"})[currentArea]||"CAMPUS";
+ +  const objective=currentArea==="bloque_14"&&!progression.misty_roster
+ +    ?"Arena ┬╖ "+levelEnemies.filter(e=>e.persistent&&!e.alive).length+"/12"
+ +    :currentArea==="bloque_16"?"Circuitos ┬╖ "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3":"";
+ +  const w=mouseMode?248:225,h=objective?133:110;
+ +  ctx.fillStyle="#1b3027";ctx.fillRect(15,15,w,h);
+ +  ctx.fillStyle="#dcae58";ctx.fillRect(15,15,w,3);ctx.fillRect(15,18,3,h-3);
+ +  ctx.fillStyle="#fff0cd";ctx.font="700 13px system-ui";
+ +  ctx.fillText(mouseMode?"ALGOD├ôN + MISKY":mistyMode?"MISTY":"COPITO",28,36);
+ +  ctx.fillStyle="#e5c17a";ctx.font="700 11px system-ui";ctx.fillText(areaName,28,51);
+ +  // Pixel hearts remain unmistakable against the much brighter scene.
+ +  const pixels=["0110110","1111111","1111111","0111110","0011100","0001000"];
+ +  for(let i=0;i<player.maxHealth;i++){
+ +    ctx.fillStyle=i<player.health?"#ee8277":"#596d60";
+ +    for(let y=0;y<pixels.length;y++)for(let x=0;x<7;x++){
+ +      if(pixels[y][x]==="1")ctx.fillRect(28+i*21+x*2,61+y*2,2,2);
+ +    }
+    }
+ +  ctx.font="600 12px system-ui";ctx.fillStyle="#f5e6c6";
+ +  ctx.fillText("Monedas: "+money,28,91);
+ +  ctx.fillStyle="#c9ddc5";
+ +  ctx.fillText(mouseMode?"C├ímara: "+actorName(focusMouse&&partner?partner:player):mistyMode?"J ┬╖ Garra / K ┬╖ Dash":player.hasDash?"K ┬╖ Dash":"Busca el orbe",28,109);
+ +  if(objective){ctx.fillStyle="#ffdc86";ctx.fillText(objective,28,132);}
+ +  if(scout){
+ +    ctx.fillStyle="#29463b";ctx.fillRect(15,15+h+4,210,24);
+ +    ctx.fillStyle="#e3f4ce";ctx.fillText("OLFATO ACTIVO ┬╖ Q: volver",28,15+h+20);
+ +  }
+++<<<<<<< HEAD
+ +  if(messageTimer>0){
+ +    ctx.font="700 14px system-ui";
+ +    const width=Math.min(VIEW_WIDTH-32,Math.max(230,ctx.measureText(message).width+34));
+ +    const x=(VIEW_WIDTH-width)/2,y=VIEW_HEIGHT-63;
+ +    ctx.fillStyle="rgba(29,48,41,.96)";ctx.fillRect(x,y,width,39);
+ +    ctx.fillStyle="#e6bd68";ctx.fillRect(x,y,width,2);
+ +    ctx.fillStyle="#fff0d4";ctx.textAlign="center";ctx.fillText(message,VIEW_WIDTH/2,y+25,width-22);
+++=======
++ 
++   if (messageTimer > 0) {
++     const width = Math.max(230, ctx.measureText(message).width + 48);
++     ctx.fillStyle = "rgba(15, 18, 32, 0.92)";
++     ctx.fillRect(VIEW_WIDTH / 2 - width / 2, 68, width, 45);
++     ctx.fillStyle = "#fff";
++     ctx.font = "700 16px system-ui";
++     ctx.textAlign = "center";
++     ctx.fillText(message, VIEW_WIDTH / 2, 96);
++     ctx.textAlign = "left";
++   }
++ 
++   if (devOverlay.coords || devOverlay.fps || devOverlay.state) {
++     ctx.fillStyle="rgba(5, 8, 18, 0.88)";
++     ctx.fillRect(VIEW_WIDTH-286,18,268,devOverlay.state?112:78);
++     ctx.fillStyle="#aef4dc";ctx.font="700 12px system-ui";
++     let y=38;
++     if(devOverlay.fps){ctx.fillText("FPS: "+Math.round(devOverlay.fpsValue),VIEW_WIDTH-270,y);y+=18;}
++     if(devOverlay.coords){ctx.fillText(`POS: ${Math.round(player.x)}, ${Math.round(player.y)} ┬╖ MAP: ${currentArea}`,VIEW_WIDTH-270,y);y+=18;}
++     if(devOverlay.state){
++       ctx.fillStyle="#cbd4ef";ctx.fillText(`HP ${player.health}/${player.maxHealth} ┬╖ VX ${Math.round(player.vx)} ┬╖ VY ${Math.round(player.vy)}`,VIEW_WIDTH-270,y);y+=18;
++       ctx.fillText(`Checkpoint: ${saveCheckpointId||"-"} ┬╖ Speed: ${player.speed}`,VIEW_WIDTH-270,y);
++     }
++   }
++ 
++   if (paused && activeLevel) {
++     ctx.fillStyle = "rgba(4, 5, 9, 0.72)";
++     ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+++>>>>>>> feature/dev-tools
+    }
+ +  if(paused&&activeLevel){ctx.fillStyle="rgba(15,25,20,.69)";ctx.fillRect(0,0,VIEW_WIDTH,VIEW_HEIGHT);}
+ +  ctx.restore();
+  }
+  
+  function render() {

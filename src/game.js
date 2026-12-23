@@ -2125,7 +2125,28 @@ if (DEV_ENABLED) {
   }
 
   async function devEvent(action,id) {
-    if(action==="list")return devRegistries.events.map(e=>e.area+"/"+e.id).join("\n");
+    if(action==="list")return [...devRegistries.events.map(e=>e.area+"/"+e.id),"bloque_14/misty_memory"].join("\n");
+
+    if(id==="misty_memory"){
+      if(action==="activate"){
+        devEnableGame();
+        if(activeDialogue)closeDialogue();
+        progression.story_misty_memory=false;
+
+        if(!playStory("mistyMemory","story_misty_memory")){
+          throw new Error("No se pudo iniciar el recuerdo de Misty");
+        }
+
+        return "Cinematica de Xamantha iniciada";
+      }
+
+      if(action==="reset"){
+        if(activeDialogue)closeDialogue();
+        progression.story_misty_memory=false;
+        saveGame();
+        return "Recuerdo de Misty reiniciado";
+      }
+    }
     if(!id)throw new Error("Uso: event activate|reset|list [id]");
     const event=devRegistries.events.find(e=>e.id===id);
     if(!event)throw new Error("Evento desconocido: "+id);
