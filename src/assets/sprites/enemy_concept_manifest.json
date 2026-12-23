@@ -16,7 +16,7 @@
     "alcidesbot_laser": {
       "idle": {"file": "alcidesbot_laser_idle.png", "frameWidth": 96, "frameHeight": 80, "frames": 1, "anchorX": 48, "anchorY": 72, "baseFacing": -1},
       "attackKind": "optical_laser",
-      "fireIntervalSeconds": null
+      "fireIntervalSeconds": 2.66
     },
     "alcidesbot_maceta": {
       "idle": {"file": "alcidesbot_maceta_idle.png", "frameWidth": 96, "frameHeight": 80, "frames": 1, "anchorX": 48, "anchorY": 72, "baseFacing": -1},

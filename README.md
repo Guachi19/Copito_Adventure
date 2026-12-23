@@ -183,3 +183,10 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 - Intercampus se desbloquea con Julián al final del Coliseo; no es necesario completarlo para visitar Bloque 16 por la ruta directa. Es una estación de 3456 px con 13 robots y tres checkpoints.
 - En el checkpoint del circuito, selecciona a Copito y pulsa Q junto al rastro. Con T selecciona los ratones, coloca a Algodón y Misky sobre ambas placas durante medio segundo. Reúnelos junto al checkpoint, cambia a Misty con V, da tres golpes J al contenedor y pulsa E junto a Nachito. La carta y el peluche quedan en la mochila.
 - Todas las pistas, la mejora de mochila, los estados del circuito y las escenas completadas se guardan. Para revisar automáticamente la ruta y las regresiones: `for f in tests/*regression.mjs; do node "$f" || exit 1; done`.
+
+
+### Alcidesbot láser
+- Los Alcidesbot ópticos usan los cuatro cuadros de `alcidesbot_laser_attack.png`. Su alcance de adquisición es de 240 px: fijan el blanco, muestran una línea amarilla discontinua durante 0,75 s y disparan un rayo rosa de 0,24 s. Después se recuperan y recargan.
+- Los sólidos y las puertas cerradas cortan el rayo; las plataformas unidireccionales permiten que lo atraviese. Es posible esquivarlo o interrumpir el disparo golpeando al robot. El daño usa las reglas de vida compartida, barrera e inmunidad existentes.
+- El módulo `src/combat/laserEffects.js` comparte el efecto y la detección de impacto con el profesor del Bloque 16. Las cámaras de ese jefe mantienen su puntería retardada de 2 s.
+- Regresión: `node tests/alcidesbot_laser_regression.mjs`.

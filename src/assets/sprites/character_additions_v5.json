@@ -42,10 +42,10 @@
           "baseFacing": -1,
           "loop": false,
           "frameDurationsMs": [
+            340,
+            410,
             240,
-            120,
-            120,
-            280
+            320
           ],
           "activeFrames": [
             2
@@ -56,7 +56,9 @@
             63
           ],
           "rayIndependent": true,
-          "fireIntervalSeconds": null
+          "fireIntervalSeconds": 2.66,
+          "cooldownSeconds": 1.35,
+          "rangePixels": 240
         }
       }
     },

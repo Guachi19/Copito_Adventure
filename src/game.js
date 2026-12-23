@@ -1,3 +1,5 @@
+import {drawLaserBeam} from "./combat/laserEffects.js";
+import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase} from "./combat/alcidesbotLaser.js";
 import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards } from "./combat/b16Professor.js";
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
@@ -86,6 +88,7 @@ campusArtImage.src = new URL("./assets/maps/campus_art.webp", import.meta.url).h
 let campusArtLoaded=false;
 const campusArtReady=campusArtImage.decode().then(()=>{campusArtLoaded=true;}).catch(()=>{});
 const spriteAlcides = spriteAsset("alcides_idle.png");
+const laserBotAttackSprite = spriteAsset("alcidesbot_laser_attack.png");
 const spriteNachito = spriteAsset("nachito.webp", "items");
 const spriteXamanthaBag = spriteAsset("xamantha_backpack.png", "items");
 const spriteIntercampusBus = spriteAsset("bus_intercampus.webp", "maps/intercampus");
@@ -620,6 +623,7 @@ function hurtEnemy(e, amount, direction) {
     }
     return true;
   }
+  if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);
   e.health = Math.max(0, e.health - amount);
   e.hurtTimer = .48;
   e.knockback = direction * 145;
@@ -778,6 +782,17 @@ function damagePlayer(actor=player, source=null) {
   saveGame();
 }
 
+function laserBotSurfaces(bot) {
+  let list=colliders(bot);
+  if(wrapsActor(bot)){
+    const range=LASER_BOT_RANGE+32;
+    const local=list.filter(c=>c.x>=0&&c.x<WORLD_WIDTH&&(currentArea!=="bloque_14"||c.y>=1344));
+    list=list.concat(local.filter(c=>c.x<range).map(c=>({...c,x:c.x+WORLD_WIDTH})),
+      local.filter(c=>c.x+c.width>WORLD_WIDTH-range).map(c=>({...c,x:c.x-WORLD_WIDTH})));
+  }
+  const x=centerX(bot),y=bot.y;
+  return list.filter(c=>c.x<=x+LASER_BOT_RANGE+40&&c.x+c.width>=x-LASER_BOT_RANGE-40&&c.y<=y+80&&c.y+c.height>=y-80);
+}
 function updateLevelEnemies(dt) {
   const surfaces = colliders();
   for (const e of levelEnemies) {
@@ -786,9 +801,20 @@ function updateLevelEnemies(dt) {
       if(e.respawnSeconds>0){
         e.respawnTimer=Math.max(0,e.respawnTimer-dt);
         const nearSpawn=activeActors().some(a=>Math.abs(centerX(a)-e.spawnX)<160&&Math.abs(a.y-e.spawnY)<100);
-        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0});
+        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0});
       }
       continue;
+    }
+    const laserBot=e.kind===LASER_BOT_KIND;
+    const distanceX=(a,b)=>deltaX(a,b,e.y+e.height);
+    if(laserBot){
+      e.laserCooldown=Math.max(0,(e.laserCooldown||0)-dt);
+      if(!e.laserAttack&&e.laserCooldown===0&&e.hurtTimer<=0){
+        const nearby=activeActors().filter(a=>Math.abs(distanceX(centerX(a),centerX(e)))<=LASER_BOT_RANGE&&Math.abs(a.y+a.height-e.y-e.height)<=36);
+        if(nearby.length&&actorSupport(e,colliders(e))){
+          startBotLaser(e,nearby.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX);
+        }
+      }
     }
     const steps = Math.max(1, Math.ceil(dt*120));
     for (let i=0;i<steps;i++) {
@@ -800,6 +826,9 @@ function updateLevelEnemies(dt) {
         e.mode = "hurt";
         e.vx = e.knockback;
         e.knockback *= Math.pow(.04,h);
+      } else if(laserBot&&e.laserAttack){
+        e.vx=0;
+        e.mode=botLaserPhase(e.laserAttack);
       } else {
         const support = actorSupport(e,surfaces);
         const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&(!["bloque_14","bloque_20","intercampus"].includes(currentArea)||actorDistance(e,a)<=260))
@@ -837,8 +866,19 @@ function updateLevelEnemies(dt) {
       }
     }
     if (e.y > WORLD_HEIGHT-(wrapsActor(e)?0:96)) {
+      if(laserBot)cancelBotLaser(e);
       if(e.persistent){e.x=e.spawnX;e.y=e.spawnY;e.vx=e.vy=0;e.hurtTimer=0;}else {e.alive=false;e.respawnTimer=e.respawnSeconds;}
       continue;
+    }
+    if(laserBot&&e.laserAttack){
+      const shot=e.laserAttack;
+      const actors=activeActors();
+      const hitIds=stepBotLaser(e,dt,actors.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX);
+      if(e.laserAttack)e.mode=botLaserPhase(e.laserAttack);
+      for(const id of hitIds){
+        const actor=activeActors().find(a=>actorName(a)===id);
+        if(actor)damagePlayer(actor,{...shot.origin,width:0,height:0});
+      }
     }
     // Select the actor that actually made contact; damage is shared, recoil is local.
     const hit = activeActors().filter(a=>actorOverlap(a,e))
@@ -1005,6 +1045,7 @@ function updateProfessor(dt,boss){
 }
 function respawn() {
   if(professorFight)resetProfessorFight();
+  for(const e of levelEnemies)if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);
   sugaCast = null;barrierTimer=0;
   player.x = player.checkpointX; player.y = player.checkpointY;
   player.vx = player.vy = player.dashTimer = player.hurtTimer = player.knockback = player.attackTimer = 0;
@@ -1284,6 +1325,11 @@ function drawWorld() {
     }
   }
   drawMapObjects();drawLevelEnemies();drawPlayer();drawSuga();if(partner)drawMouse(partner,"misky");
+  for(const e of levelEnemies){
+    if(!e.alive||!e.laserAttack)continue;
+    const phase=botLaserPhase(e.laserAttack);
+    if(phase==="charge"||phase==="fire")drawLaserBeam(ctx,e.laserAttack,phase==="fire");
+  }
   if(professorFight)drawProfessorHazards(ctx,professorFight);
   if (devOverlay.hitboxes) {
     ctx.strokeStyle="#ff4bd8";ctx.lineWidth=1;
@@ -1545,6 +1591,18 @@ function drawLevelEnemies() {
         ctx.fillStyle="#f0e0c6";ctx.fillRect(-22,-54,44,54);ctx.fillStyle="#81757d";ctx.fillRect(-17,-70,34,24);
         ctx.fillStyle="#803d4e";ctx.fillRect(-4,-48,8,32);ctx.fillStyle="#3b233a";ctx.fillRect(-16,-62,12,4);ctx.fillRect(4,-62,12,4);
       }
+      ctx.restore();continue;
+    }
+    if(currentEnemy.kind===LASER_BOT_KIND){
+      const idle=robotSprites[LASER_BOT_KIND],frame=botLaserFrame(currentEnemy.laserAttack);
+      const attack=frame!==null&&laserBotAttackSprite.complete&&laserBotAttackSprite.naturalWidth===512&&laserBotAttackSprite.naturalHeight===96;
+      const image=attack?laserBotAttackSprite:idle,scale=currentEnemy.height/80;
+      ctx.save();ctx.translate(centerX(currentEnemy),currentEnemy.y+currentEnemy.height);
+      ctx.scale(-currentEnemy.direction,1);ctx.imageSmoothingEnabled=false;
+      if(currentEnemy.hurtTimer>0)ctx.globalAlpha=.65;
+      if(attack)ctx.drawImage(image,frame*128,0,128,96,-64*scale,-88*scale,128*scale,96*scale);
+      else if(idle.complete&&idle.naturalWidth)ctx.drawImage(idle,-48*scale,-72*scale,96*scale,80*scale);
+      else{ctx.fillStyle="#ea6178";ctx.fillRect(-currentEnemy.width/2,-currentEnemy.height,currentEnemy.width,currentEnemy.height);}
       ctx.restore();continue;
     }
     const husky = !robotSprites[currentEnemy.kind];

@@ -1,3 +1,5 @@
+import {laserHitsActor,drawLaserBeam} from "./laserEffects.js";
+export {laserHitsActor} from "./laserEffects.js";
 // All times are simulation seconds; no dependence on a browser clock.
 export const PROFESSOR_HP = 14;
 export const LASER_DELAY = 2;
@@ -25,12 +27,6 @@ function remember(fight, actors) {
     while(samples.length>2&&samples[1].t<fight.time-4)samples.shift();
   }
 }
-export function laserHitsActor(laser, actor){
-  const p=center(actor),dx=laser.target.x-laser.origin.x,dy=laser.target.y-laser.origin.y;
-  const u=clamp(((p.x-laser.origin.x)*dx+(p.y-laser.origin.y)*dy)/(dx*dx+dy*dy||1),0,1);
-  return Math.hypot(p.x-laser.origin.x-u*dx,p.y-laser.origin.y-u*dy)<=Math.min(actor.width,actor.height)/2+5;
-}
-
 export function vialPosition(vial,time){
   const progress=clamp((time-vial.start)/(vial.impact-vial.start),0,1);
   return {x:vial.from.x+(vial.target.x-vial.from.x)*progress,y:vial.from.y+(vial.target.y-vial.from.y)*progress-Math.sin(progress*Math.PI)*85};
@@ -99,14 +95,7 @@ export function drawProfessorHazards(ctx, fight) {
     ctx.fillStyle="#c3b4d5";ctx.fillRect(c.x-12,c.y-8,24,10);
     ctx.fillStyle="#ec5867";ctx.beginPath();ctx.arc(c.x,c.y,5,0,Math.PI*2);ctx.fill();
   }
-  for(const l of fight.lasers){
-    const firing=time>=l.fireAt;
-    ctx.strokeStyle=firing?"#ff497b":"#f5ab38";ctx.lineWidth=firing?7:2;
-    ctx.setLineDash?.(firing?[]:[7,5]);ctx.beginPath();ctx.moveTo(l.origin.x,l.origin.y);ctx.lineTo(l.target.x,l.target.y);ctx.stroke();
-    ctx.setLineDash?.([]);ctx.strokeStyle=firing?"#fff0fd":"#ffde86";ctx.lineWidth=2;
-    if(firing){ctx.beginPath();ctx.moveTo(l.origin.x,l.origin.y);ctx.lineTo(l.target.x,l.target.y);ctx.stroke();}
-    ctx.beginPath();ctx.arc(l.target.x,l.target.y,12,0,Math.PI*2);ctx.stroke();
-  }
+  for(const l of fight.lasers)drawLaserBeam(ctx,l,time>=l.fireAt);
   for(const v of fight.vials){
     if(time<v.impact){
       const p=vialPosition(v,time);ctx.fillStyle="#e3d7f4";ctx.fillRect(p.x-5,p.y-9,10,15);
