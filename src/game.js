@@ -32,6 +32,9 @@ const quickActions = document.querySelector("#quick-actions");
 const quickMap = document.querySelector("#quick-map");
 const quickFood = document.querySelector("#quick-food");
 const quickSuga = document.querySelector("#quick-suga");
+const quickSugaMisky = document.querySelector("#quick-suga-misky");
+const sugaName = document.querySelector("#suga-name");
+const sugaStatusMisky = document.querySelector("#suga-status-misky");
 const foodStatus = document.querySelector("#food-status");
 const inventoryMoney = document.querySelector("#inventory-money");
 const sugaStatus = document.querySelector("#suga-status");
@@ -113,6 +116,8 @@ const player = {
   health: 5,
   maxHealth: 5,
   invulnerable: 0,
+  hurtTimer: 0,
+  knockback: 0,
   attackTimer: 0,
   dashTimer: 0,
   dashCooldown: 0,
@@ -124,6 +129,7 @@ const player = {
 const camera = { x: 0, y: 0 };
 let scout = false, mouseMode = false, split = false, focusMouse = false;
 let partner = null, puzzleHold = {};
+let checkpointContacts = new Set();
 const visited = new Set(["agora"]);
 const quickScout = document.querySelector("#quick-scout");
 const quickMice = document.querySelector("#quick-mice");
@@ -136,7 +142,7 @@ const wrap = () => currentArea === "bloque_21";
 const mod = (x,w) => ((x%w)+w)%w;
 const deltaX = (a,b) => wrap() ? mod(a-b+WORLD_WIDTH/2,WORLD_WIDTH)-WORLD_WIDTH/2 : a-b;
 const mouseSprites = Object.fromEntries(["algodon","misky"].map(id=>[id,
-  Object.fromEntries(["idle","walk","jump","fall","attack","dash"].map(state=>[state,spriteAsset(id+"_"+state+".png")]))]));
+  Object.fromEntries(["idle","walk","jump","fall","attack","dash","hurt"].map(state=>[state,spriteAsset(id+"_"+state+".png")]))]));
 
 let activeLevel = null;
 let loadingLevel = false;
@@ -274,6 +280,16 @@ function rectsOverlap(a, b) {
   );
 }
 
+function activeActors() { return partner ? [player, partner] : [player]; }
+function actorName(actor) { return actor === partner && partner ? "Misky" : mouseMode ? "Algodón" : "Copito"; }
+function centerX(actor) { return actor.x + actor.width / 2; }
+function actorDistance(a,b) { return Math.abs(deltaX(centerX(a),centerX(b))); }
+function actorOverlap(a,b) {
+  if(!wrap())return rectsOverlap(a,b);
+  const bx=centerX(a)+deltaX(centerX(b),centerX(a))-b.width/2;
+  return rectsOverlap(a,{...b,x:bx});
+}
+
 function requirementsMet(requirement) {
   if (!requirement) return true;
   return (Array.isArray(requirement) ? requirement : [requirement])
@@ -326,12 +342,13 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
       kind: item.properties.kind, vx: 45, vy:0, health: 3, alive: true,
       id: item.id, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
     }));
-    scout = false; focusMouse = false; puzzleHold = {};
+    scout = false; focusMouse = false; puzzleHold = {}; checkpointContacts.clear();
     if(area !== "bloque_21") { mouseMode=false; split=false; }
     setBody(mouseMode);
     partner=null; visited.add(area);
     sugaCast = null;
     placeAt(spawn);
+    player.hurtTimer=player.knockback=player.invulnerable=player.attackTimer=0;
     saveCheckpointId = spawn.id;
     player.checkpointX = player.x; player.checkpointY = player.y;
     if (split) createPartner();
@@ -415,7 +432,7 @@ function hurtEnemy(e, amount, direction) {
   return true;
 }
 function mousePogo(actor, down){
-  if(!mouseMode||!progression.mouse_pogo||!down||actor.grounded||actor.vy<0)return false;
+  if(!mouseMode||!progression.mouse_pogo||actor.attackTimer>0||actor.hurtTimer>0||!down||actor.grounded||actor.vy<0)return false;
   const feet=actor.y+actor.height;
   const e=levelEnemies.find(e=>e.alive&&Math.abs(deltaX(actor.x+actor.width/2,e.x+e.width/2))<22&&e.y-feet>=-12&&e.y-feet<38);
   if(!e)return false;
@@ -423,14 +440,15 @@ function mousePogo(actor, down){
   actor.attackTimer=.24;return true;
 }
 function playerAttack(actor=player) {
-  if (actor.attackTimer > 0) return;
+  if (actor.attackTimer > 0 || actor.hurtTimer > 0) return;
   actor.attackTimer = 0.24;
+  // Include the actor's body so an enemy already touching the mouse can be hit.
   const hitbox = {
-    x: actor.facing > 0 ? actor.x + actor.width : actor.x - 42,
-    y: actor.y + 2, width: 42, height: actor.height - 2,
+    x: actor.facing > 0 ? actor.x + (mouseMode ? 0 : actor.width) : actor.x - 42,
+    y: actor.y + (mouseMode ? -5 : 2), width: 42 + (mouseMode ? actor.width : 0), height: actor.height + (mouseMode ? 7 : -2),
   };
   for (const e of levelEnemies) {
-    if (e.alive && rectsOverlap(hitbox, e)) hurtEnemy(e, 1, actor.facing);
+    if (e.alive && actorOverlap(hitbox, e)) hurtEnemy(e, 1, actor.facing);
   }
 }
 
@@ -455,32 +473,33 @@ function sharedPlatform(a, b, collisionList) {
   const sa = actorSupport(a, collisionList), sb = actorSupport(b, collisionList);
   return Boolean(sa && sb && sa === sb && Math.abs(a.y+a.height-b.y-b.height) <= 2);
 }
-function nearHealingCheckpoint() {
-  return (activeLevel?.objects.checkpoint || []).some(cp =>
+function nearHealingCheckpoint(actor=player) {
+  return activeActors().includes(actor) && (activeLevel?.objects.checkpoint || []).some(cp =>
     cp.properties.sugaHeal === true && requirementsMet(cp.properties.requires) &&
-    player.grounded && near(cp, 24));
+    actor.grounded && actorNear(actor, cp, 24));
 }
-function summonSuga() {
+function summonSuga(actor=player) {
+  if (!actor || !activeActors().includes(actor)) return;
   if (!progression.suga) { showMessage("Aún no has encontrado a Suga"); return; }
   if (sugaCast) return;
-  if (nearHealingCheckpoint()) {
+  if (nearHealingCheckpoint(actor)) {
     if (player.health >= player.maxHealth) { showMessage("Suga: ¡ya estás bien!"); return; }
-    sugaCast = { type:"heal", time:0, x:player.x+player.width/2+22*player.facing,
-      feet:player.y+player.height, direction:-player.facing, applied:false };
-    showMessage("Suga te está curando");
+    sugaCast = { type:"heal", time:0, x:centerX(actor)+22*actor.facing,
+      feet:actor.y+actor.height, direction:-actor.facing, actor, actorName:actorName(actor), applied:false };
+    showMessage("Suga está curando a "+actorName(actor));
     return;
   }
   if (sugaCooldown > 0) { showMessage("Suga descansa "+Math.ceil(sugaCooldown)+" s"); return; }
-  const surfaces = colliders(), px = player.x+player.width/2;
-  const target = levelEnemies.filter(e=>e.alive && sharedPlatform(player,e,surfaces) &&
-    Math.abs(e.x+e.width/2-px)<=200)
-    .sort((a,b)=>Math.abs(a.x+a.width/2-px)-Math.abs(b.x+b.width/2-px))[0];
+  const surfaces = colliders();
+  const target = levelEnemies.filter(e=>e.alive && sharedPlatform(actor,e,surfaces) &&
+    actorDistance(actor,e)<=200)
+    .sort((a,b)=>actorDistance(actor,a)-actorDistance(actor,b))[0];
   if (!target) { showMessage("Suga: no hay enemigo en esta plataforma"); return; }
   const support = actorSupport(target, surfaces);
   const center=target.x+target.width/2;
   const x=Math.max(support.x+8,Math.min(support.x+support.width-8,center-target.direction*26));
   if (Math.abs(x-center)<12) { showMessage("Suga no tiene espacio detrás del enemigo"); return; }
-  sugaCast = {type:"attack",time:0,x,feet:target.y+target.height,direction:Math.sign(center-x)||1,target,applied:false};
+  sugaCast = {type:"attack",time:0,x,feet:target.y+target.height,direction:Math.sign(center-x)||1,target,actorName:actorName(actor),applied:false};
   sugaCooldown = SUGA_COOLDOWN;
   saveGame();
 }
@@ -492,9 +511,9 @@ function updateSupport(dt) {
   if (!cast.applied && cast.time>=effectAt) {
     cast.applied=true;
     if (cast.type==="heal") {
-      if (nearHealingCheckpoint()) { player.health=player.maxHealth; showMessage("¡Suga te recuperó toda la vida!"); saveGame(); }
+      if (nearHealingCheckpoint(cast.actor)) { player.health=player.maxHealth; showMessage(mouseMode?"¡Suga recuperó toda la vida compartida!":"¡Suga te recuperó toda la vida!"); saveGame(); }
       else showMessage("La curación se canceló: vuelve al checkpoint final");
-    } else if (cast.target.alive && Math.abs(cast.target.x+cast.target.width/2-cast.x)<=52 &&
+    } else if (cast.target.alive && Math.abs(deltaX(centerX(cast.target),cast.x))<=52 &&
                Math.abs(cast.target.y+cast.target.height-cast.feet)<=16) {
       hurtEnemy(cast.target,1,cast.direction);
     }
@@ -502,19 +521,25 @@ function updateSupport(dt) {
   if (cast.time>=duration) sugaCast=null;
 }
 
-function damagePlayer() {
+function damagePlayer(actor=player, source=null) {
+  // One pool and one immunity timer: simultaneous contacts cost only one heart.
   if (player.invulnerable > 0) return;
   player.health -= 1;
   player.invulnerable = 1.2;
-  player.vx = -player.facing * 250;
-  player.vy = -350;
+  const direction=source ? Math.sign(deltaX(centerX(actor),centerX(source)))||-actor.facing : -actor.facing;
+  actor.hurtTimer = .20;
+  actor.knockback = actor.vx = direction * 250;
+  actor.vy = -350;
+  actor.grounded = false;
+  actor.dashTimer = actor.attackTimer = 0;
   shake = 12;
 
   if (player.health <= 0) {
     player.health = player.maxHealth;
     respawn();
-    showMessage("Has regresado al checkpoint");
+    showMessage(mouseMode?"Algodón y Misky regresaron al checkpoint":"Has regresado al checkpoint");
   }
+  saveGame();
 }
 
 function updateLevelEnemies(dt) {
@@ -533,9 +558,11 @@ function updateLevelEnemies(dt) {
         e.knockback *= Math.pow(.04,h);
       } else {
         const support = actorSupport(e,surfaces);
-        const chase = sharedPlatform(e,player,surfaces);
+        const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces))
+          .sort((a,b)=>actorDistance(e,a)-actorDistance(e,b))[0];
+        const chase = Boolean(target);
         e.mode = chase ? "chase" : "patrol";
-        const delta = player.x+player.width/2-e.x-e.width/2;
+        const delta = target ? deltaX(centerX(target),centerX(e)) : 0;
         if (chase) {
           if (Math.abs(delta)>3) e.direction = Math.sign(delta);
           e.vx = Math.abs(delta)>4 ? e.direction*90 : 0;
@@ -566,7 +593,10 @@ function updateLevelEnemies(dt) {
       }
     }
     if (e.y > WORLD_HEIGHT-(wrap()?0:96)) { e.alive=false; continue; }
-    if (rectsOverlap(player,e) || (partner && rectsOverlap(partner,e))) damagePlayer();
+    // Select the actor that actually made contact; damage is shared, recoil is local.
+    const hit = activeActors().filter(a=>actorOverlap(a,e))
+      .sort((a,b)=>actorDistance(a,e)-actorDistance(b,e))[0];
+    if (hit) damagePlayer(hit,e);
   }
 }
 
@@ -584,7 +614,7 @@ function setBody(mouse) {
 }
 function createPartner() {
   partner={x:player.x,y:player.y,width:14.4,height:15.36,vx:0,vy:0,
-    grounded:player.grounded,facing:1,dashTimer:0,attackTimer:0,dashReady:true,dropTimer:0};
+    grounded:player.grounded,facing:1,dashTimer:0,attackTimer:0,hurtTimer:0,knockback:0,dashReady:true,dropTimer:0};
 }
 function toggleMice(force=false) {
   if(!progression.mouse_roster || currentArea!=="bloque_21") return;
@@ -636,13 +666,15 @@ function updatePuzzles(dt){
 function updatePartner(dt){
   if(!partner)return;
   const a=partner, move=Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft"));
-  if(move && !a.dashTimer)a.facing=move;
-  if(pressed.has("ArrowUp")&&a.grounded){a.vy=-416;a.grounded=false;}
-  if(pressed.has("ArrowDown")){a.dropTimer=.24;a.vy=Math.max(a.vy,64);}
-  if(pressed.has("KeyL")&&progression.mouse_dash&&a.dashReady){a.dashTimer=.30;a.dashReady=false;a.vy=0;}
+  if(move && !a.dashTimer && !a.hurtTimer)a.facing=move;
+  if(!a.hurtTimer && pressed.has("ArrowUp")&&a.grounded){a.vy=-416;a.grounded=false;}
+  if(!a.hurtTimer && pressed.has("ArrowDown")){a.dropTimer=.24;a.vy=Math.max(a.vy,64);}
+  if(!a.hurtTimer && pressed.has("KeyL")&&progression.mouse_dash&&a.dashReady){a.dashTimer=.30;a.dashReady=false;a.vy=0;}
   for(let i=0,n=Math.max(1,Math.ceil(dt*120));i<n;i++){
     const h=dt/n; a.dropTimer=Math.max(0,a.dropTimer-h);
-    const dash=a.dashTimer>0;a.vx=dash?a.facing*707.2:move*player.speed;
+    const dash=a.dashTimer>0;
+    a.vx=a.hurtTimer>0?a.knockback:dash?a.facing*707.2:move*player.speed;
+    a.hurtTimer=Math.max(0,a.hurtTimer-h);
     a.vy=dash?0:Math.min(1056,a.vy+GRAVITY*h);moveAndCollide(a,h);
     if(dash)a.dashTimer=a.vx?Math.max(0,a.dashTimer-h):0;
     if(a.grounded){a.dashReady=true;a.dashTimer=0;}
@@ -655,14 +687,21 @@ function updatePartner(dt){
 function respawn() {
   sugaCast = null;
   player.x = player.checkpointX; player.y = player.checkpointY;
-  player.vx = player.vy = player.dashTimer = 0;
+  player.vx = player.vy = player.dashTimer = player.hurtTimer = player.knockback = player.attackTimer = 0;
   player.grounded = true; dashReady = true; dropTimer = 0;
-  scout=false;focusMouse=false;puzzleHold={};if(split)createPartner();
+  scout=false;focusMouse=false;puzzleHold={};checkpointContacts.clear();if(split)createPartner();
   snapCamera();
 }
 function interactMap() {
+  const contacts = new Set();
+  const previousContacts = checkpointContacts;
+  checkpointContacts = contacts;
   for (const cp of activeLevel.objects.checkpoint || []) {
-    if (!near(cp) || !requirementsMet(cp.properties.requires)) continue;
+    if (!requirementsMet(cp.properties.requires) || !activeActors().some(a=>actorNear(a,cp))) continue;
+    contacts.add(cp.id);
+    // Entering a checkpoint saves it once. Standing on different checkpoints must
+    // not cause the shared respawn point to alternate every frame.
+    if (previousContacts.has(cp.id)) continue;
     const first = !requirementsMet(cp.properties.grants);
     const changed = saveCheckpointId !== cp.id;
     saveCheckpointId = cp.id;
@@ -725,12 +764,12 @@ function updatePlayer(dt) {
   const jump = (split?["KeyW"]:["ArrowUp","KeyW","KeyX","Space"]).some(k=>pressed.has(k));
   const dash = ["KeyK","ShiftLeft","ShiftRight"].some(k=>pressed.has(k));
   const move = Number(right)-Number(left);
-  if (move && player.dashTimer <= 0) player.facing = move;
-  if (jump && player.grounded) { player.vy = -player.jumpSpeed; player.grounded = false; }
-  if ((!split && pressed.has("ArrowDown")) || pressed.has("KeyS")) {
+  if (move && player.dashTimer <= 0 && !player.hurtTimer) player.facing = move;
+  if (!player.hurtTimer && jump && player.grounded) { player.vy = -player.jumpSpeed; player.grounded = false; }
+  if (!player.hurtTimer && ((!split && pressed.has("ArrowDown")) || pressed.has("KeyS"))) {
     dropTimer = .24; player.grounded = false; player.vy = Math.max(player.vy,64);
   }
-  if (dash && (mouseMode?progression.mouse_dash:player.hasDash) && dashReady) {
+  if (!player.hurtTimer && dash && (mouseMode?progression.mouse_dash:player.hasDash) && dashReady) {
     player.dashTimer = mouseMode ? .30 : .42; dashReady = false; player.grounded = false; player.vy = 0;
   }
   player.attackTimer = Math.max(0, player.attackTimer - dt);
@@ -740,7 +779,8 @@ function updatePlayer(dt) {
     const h=dt/steps;
     dropTimer=Math.max(0,dropTimer-h);
     const dashing = player.dashTimer > 0;
-    player.vx = dashing ? player.facing*707.2 : move*player.speed;
+    player.vx = player.hurtTimer>0 ? player.knockback : dashing ? player.facing*707.2 : move*player.speed;
+    player.hurtTimer=Math.max(0,player.hurtTimer-h);
     player.vy = dashing ? 0 : Math.min(1056,player.vy+GRAVITY*h);
     moveAndCollide(player,h);
     if (dashing) player.dashTimer = player.vx === 0 ? 0 : Math.max(0, player.dashTimer-h);
@@ -754,7 +794,8 @@ function updatePlayer(dt) {
   interactMap();
   if (!activeDialogue) {
     if (pressed.has("KeyH")) consumeFood();
-    if (pressed.has("KeyF")) summonSuga();
+    if (pressed.has("KeyF")) summonSuga(player);
+    if (partner && pressed.has("KeyO")) summonSuga(partner);
   }
 }
 
@@ -880,17 +921,24 @@ function drawMapObjects() {
 }
 
 function drawMouse(a,id){
-  const state=a.dashTimer>0?"dash":a.attackTimer>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle";
+  const state=a.hurtTimer>0?"hurt":a.dashTimer>0?"dash":a.attackTimer>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle";
   const im=mouseSprites[id][state];
   ctx.save();ctx.translate(a.x+a.width/2,a.y+a.height);ctx.scale(a.facing,1);
+  ctx.globalAlpha = player.invulnerable > 0 && Math.floor(player.invulnerable*12)%2 ? .55 : 1;
   if(im.complete&&im.naturalWidth>=56){
     const count=Math.max(1,Math.floor(im.naturalWidth/56));
-    const frame=state==="idle"?0:Math.floor(performance.now()/100)%count;
+    const frame=state==="attack"?Math.min(count-1,Math.floor((.24-a.attackTimer)/.24*count)):state==="idle"||state==="hurt"?0:Math.floor(performance.now()/100)%count;
     ctx.drawImage(im,frame*56,0,56,40,-18,-23,36,26);
   }else{ctx.fillStyle="#fff";ctx.fillRect(-a.width/2,-a.height,a.width,a.height);}
   ctx.restore();
   ctx.fillStyle=id==="misky"?"#e1a9ff":"#fff";ctx.font="bold 10px system-ui";
-  ctx.fillText(id==="misky"?"Misky":"Algodón",a.x-10,a.y-13);
+  ctx.textAlign="center";
+  ctx.fillText(id==="misky"?"Misky":"Algodón",centerX(a),a.y-13);
+  // Both world-space bars represent the same pool, even with the camera on Misky.
+  const w=28, x=centerX(a)-w/2, y=a.y-9;
+  ctx.fillStyle="#27303e";ctx.fillRect(x,y,w,3);
+  ctx.fillStyle="#f06b82";ctx.fillRect(x,y,w*player.health/player.maxHealth,3);
+  ctx.textAlign="left";
 }
 function drawPlayer() {
   if(mouseMode){drawMouse(player,"algodon");return;}
@@ -970,10 +1018,10 @@ function drawLevelEnemies() {
 
 function drawHud() {
   ctx.fillStyle = "rgba(8, 10, 18, 0.78)";
-  ctx.fillRect(22, 20, 230, 66);
+  ctx.fillRect(22, 20, mouseMode?260:230, mouseMode?78:66);
   ctx.fillStyle = "#eaf0ff";
   ctx.font = "700 14px system-ui";
-  ctx.fillText(mouseMode?"ALGODÓN":"COPITO", 38, 42);
+  ctx.fillText(mouseMode?"ALGODÓN + MISKY":"COPITO", 38, 42);
   if(scout){ctx.fillStyle="#b6e9d6";ctx.fillText("OLFATO ACTIVO · Q para volver",300,42);}
 
   for (let i = 0; i < player.maxHealth; i += 1) {
@@ -983,10 +1031,17 @@ function drawHud() {
 
   ctx.fillStyle = "#8ea2ff";
   ctx.font = "600 13px system-ui";
-  ctx.fillText(player.hasDash ? "HABILIDAD: DASH" : "HABILIDAD: ---", 140, 42);
-  ctx.fillStyle = "#bac5e8";
-  ctx.fillText(player.hasDash ? "ORBE CONSEGUIDO" : "BUSCA EL ORBE", 140, 63);
-  ctx.fillText("Monedas: "+money, 38, 100);
+  if (mouseMode) {
+    ctx.fillText("Vida compartida "+player.health+"/"+player.maxHealth, 38, 89);
+    ctx.fillStyle="#bac5e8";
+    ctx.fillText("Cámara: "+actorName(focusMouse&&partner?partner:player),169,63);
+    ctx.fillText("Monedas: "+money,38,112);
+  } else {
+    ctx.fillText(player.hasDash ? "HABILIDAD: DASH" : "HABILIDAD: ---", 140, 42);
+    ctx.fillStyle = "#bac5e8";
+    ctx.fillText(player.hasDash ? "ORBE CONSEGUIDO" : "BUSCA EL ORBE", 140, 63);
+    ctx.fillText("Monedas: "+money, 38, 100);
+  }
 
   if (messageTimer > 0) {
     const width = Math.max(230, ctx.measureText(message).width + 48);
@@ -1029,8 +1084,12 @@ function syncQuickActions() {
   quickMap.hidden = !progression.world_map;
   quickFood.hidden = !progression.food;
   quickSuga.hidden = !progression.suga;
+  quickSugaMisky.hidden = !progression.suga || !partner;
+  sugaName.textContent = mouseMode ? "Suga · Algodón" : "Suga";
   foodStatus.textContent = foodKills===FOOD_KILLS ? "Lista" : foodKills+"/"+FOOD_KILLS;
-  sugaStatus.textContent = nearHealingCheckpoint() ? "Curar" : sugaCooldown>0 ? Math.ceil(sugaCooldown)+"s" : "Lista";
+  const sugaLabel = actor => nearHealingCheckpoint(actor) ? "Curar" : sugaCooldown>0 ? Math.ceil(sugaCooldown)+"s" : "Lista";
+  sugaStatus.textContent = sugaLabel(player);
+  sugaStatusMisky.textContent = partner ? sugaLabel(partner) : "";
   inventoryFoodButton.hidden = !progression.food;
   inventoryFoodStatus.textContent = foodStatus.textContent;
   inventoryMoney.textContent = String(money);
@@ -1192,7 +1251,8 @@ closeInventoryButton.addEventListener("click", closeInventory);
 inventoryMapButton.addEventListener("click", openWorldMap);
 quickMap.addEventListener("click", openWorldMap);
 quickFood.addEventListener("click", ()=>useQuickAction(consumeFood));
-quickSuga.addEventListener("click", ()=>useQuickAction(summonSuga));
+quickSuga.addEventListener("click", ()=>useQuickAction(()=>summonSuga(player)));
+quickSugaMisky.addEventListener("click", ()=>useQuickAction(()=>summonSuga(partner)));
 quickScout.addEventListener("click",()=>useQuickAction(toggleScout));
 quickMice.addEventListener("click",()=>useQuickAction(toggleMice));
 quickSplit.addEventListener("click",()=>useQuickAction(toggleSplit));
@@ -1276,7 +1336,8 @@ function resetCurrentGame() {
   currentArea = "agora";
   saveCheckpointId = null; money = 0; collectedCoins.clear();
   foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
-  levelEnemies = []; activeLevel = null;
+  levelEnemies = []; activeLevel = null; checkpointContacts.clear();
+  player.hurtTimer=player.knockback=0;
   Object.keys(progression).forEach((key) => {
     progression[key] = key==="copito_scent";
   });
@@ -1363,7 +1424,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},mouseMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},

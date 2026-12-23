@@ -37,7 +37,10 @@
             <span class="food-icon" aria-hidden="true">♥</span><span>Comida <kbd>H</kbd><small id="food-status">0/5</small></span>
           </button>
           <button id="quick-suga" type="button" title="Invocar a Suga (F)" hidden>
-            <img src="./src/assets/sprites/gata_idle.png" alt=""><span>Suga <kbd>F</kbd><small id="suga-status">Lista</small></span>
+            <img src="./src/assets/sprites/gata_idle.png" alt=""><span><span id="suga-name">Suga</span> <kbd>F</kbd><small id="suga-status">Lista</small></span>
+          </button>
+          <button id="quick-suga-misky" type="button" title="Invocar a Suga con Misky (O)" hidden>
+            <img src="./src/assets/sprites/gata_idle.png" alt=""><span>Suga · Misky <kbd>O</kbd><small id="suga-status-misky">Lista</small></span>
           </button>
           <button id="quick-scout" type="button" hidden>Olfato (Q)</button>
           <button id="quick-mice" type="button" hidden>Ratones (T)</button>
@@ -153,7 +156,7 @@
           <p><kbd>A</kbd><kbd>D</kbd> / flechas: mover</p>
           <p><kbd>W</kbd><kbd>Espacio</kbd><kbd>X</kbd>: saltar</p>
           <p><kbd>J</kbd>: atacar · <kbd>K</kbd>: dash</p>
-          <p><kbd>I</kbd>: mochila · <kbd>M</kbd>: mapa</p><p><kbd>H</kbd>: comer · <kbd>F</kbd>: invocar a Suga</p><p><kbd>P</kbd><kbd>Escape</kbd>: abrir Menu</p>
+          <p><kbd>I</kbd>: mochila · <kbd>M</kbd>: mapa</p><p><kbd>H</kbd>: comer · <kbd>F</kbd>: Suga (Copito / Algodón)</p><p>Ratones separados: WASD · <kbd>J</kbd> ataque · <kbd>K</kbd> dash · <kbd>F</kbd> Suga (Algodón). Flechas · <kbd>U</kbd> ataque · <kbd>L</kbd> dash · <kbd>O</kbd> Suga (Misky). Vida compartida.</p><p><kbd>P</kbd><kbd>Escape</kbd>: abrir Menu</p>
         </div>
         <div>
           <h2>Objetivo del esqueleto</h2>
@@ -163,6 +166,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=12"></script>
+    <script type="module" src="./src/game.js?v=13"></script>
   </body>
 </html>
