@@ -26,6 +26,16 @@
         <canvas id="game" width="960" height="540">
           Tu navegador no soporta Canvas.
         </canvas>
+        <div id="dialogue-box" class="dialogue-box" role="dialog" aria-modal="true" aria-labelledby="dialogue-name" hidden>
+          <div class="dialogue-card">
+            <img id="dialogue-portrait" class="dialogue-portrait" alt="">
+            <div class="dialogue-content">
+              <p id="dialogue-name" class="dialogue-name"></p>
+              <p id="dialogue-text" class="dialogue-text"></p>
+              <button id="dialogue-button" type="button">Continuar</button>
+            </div>
+          </div>
+        </div>
         <div id="title-screen" class="title-screen" role="dialog" aria-modal="true" aria-labelledby="title-name">
           <div class="botanical-sky"></div>
           <div class="botanical-path"></div>

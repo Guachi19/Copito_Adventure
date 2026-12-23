@@ -18,6 +18,19 @@ const continueGameButton = document.querySelector("#continue-game-button");
 const titleFullscreenButton = document.querySelector("#title-fullscreen-button");
 const titleSoundVolume = document.querySelector("#title-sound-volume");
 const titleResetButton = document.querySelector("#title-reset-button");
+const dialogueBox = document.querySelector("#dialogue-box");
+const dialoguePortrait = document.querySelector("#dialogue-portrait");
+const dialogueName = document.querySelector("#dialogue-name");
+const dialogueText = document.querySelector("#dialogue-text");
+const dialogueButton = document.querySelector("#dialogue-button");
+dialoguePortrait.addEventListener("error", () => {
+  dialoguePortrait.hidden = true;
+  dialogueBox.classList.add("portrait-fallback");
+});
+dialoguePortrait.addEventListener("load", () => {
+  dialoguePortrait.hidden = false;
+  dialogueBox.classList.remove("portrait-fallback");
+});
 
 const spriteCopito = new Image();
 spriteCopito.src = new URL("./assets/sprites/copito_idle.png", import.meta.url).href;
@@ -27,6 +40,8 @@ const spriteJulian = new Image();
 spriteJulian.src = new URL("./assets/sprites/julian_idle.png", import.meta.url).href;
 const spriteGata = new Image();
 spriteGata.src = new URL("./assets/sprites/gata_idle.png", import.meta.url).href;
+const spriteHusky = new Image();
+spriteHusky.src = new URL("./assets/sprites/husky_idle.png", import.meta.url).href;
 
 const copitoAnimator = createCopitoAnimator({ idleImage: spriteCopito });
 
@@ -131,6 +146,9 @@ let messageTimer = 0;
 let shake = 0;
 let introActive = true;
 let titleScreenActive = true;
+let activeDialogue = null;
+let dialogueLineIndex = 0;
+let catHintSeen = false;
 
 function updateUnlockScreen() {
   locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
@@ -153,7 +171,7 @@ function updateUnlockScreen() {
   } else {
     unlockScreen.hidden = true;
     pauseButton.disabled = false;
-    if (gameMenu.hidden && !titleScreenActive) paused = false;
+    if (gameMenu.hidden && !titleScreenActive && !activeDialogue) paused = false;
   }
 }
 
@@ -170,6 +188,7 @@ function loadSave() {
     orb.collected = Boolean(save.orbCollected);
     checkpoint.active = Boolean(save.checkpointActive);
     enemy.alive = save.enemyAlive !== false;
+    catHintSeen = Boolean(save.catHintSeen);
   } catch {
     localStorage.removeItem(SAVE_KEY);
   }
@@ -186,6 +205,7 @@ function saveGame() {
       orbCollected: orb.collected,
       checkpointActive: checkpoint.active,
       enemyAlive: enemy.alive,
+      catHintSeen,
     }),
   );
 }
@@ -343,11 +363,28 @@ function updatePlayer(dt) {
     checkpoint.active = true;
     player.checkpointX = checkpoint.x;
     player.checkpointY = checkpoint.y;
+    if (!catHintSeen && !activeDialogue) {
+      openDialogue({
+        name: "GATITA",
+        portrait: "./src/assets/portraits/gata_portrait.png",
+        portraitAlt: "Retrato de la gatita",
+        theme: "cat",
+        lines: [
+          "¿Y tú qué haces todavía aquí, Copito?",
+          "Si quieres encontrar a Xamantha, tendrás que investigar más allá de este lugar.",
+          "Y no creas que te estoy ayudando porque me caigas bien... ¡anda, ve!",
+        ],
+        onClose: () => {
+          catHintSeen = true;
+          saveGame();
+        },
+      });
+    }
   }
 }
 
 function update(dt) {
-  if (paused || introActive) {
+  if (paused || introActive || activeDialogue) {
     pressed.clear();
     return;
   }
@@ -466,6 +503,17 @@ function drawPlayer() {
 
 function drawEnemy() {
   if (!enemy.alive) return;
+  if (spriteHusky.complete && spriteHusky.naturalWidth && spriteHusky.naturalHeight) {
+    const h = enemy.height;
+    const w = h * (spriteHusky.naturalWidth / spriteHusky.naturalHeight);
+    ctx.save();
+    ctx.translate(enemy.x + enemy.width / 2, enemy.y + enemy.height);
+    ctx.scale(enemy.direction, 1);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(spriteHusky, -w / 2, -h, w, h);
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = "#ea6178";
   ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
   ctx.fillStyle = "#ff9daf";
@@ -528,38 +576,6 @@ function drawHud() {
     ctx.textAlign = "left";
   }
 
-  if (introActive) {
-    ctx.fillStyle = "rgba(5, 7, 16, 0.82)";
-    ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-
-    if (spriteXamantha.complete && spriteXamantha.naturalWidth) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(spriteXamantha, 70, 260, 160, 380);
-    }
-
-    ctx.fillStyle = "rgba(17, 21, 38, 0.98)";
-    ctx.fillRect(250, 170, 620, 230);
-    ctx.strokeStyle = "#7e91d8";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(250, 170, 620, 230);
-
-    ctx.fillStyle = "#9fb0ff";
-    ctx.font = "800 16px system-ui";
-    ctx.fillText("XAMANTHA", 290, 215);
-
-    ctx.fillStyle = "#f5f7ff";
-    ctx.font = "700 24px system-ui";
-    ctx.fillText("Copito, necesito tu ayuda.", 290, 260);
-    ctx.font = "500 18px system-ui";
-    ctx.fillStyle = "#d0d6e8";
-    ctx.fillText("Explora el mapa y encuentra el orbe perdido.", 290, 300);
-    ctx.fillText("Conseguirlo te dara el dash.", 290, 332);
-
-    ctx.fillStyle = "#8ea2ff";
-    ctx.font = "700 16px system-ui";
-    ctx.fillText("Pulsa Enter, E o J para comenzar", 290, 375);
-  }
-
   if (paused) {
     ctx.fillStyle = "rgba(4, 5, 9, 0.72)";
     ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
@@ -586,6 +602,7 @@ function togglePause() {
 
 function setMenuOpen(open) {
   if (locked) return;
+  if (open && activeDialogue) closeDialogue();
   gameMenu.hidden = !open;
   paused = open;
   pauseButton.textContent = open ? "Cerrar Menu" : "Menu";
@@ -593,15 +610,60 @@ function setMenuOpen(open) {
   pressed.clear();
 }
 
+function openDialogue(config) {
+  if (locked || titleScreenActive || activeDialogue) return;
+  activeDialogue = config;
+  dialogueLineIndex = 0;
+  dialogueName.textContent = config.name;
+  dialoguePortrait.src = config.portrait;
+  dialoguePortrait.alt = config.portraitAlt;
+  dialogueBox.classList.toggle("cat-dialogue", config.theme === "cat");
+  dialogueBox.hidden = false;
+  dialogueText.textContent = config.lines[dialogueLineIndex];
+  dialogueButton.textContent = config.lines.length > 1 ? "Continuar" : "Cerrar";
+  paused = true;
+  keys.clear();
+  pressed.clear();
+  dialogueButton.focus();
+}
+
+function advanceDialogue() {
+  if (!activeDialogue) return;
+  if (dialogueLineIndex < activeDialogue.lines.length - 1) {
+    dialogueLineIndex += 1;
+    dialogueText.textContent = activeDialogue.lines[dialogueLineIndex];
+    dialogueButton.textContent =
+      dialogueLineIndex === activeDialogue.lines.length - 1 ? "Cerrar" : "Continuar";
+    return;
+  }
+  closeDialogue();
+}
+
+function closeDialogue() {
+  if (!activeDialogue) return;
+  const onClose = activeDialogue.onClose;
+  activeDialogue = null;
+  dialogueLineIndex = 0;
+  dialogueBox.hidden = true;
+  dialogueBox.classList.remove("cat-dialogue");
+  introActive = false;
+  paused = false;
+  keys.clear();
+  pressed.clear();
+  lastTime = performance.now();
+  if (onClose) onClose();
+}
+
 window.addEventListener("keydown", (event) => {
   if (titleScreenActive) return;
-  if (
-    introActive &&
-    (event.code === "Enter" || event.code === "KeyE" || event.code === "KeyJ")
-  ) {
-    event.preventDefault();
-    introActive = false;
-    showMessage("Encuentra el orbe perdido", 3.5);
+  if (activeDialogue) {
+    if (
+      !event.repeat &&
+      (event.code === "Enter" || event.code === "KeyE" || event.code === "KeyJ")
+    ) {
+      event.preventDefault();
+      advanceDialogue();
+    }
     return;
   }
   if (locked) return;
@@ -624,6 +686,7 @@ window.addEventListener("blur", () => {
 
 pauseButton.addEventListener("click", togglePause);
 continueButton.addEventListener("click", () => setMenuOpen(false));
+dialogueButton.addEventListener("click", advanceDialogue);
 
 saveButton.addEventListener("click", () => {
   saveGame();
@@ -667,6 +730,7 @@ document.querySelectorAll("[data-key]").forEach((button) => {
   };
 
   button.addEventListener("pointerdown", (event) => {
+    if (activeDialogue) return;
     if (locked) return;
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
@@ -693,6 +757,7 @@ function resetCurrentGame() {
   player.checkpointY = 344;
   orb.collected = false;
   checkpoint.active = false;
+  catHintSeen = false;
   enemy.health = 3;
   enemy.alive = true;
   enemy.x = 1030;
@@ -725,7 +790,15 @@ function enterGame(fromSave) {
   if (fromSave) {
     showMessage("Partida cargada", 2.5);
   } else {
-    showMessage("Encuentra el orbe perdido", 3.5);
+    openDialogue({
+      name: "XAMANTHA",
+      portrait: "./src/assets/portraits/xamantha_portrait.png",
+      portraitAlt: "Retrato de Xamantha",
+      lines: [
+        "Copito, necesito tu ayuda.",
+        "Explora el campus y encuentra el orbe perdido. Con él podrás desbloquear el dash.",
+      ],
+    });
   }
 }
 
