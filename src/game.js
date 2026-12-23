@@ -1,6 +1,7 @@
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
 import { drawCampusArt } from "./world/campusArt.js?v=1";
+import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
@@ -43,6 +44,8 @@ const inventoryFoodStatus = document.querySelector("#inventory-food-status");
 const dialogueBox = document.querySelector("#dialogue-box");
 const dialoguePortrait = document.querySelector("#dialogue-portrait");
 const dialogueName = document.querySelector("#dialogue-name");
+const dialogueEnsemble = document.querySelector("#dialogue-ensemble");
+const dialogueScene = document.querySelector("#dialogue-scene");
 const dialogueText = document.querySelector("#dialogue-text");
 const dialogueButton = document.querySelector("#dialogue-button");
 dialoguePortrait.addEventListener("error", () => {
@@ -252,6 +255,8 @@ const progression = {
   misty_claw: false,
   b14_arena_clear: false,
   b14_coliseo_clue: false,
+  coliseo_suggestion_seen: false,
+  coliseo_scene_seen: false,
   b16_permit_b19: false,
 };
 let locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
@@ -264,6 +269,7 @@ let introActive = true;
 let titleScreenActive = true;
 let activeDialogue = null;
 let dialogueLineIndex = 0;
+let coliseoArrivalX = null;
 
 function updateUnlockScreen() {
   locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
@@ -442,6 +448,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     partner=null; visited.add(area);
     sugaCast = null;barrierTimer=0;
     placeAt(spawn);
+    coliseoArrivalX = area==="coliseo"?centerX(player):null;
     player.hurtTimer=player.knockback=player.invulnerable=player.attackTimer=0;
     saveCheckpointId = spawn.id;
     player.checkpointX = player.x; player.checkpointY = player.y;
@@ -866,7 +873,33 @@ function respawn() {
   scout=false;focusMouse=false;puzzleHold={};checkpointContacts.clear();if(split)createPartner();
   snapCamera();
 }
+function playColiseoSuggestion(onComplete){
+  if(progression.coliseo_suggestion_seen)return false;
+  return playColiseoCards(openDialogue,coliseoSuggestion,()=>{
+    grantFlags("coliseo_suggestion_seen");saveGame();onComplete?.();
+  });
+}
+function startColiseoPunchline(event){
+  const finish=()=>{
+    const alreadyRewarded=requirementsMet(event.properties.reward);
+    grantFlags([event.properties.sets,event.properties.reward,"coliseo_scene_seen"]);
+    saveGame();if(!alreadyRewarded)showMessage("¡Segundo bolsillo de la mochila recibido!",5);
+  };
+  const play=()=>playColiseoCards(openDialogue,coliseoPunchline,finish);
+  if(!progression.coliseo_suggestion_seen)return playColiseoSuggestion(play);
+  return play();
+}
+function checkColiseoScene(){
+  if(currentArea!=="coliseo"||progression.coliseo_scene_seen||activeDialogue||scout||coliseoArrivalX===null)return false;
+  const event=(activeLevel.objects.event||[]).find(o=>o.id==="coliseo_laugh_event");
+  if(!event||!requirementsMet(event.properties.requires))return false;
+  const distance=Number(event.properties.triggerDistance)||120;
+  if(!activeActors().some(a=>Math.abs(centerX(a)-coliseoArrivalX)>=distance))return false;
+  return startColiseoPunchline(event);
+}
+
 function interactMap() {
+  if(checkColiseoScene())return;
   const contacts = new Set();
   const previousContacts = checkpointContacts;
   checkpointContacts = contacts;
@@ -905,6 +938,7 @@ function interactMap() {
       grantFlags(p.sets);selectCharacter("misty",true);saveGame();showMessage("¡Misty rescatada! J: garra · V: cambiar en checkpoints",5);
     }
     for(const o of [...(activeLevel.objects.event||[]),...(activeLevel.objects.permit||[])]){
+      if(o.id==="coliseo_laugh_event")continue; // automatic cinematic, never an E pickup
       const p=o.properties;
       if(!p.sets||requirementsMet(p.sets)||!activeActors().some(a=>actorNear(a,o,48)))continue;
       if(!requirementsMet(p.requires||p.requiresFlags)){showMessage("Completa primero los objetivos anteriores");continue;}
@@ -939,6 +973,7 @@ function interactMap() {
       grantFlags(clue.properties.sets);
       saveGame();
       showMessage(currentArea==="bloque_20"?"¡Cinta lila de Xamantha! Bloque 14 desbloqueado.":"¡Pista de Xamantha! Coliseo y Bloque 16 desbloqueados.",5);
+      if(currentArea==="bloque_14"&&clue.id==="b14_coliseo_clue"&&playColiseoSuggestion())return;
     }
   }
   for (const exit of activeLevel.objects.worldExit || []) {
@@ -947,6 +982,9 @@ function interactMap() {
     const target = exit.properties.targetArea;
     if(LEVEL_PATHS[target]){
       if(!activeActors().every(a=>actorNear(a,exit,64))){showMessage("Reúne al equipo antes de salir");continue;}
+      if(currentArea==="bloque_14"&&target==="coliseo"&&!progression.coliseo_suggestion_seen){
+        if(playColiseoSuggestion(()=>switchLevel(target,exit.properties.targetSpawn)))return;
+      }
       switchLevel(target,exit.properties.targetSpawn); return;
     }
     if(target==="bloque_19"&&progression.b16_permit_b19){
@@ -958,7 +996,7 @@ function interactMap() {
 }
 
 function updatePlayer(dt) {
-  if (!activeLevel || loadingLevel) return;
+  if (!activeLevel || loadingLevel || activeDialogue) return;
   if(pressed.has("KeyT"))toggleMice();
   if(pressed.has("KeyV"))toggleMisty();
   if(pressed.has("KeyR"))toggleSplit();
@@ -1181,7 +1219,7 @@ function drawMapObjects() {
     }
   }
   for(const o of activeLevel.objects.event||[]){
-    if(requirementsMet(o.properties.sets))continue;
+    if(o.id==="coliseo_laugh_event"||requirementsMet(o.properties.sets))continue;
     ctx.fillStyle="#e2cc91";ctx.fillRect(o.x-20,o.y-32,40,32);label(o.x,o.y-38,"E · SEGUNDO BOLSILLO");
   }
   if(scout){
@@ -1416,7 +1454,7 @@ function togglePause() {
 }
 
 function setMenuOpen(open) {
-  if (locked) return;
+  if (locked || activeDialogue?.cinematic) return;
   if (open && activeDialogue) closeDialogue();
   if (open && !worldMapBox.hidden) closeWorldMap();
   if (open && !inventoryBox.hidden) closeInventory();
@@ -1427,21 +1465,33 @@ function setMenuOpen(open) {
   keys.clear();pressed.clear();
 }
 
+function renderDialogueEnsemble(config){
+  const group=Array.isArray(config.portraits)&&config.portraits.length>0;
+  dialogueBox.classList.toggle("ensemble-dialogue",group);
+  dialogueBox.classList.toggle("coliseo-cutaway",Boolean(config.scene));
+  dialogueEnsemble.hidden=!group;
+  dialogueScene.hidden=!config.scene;
+  dialogueScene.textContent=config.scene||"";
+  dialogueEnsemble.innerHTML=group?config.portraits.map(p=>'<figure><img src="'+p.src+'" alt="'+p.name+' riéndose"><figcaption>'+p.name+'</figcaption></figure>').join(""):"";
+  return group;
+}
 function openDialogue(config) {
-  if (locked || titleScreenActive || activeDialogue) return;
+  if (locked || titleScreenActive || activeDialogue) return false;
   activeDialogue = config;
   dialogueLineIndex = 0;
   dialogueName.textContent = config.name;
-  dialoguePortrait.src = config.portrait;
-  dialoguePortrait.alt = config.portraitAlt;
+  const group=renderDialogueEnsemble(config);
+  dialoguePortrait.hidden=group;
+  if(!group){dialoguePortrait.src=config.portrait;dialoguePortrait.alt=config.portraitAlt||config.name;}
   dialogueBox.classList.toggle("cat-dialogue", config.theme === "cat");
   dialogueBox.hidden = false;
   dialogueText.textContent = config.lines[dialogueLineIndex];
-  dialogueButton.textContent = config.lines.length > 1 ? "Continuar" : "Cerrar";
+  dialogueButton.textContent = config.continueLabel||(config.lines.length > 1 ? "Continuar" : "Cerrar");
   paused = true;
   keys.clear();
   pressed.clear();
   dialogueButton.focus();
+  return true;
 }
 
 function advanceDialogue() {
@@ -1463,6 +1513,8 @@ function closeDialogue() {
   dialogueLineIndex = 0;
   dialogueBox.hidden = true;
   dialogueBox.classList.remove("cat-dialogue");
+  renderDialogueEnsemble({});
+  dialoguePortrait.hidden=false;
   introActive = false;
   paused = false;
   keys.clear();
@@ -1639,7 +1691,7 @@ function resetCurrentGame() {
   currentArea = "agora";
   saveCheckpointId = null; money = 0; collectedCoins.clear(); defeatedEnemies.clear();for(const id of Object.keys(objectHits))delete objectHits[id]; equippedGadget=equippedGadget2=null;shopMode=false;barrierTimer=barrierCooldown=0;
   foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
-  levelEnemies = []; activeLevel = null; checkpointContacts.clear();
+  levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
   player.hurtTimer=player.knockback=0;
   Object.keys(progression).forEach((key) => {
     progression[key] = key==="copito_scent";

@@ -167,7 +167,7 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 - Regresa al primer piso: salidas a B20 (x=112), B16 (x=560) o Coliseo (x=7472). Pulsa E con el equipo reunido.
 
 ### Coliseo
-- Evento opcional, sin historia final todavía: E en el centro de la cancha (x=1168) para recibir el segundo bolsillo una sola vez. Ahora I permite equipar dos gadgets simultáneamente; retira uno antes de equipar un tercero. El mapa no ocupa bolsillo.
+- Evento opcional: después de la pista del Bloque 14, Suga y Copito recomiendan el Coliseo. Al entrar y caminar unos cinco pasos (120 px desde la entrada), se activa automáticamente la escena de risa con los cinco animales y el corte «Muy lejos de aquí» de Julián y Xamantha. El segundo bolsillo se entrega una sola vez al cerrar la escena. Los guardados anteriores que ya recibieron el bolsillo pueden ver la nueva escena sin duplicar la recompensa. Ahora I permite equipar dos gadgets simultáneamente; retira uno antes de equipar un tercero. El mapa no ocupa bolsillo.
 - Salida izquierda a B14, derecha a B16. Puedes llegar a B16 directamente desde B14 si ya tienes la pista.
 
 ### Bloque 16

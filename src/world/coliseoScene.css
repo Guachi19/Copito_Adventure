@@ -1,0 +1,45 @@
+/* Cinematic group portraits; the regular dialogue card is not affected. */
+.dialogue-scene[hidden],.dialogue-ensemble[hidden] {display:none!important;}
+.dialogue-box.ensemble-dialogue {place-items:center;overflow:auto;padding:12px;}
+.ensemble-dialogue .dialogue-card {
+  grid-template-columns:1fr;grid-template-rows:auto auto;
+  align-items:center;justify-items:stretch;
+  min-height:0;width:min(880px,98%);max-height:none;
+  border-color:#d5ad6b;background:#28362df5;
+}
+.ensemble-dialogue .dialogue-portrait {display:none!important;}
+.dialogue-ensemble {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+  padding:10px 12px 4px;align-items:end;
+}
+.dialogue-ensemble figure {margin:0;min-width:0;text-align:center;}
+.dialogue-ensemble img {
+  display:block;width:100%;height:clamp(60px,12vw,170px);object-fit:contain;
+  object-position:bottom;filter:drop-shadow(0 6px 8px #161a1777);
+}
+.dialogue-ensemble figcaption {color:#f2d69f;font:700 clamp(9px,1.1vw,13px) system-ui;}
+.ensemble-dialogue .dialogue-content {min-height:0;margin:8px 12px 12px;padding:12px 16px;}
+.ensemble-dialogue .dialogue-name {margin-bottom:6px;color:#ebc87d;}
+.ensemble-dialogue .dialogue-text {min-height:0;line-height:1.4;}
+.ensemble-dialogue .dialogue-content button {margin-top:8px;}
+.dialogue-scene {
+  color:#f9e8b8;text-align:center;padding:6px 10px 0;margin:0;
+  letter-spacing:.035em;font:bold clamp(19px,3vw,32px) Georgia,serif;
+}
+.dialogue-box.coliseo-cutaway {background:radial-gradient(ellipse,#544355,#211e2e 72%);}
+.coliseo-cutaway .dialogue-card {grid-template-rows:auto auto auto;max-width:670px;background:#392d40;border-color:#ecc583;}
+.coliseo-cutaway .dialogue-ensemble {grid-template-columns:repeat(2,minmax(0,1fr));padding:6px 14px 2px;}
+.coliseo-cutaway .dialogue-ensemble img {height:clamp(85px,18vw,235px);}
+.coliseo-cutaway .dialogue-content {background:#241b2a;border-color:#ac835c;}
+@media(max-width:650px) {
+  .dialogue-box.ensemble-dialogue {padding:5px;place-items:safe center;}
+  .ensemble-dialogue .dialogue-card {width:100%;}
+  .dialogue-ensemble {padding:4px;gap:2px;}
+  .dialogue-ensemble img {height:clamp(35px,12vw,85px);}
+  .ensemble-dialogue .dialogue-content {padding:8px;margin:4px;}
+  .ensemble-dialogue .dialogue-name {font-size:0.67rem;margin-bottom:3px;}
+  .ensemble-dialogue .dialogue-text {font-size:clamp(.75rem,2.35vw,1rem);}
+  .ensemble-dialogue .dialogue-content button {font-size:.72rem;padding:4px 10px;margin-top:4px;}
+  .coliseo-cutaway .dialogue-ensemble img {height:clamp(48px,16vw,105px);}
+  .dialogue-scene {font-size:clamp(16px,4vw,24px);padding:4px 0 0;}
+}

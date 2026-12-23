@@ -76,18 +76,42 @@ hitHere(2);assert.equal(state().objectHits["bloque_14:b14_safe"],2);assert(!stat
 await resume();assert.equal(state().objectHits["bloque_14:b14_safe"],2);
 d.go("b14_safe");hitHere(1);assert(state().progression.b14_safe_broken);
 step("KeyE");assert(state().progression.b14_coliseo_clue);
+assert.equal(el("#dialogue-name").textContent,"SUGA");
+assert.equal(el("#dialogue-text").textContent,"Seguramente estén en un lugar donde Julián y Xamantha irían juntos");
+el("#dialogue-button").events.click();
+assert.equal(el("#dialogue-name").textContent,"COPITO");
+assert.equal(el("#dialogue-text").textContent,"Vamos al coliseo, seguramente ambos fueron a entrenar");
+el("#dialogue-button").events.click();assert(state().progression.coliseo_suggestion_seen);
 d.go("b14_checkpoint_final");step();assert.equal(state().checkpoint,"b14_checkpoint_final");
 el("#quick-map").events.click();assert.match(el("#map-nodes").innerHTML,/Coliseo<\/text><text[^>]*>Desbloqueado/);assert.match(el("#map-nodes").innerHTML,/Bloque 16<\/text><text[^>]*>Desbloqueado/);el("#close-world-map").events.click();
 console.log("B14: 12 unique persistent defeats, rescue, three-character roster, Suga, three claw hits, clues and final checkpoint");
 
 // Coliseo event is one-time; second slot can be used and persists.
 await exit("b14_exit_coliseo");assert.equal(state().area,"coliseo");
-d.go("coliseo_laugh_event");step("KeyE");assert(state().progression.backpack_second_pocket);
+const arrival=x();
+for(let i=0;i<59;i++)step("KeyD");
+assert(x()-arrival<120.01);assert(el("#dialogue-box").hidden,"does not trigger before the short walk");
+for(let i=0;i<4&&el("#dialogue-box").hidden;i++)step("KeyD");
+assert(!el("#dialogue-box").hidden);assert.equal(el("#dialogue-name").textContent,"LOS ANIMALES");
+assert.equal(el("#dialogue-text").textContent,"Kahahaahahahaakahajahahah ay si, como si fuesen a venir esos 2 acá");
+for(const name of ["copito","suga","misty","algodon","misky"])assert(el("#dialogue-ensemble").innerHTML.includes(name+"_risa.png"));
+assert(!state().progression.backpack_second_pocket,"not granted before scene completes");
+const stopped=x();step("KeyD");assert.equal(x(),stopped);
+el("#pause-button").events.click();assert(!el("#dialogue-box").hidden);
+el("#dialogue-button").events.click();
+assert.equal(el("#dialogue-scene").textContent,"Muy lejos de aquí");
+assert.equal(el("#dialogue-name").textContent,"XAMANTHA");
+assert.equal(el("#dialogue-text").textContent,"No sé que ocurrió, pero seguramente algo muy chistoso ha pasado");
+assert(el("#dialogue-ensemble").innerHTML.includes("julian_risa.png")&&el("#dialogue-ensemble").innerHTML.includes("xamantha_risa.png"));
+el("#dialogue-button").events.click();
+assert(state().progression.coliseo_scene_seen&&state().progression.coliseo_laugh_complete&&state().progression.backpack_second_pocket);
+assert(el("#dialogue-box").hidden);
+
 const saved=JSON.parse(localStorage.getItem(SAVE));saved.progression.gadget_owned_double_jump=true;saved.progression.gadget_owned_barrier=true;
 localStorage.setItem(SAVE,JSON.stringify(saved));await resume();
 el("#inventory-button").events.click();el("#gadget-double_jump").events.click();el("#gadget-barrier").events.click();
 assert.equal(state().equippedGadget,"double_jump");assert.equal(state().equippedGadget2,"barrier");
-el("#close-inventory").events.click();await resume();assert.equal(state().equippedGadget2,"barrier");
+el("#close-inventory").events.click();await resume();assert.equal(state().equippedGadget2,"barrier");for(let i=0;i<70;i++)step("KeyD");assert(el("#dialogue-box").hidden,"cinematic stays completed after reload");
 el("#inventory-button").events.click();el("#gadget-double_jump").events.click();el("#gadget-barrier").events.click();el("#close-inventory").events.click();
 assert.equal(state().equippedGadget,null);assert.equal(state().equippedGadget2,null);
 await exit("coliseo_exit_b16");assert.equal(state().area,"bloque_16");
@@ -112,3 +136,13 @@ d.go("b16_checkpoint_final");step();assert.equal(state().checkpoint,"b16_checkpo
 el("#quick-map").events.click();assert.match(el("#map-nodes").innerHTML,/Bloque 19<\/text><text[^>]*>Desbloqueado/);el("#close-world-map").events.click();
 d.go("b16_exit_b19");step("KeyE");assert(!state().mouseMode&&!state().mistyMode);assert.equal(state().area,"bloque_16");
 console.log("Coliseo+B16: event reward, two saved gadgets, dog restriction, real stairs, three correct dual plates, exclusive claws, permit, B19 map unlock and reunion");
+
+// A pre-cinematic save retains its reward but sees the new joke exactly once.
+const legacy=JSON.parse(localStorage.getItem(SAVE));
+legacy.area="coliseo";legacy.checkpointId="coliseo_cp";legacy.progression.coliseo_laugh_complete=true;legacy.progression.backpack_second_pocket=true;delete legacy.progression.coliseo_scene_seen;delete legacy.progression.coliseo_suggestion_seen;
+localStorage.setItem(SAVE,JSON.stringify(legacy));await resume();
+for(let i=0;i<65&&el("#dialogue-box").hidden;i++)step("KeyD");
+assert.equal(el("#dialogue-name").textContent,"SUGA");
+for(const name of ["COPITO","LOS ANIMALES","XAMANTHA"]){el("#dialogue-button").events.click();assert.equal(el("#dialogue-name").textContent,name);}
+el("#dialogue-button").events.click();assert(state().progression.coliseo_scene_seen&&state().progression.backpack_second_pocket);
+assert(el("#dialogue-box").hidden);console.log("Coliseo: automatic five-step cinematic, exact dialogue, portraits, reward at completion, legacy save and pause guards OK");
