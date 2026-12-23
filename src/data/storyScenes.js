@@ -1,7 +1,6 @@
 // Las escenas son datos; el motor conserva el control de las transiciones.
 import { petDialogueLine } from "./portraits.js";
 const portrait = "./src/assets/portraits/";
-const sprites = "./src/assets/sprites/";
 const human = (name, file, text, extra = {}) => ({
   name, portraitAlt: name, portrait: portrait + file, lines: [text], ...extra
 });
@@ -19,9 +18,9 @@ export const storyScenes = {
   b20Alcides: [human("ALCIDES", "alcides_portrait.png", "Mire que había un gato por aquí, compre unos chumrus pero no sé lo he podido dar, me pregunto dónde estará, casi seguro entro al bloque 14")],
   mistyMemory: [
     human("XAMANTHA", "xamantha_angry.png", "Ay no, que pereza no quiero ir Juli...", {
-      scene: "Recuerdo de Misty", vignette: "outfit", labSprite: sprites + "xamantha_lab_idle.png", casualSprite: sprites + "xamantha_idle.png",
+      scene: "Recuerdo de Misty", vignette: "xamantha-flashback", flashbackClip: "deposit",
     }),
-    {name: "MISTY", theme: "cat", scene: "Recuerdo de Misty", vignette: "outfit", labSprite: sprites + "xamantha_lab_idle.png", casualSprite: sprites + "xamantha_idle.png", lines: [
+    {name: "MISTY", theme: "cat", scene: "Recuerdo de Misty", vignette: "xamantha-flashback", flashbackClip: "departure", lines: [
       petDialogueLine("misty", "worried", "Encontré a Xamantha guardando algo en el otro lado del bloque, pero como estaba sucia, me venía a bañar cuando rompí algo y los Alcides bot llegaron para atacarme"),
     ]},
   ],

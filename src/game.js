@@ -1,7 +1,8 @@
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
 import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
-import { storyScenes } from "./data/storyScenes.js";
+import { storyScenes } from "./data/storyScenes.js?v=2";
+import { playXamanthaFlashback, preloadXamanthaFlashback, xamanthaAnimation } from "./cinematics/xamanthaFlashback.js";
 import { drawCampusArt } from "./world/campusArt.js?v=2";
 import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
 
@@ -85,6 +86,7 @@ let campusArtLoaded=false;
 const campusArtReady=campusArtImage.decode().then(()=>{campusArtLoaded=true;}).catch(()=>{});
 const spriteAlcides = spriteAsset("alcides_idle.png");
 const spriteNachito = spriteAsset("nachito.webp", "items");
+const spriteXamanthaBag = spriteAsset("xamantha_backpack.png", "items");
 const spriteIntercampusBus = spriteAsset("bus_intercampus.webp", "maps/intercampus");
 const backpackOverlay = spriteAsset("backpack_dog_overlay_right.png", "items");
 const sugaAttackSprite = spriteAsset("gata_attack.png");
@@ -444,6 +446,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
   levelLoadError = "";
   try {
     const next = await loadTiledMap(LEVEL_PATHS[area]);
+    if(area==="bloque_14") void preloadXamanthaFlashback();
     if(!gadgetCatalog.length){
       try{const response=await fetch("./src/assets/items/gadgets.json");if(response.ok)gadgetCatalog=(await response.json()).items.filter(i=>i.stock==="julian_shop");}catch{}
     }
@@ -1281,7 +1284,7 @@ function drawMapObjects() {
     ctx.strokeStyle="#dfcaff";ctx.lineWidth=2;ctx.strokeRect(o.x-19,o.y-43,38,38);
     const isNachito=o.id==="intercampus_crate";
     if(o.id==="b14_safe"&&broken&&!progression.b14_coliseo_clue){
-      ctx.fillStyle="#764b87";ctx.fillRect(o.x-17,o.y-37,34,32);ctx.fillStyle="#bd91dc";ctx.fillRect(o.x-13,o.y-20,26,11);ctx.strokeStyle="#ead3fa";ctx.strokeRect(o.x-8,o.y-44,16,8);
+      if(spriteXamanthaBag.complete&&spriteXamanthaBag.naturalWidth)ctx.drawImage(spriteXamanthaBag,o.x-17,o.y-43,34,38);else{ctx.fillStyle="#764b87";ctx.fillRect(o.x-17,o.y-37,34,32);ctx.fillStyle="#bd91dc";ctx.fillRect(o.x-13,o.y-20,26,11);ctx.strokeStyle="#ead3fa";ctx.strokeRect(o.x-8,o.y-44,16,8);}
     }
     label(o.x,o.y-57,broken?(isNachito?"CAJA ABIERTA":progression.b14_coliseo_clue?"MOCHILA RECOGIDA":"E · MOCHILA DE XAMANTHA"):(isNachito?"MISTY · J: GARRA":"CAJA FUERTE · MISTY"));
     if(!broken)label(o.x,o.y-69,(objectHits[currentArea+":"+o.id]||0)+"/"+o.properties.hits+" GARRAS");
@@ -1582,7 +1585,10 @@ function setMenuOpen(open) {
   keys.clear();pressed.clear();
 }
 
+let stopFlashback = () => {};
 function renderDialogueEnsemble(config){
+  stopFlashback();
+  stopFlashback = () => {};
   const group=Array.isArray(config.portraits)&&config.portraits.length>0;
   dialogueBox.classList.toggle("ensemble-dialogue",group);
   dialogueBox.classList.toggle("coliseo-cutaway",Boolean(config.scene));
@@ -1591,7 +1597,10 @@ function renderDialogueEnsemble(config){
   dialogueScene.textContent=config.scene||"";
   dialogueBox.classList.toggle("story-vignette",Boolean(config.vignette));
   dialogueVignette.hidden=!config.vignette;
-  dialogueVignette.innerHTML=config.vignette==="pat-head"?'<img class="cinematic-art" src="'+config.illustration+'" alt="Xamantha acaricia a Copito">':config.vignette==="outfit"?'<img class="flashback-sprite lab" src="'+config.labSprite+'" alt="Xamantha con bata"><img class="flashback-sprite casual" src="'+config.casualSprite+'" alt="Xamantha con ropa casual">':"";
+  dialogueVignette.innerHTML=config.vignette==="pat-head"?'<img class="cinematic-art" src="'+config.illustration+'" alt="Xamantha acaricia a Copito">':config.vignette==="xamantha-flashback"?'<canvas class="flashback-canvas" data-clip="'+config.flashbackClip+'" width="'+xamanthaAnimation.stage.width+'" height="'+xamanthaAnimation.stage.height+'" role="img" aria-label="Recuerdo de Xamantha: deja su mochila y sale con ropa casual"></canvas>':"";
+  if (config.vignette==="xamantha-flashback") {
+    stopFlashback=playXamanthaFlashback(dialogueVignette.querySelector?.("canvas"),config.flashbackClip);
+  }
   dialogueMemory.hidden=true;dialogueMemory.innerHTML="";
   dialogueEnsemble.innerHTML=group?config.portraits.map(p=>'<figure><img src="'+p.src+'" alt="'+p.name+' riéndose"><figcaption>'+p.name+'</figcaption></figure>').join(""):"";
   return group;

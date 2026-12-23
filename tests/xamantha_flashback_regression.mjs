@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {fileURLToPath} from "node:url";
+import {xamanthaAnimation as data,clipDuration,sampleFlashback,drawFlashbackFrame,flashbackImageSources} from "../src/cinematics/xamanthaFlashback.js";
+import {storyScenes} from "../src/data/storyScenes.js";
+const root=fileURLToPath(new URL("../",import.meta.url));
+assert.equal(clipDuration("deposit"),4500);
+assert.equal(clipDuration("departure"),4350);
+for(const [id,atlas] of Object.entries(data.atlases)){
+  const buf=fs.readFileSync(root+atlas.src);
+  assert.equal(buf.subarray(1,4).toString(),"PNG");
+  assert.equal(buf.readUInt32BE(16),atlas.columns*data.frame.width);
+  assert.equal(buf.readUInt32BE(20),atlas.rows*data.frame.height);
+  for(const anim of Object.values(data.animations).filter(a=>a.atlas===id)){
+    assert(anim.frames.every(n=>Number.isInteger(n)&&n>=0&&n<atlas.columns*atlas.rows));
+  }
+}
+for(const source of Object.values(flashbackImageSources()))assert(fs.existsSync(root+source),source);
+const samples=times=>times.map(t=>sampleFlashback("deposit",t));
+assert.deepEqual(samples([0,155,310,465]).map(s=>s.frame),[0,1,2,3]);
+assert(samples([0,155,310,465]).every(s=>s.atlas==="lab"&&!s.backpack));
+assert(sampleFlashback("deposit",2050).x>sampleFlashback("deposit",0).x);
+const placement=samples([2200,2515,2830,3145]);
+assert.deepEqual(placement.map(s=>s.frame),[4,5,6,7]);
+assert(placement.every(s=>s.x===284));
+assert.deepEqual(placement.map(s=>s.backpack),[false,false,true,true]);
+assert.equal(sampleFlashback("deposit",3900).atlas,"lab");
+assert.equal(sampleFlashback("deposit",4200).atlas,"casual");
+assert(sampleFlashback("deposit",4180).flash>.9);
+const end=sampleFlashback("deposit",4500),start=sampleFlashback("departure",0);
+assert(end.end&&end.backpack&&start.backpack);
+assert.equal(end.x,start.x);
+assert.equal(end.atlas,start.atlas);
+assert.equal(end.frame,start.frame);
+const casual=[400,555,710,865].map(t=>sampleFlashback("departure",t));
+assert.deepEqual(casual.map(s=>s.frame),[0,1,2,3]);
+assert(casual.every(s=>s.backpack&&s.atlas==="casual"));
+assert(sampleFlashback("departure",4350).x>data.stage.width);
+assert.equal(sampleFlashback("departure",4350).backpack,true);
+assert.deepEqual(storyScenes.mistyMemory.map(card=>card.flashbackClip),["deposit","departure"]);
+const images=Object.fromEntries(Object.keys(flashbackImageSources()).map(k=>[k,{name:k}]));
+const calls=[];
+const ctx=new Proxy({drawImage:(...args)=>calls.push(args)},{get:(o,k)=>o[k]??(()=>{})});
+drawFlashbackFrame(ctx,images,"deposit",2515);
+assert(calls.some(c=>c[0].name==="lab"&&c[1]===96&&c[2]===160));
+assert(!calls.some(c=>c[0].name==="backpack"));
+calls.length=0;
+drawFlashbackFrame(ctx,images,"deposit",2830);
+assert(calls.some(c=>c[0].name==="backpack"));
+const placed=calls.find(c=>c[0].name==="backpack").slice(1);
+calls.length=0;
+drawFlashbackFrame(ctx,images,"departure",2100);
+assert(calls.some(c=>c[0].name==="casual"));
+assert.deepEqual(calls.find(c=>c[0].name==="backpack").slice(1),placed);
+console.log("Xamantha: 12 atlas poses, real step cycles, backpack release, outfit cut, uninterrupted clips, fixed prop, valid assets and draw calls OK");
