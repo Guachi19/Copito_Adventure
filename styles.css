@@ -757,3 +757,28 @@ kbd {
     height: 168px;
   }
 }
+
+/* Objetos accesibles después de obtenerlos. */
+.quick-actions[hidden], .quick-actions button[hidden], .inventory-box[hidden], .inventory-slot[hidden] { display:none; }
+.quick-actions { position:absolute; right:12px; top:12px; z-index:12; display:flex; gap:6px; max-width:62%; flex-wrap:wrap; justify-content:flex-end; }
+.quick-actions button { display:flex; align-items:center; gap:6px; background:#202937f2; border:1px solid #788b82; border-radius:8px; color:#fff0cf; font:700 12px system-ui; padding:6px 8px; min-height:40px; cursor:pointer; }
+.quick-actions button:hover, .quick-actions button:focus-visible { background:#394d48; outline:2px solid #e1d6a4; }
+.quick-actions img { width:27px; height:27px; object-fit:contain; image-rendering:pixelated; }
+.quick-actions small { display:block; color:#b9d6c0; font-weight:600; }
+.quick-actions kbd { font-size:10px; }
+.food-icon { display:grid; place-items:center; color:#f29a9a; font-size:24px; min-width:27px; }
+.inventory-box { position:absolute; inset:0; z-index:33; display:grid; place-items:center; padding:14px; background:#10131cdd; }
+.inventory-card { position:relative; width:min(580px,96%); max-height:98%; overflow:auto; border:3px solid #9d9275; border-radius:12px; padding:20px; color:#423a30; background:#e3d6b9; box-shadow:0 14px 45px #0008; }
+.inventory-card header { display:flex; align-items:center; gap:16px; padding-right:32px; }
+.inventory-card header img { width:64px; height:64px; image-rendering:pixelated; }
+.inventory-card h2 { margin:0; font-family:Georgia,serif; font-size:clamp(20px,3vw,29px); }
+.inventory-card p { margin:5px 0 12px; }
+.inventory-close { position:absolute; top:10px; right:10px; width:34px; height:34px; border:1px solid #877b63; border-radius:50%; background:#f1e6c9; color:#423a30; font-size:20px; cursor:pointer; }
+.inventory-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-top:12px; }
+.inventory-slot { display:flex; align-items:center; justify-content:center; flex-direction:column; gap:6px; min-height:120px; padding:10px; background:#f6ebd2; color:#473e32; border:2px solid #ac9c7a; border-radius:8px; text-align:center; font:600 12px system-ui; }
+button.inventory-slot { cursor:pointer; }
+button.inventory-slot:hover { border-color:#477a66; background:#e6edd2; }
+.inventory-slot img { width:44px; height:44px; object-fit:contain; image-rendering:pixelated; }
+.inventory-slot span { font-size:12px; }.inventory-slot .food-icon { font-size:38px; }
+.empty-slot { border-style:dashed; opacity:.62; }.empty-slot span { font-size:31px; }
+@media(max-width:650px) { .quick-actions { right:4px;top:4px;gap:3px;max-width:54%; } .quick-actions button { min-height:32px;padding:3px 4px;font-size:10px; } .quick-actions img { width:19px;height:19px; } .quick-actions kbd { display:none; } .inventory-card { padding:10px; } .inventory-grid { gap:6px; grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); } .inventory-slot { min-height:90px; } }

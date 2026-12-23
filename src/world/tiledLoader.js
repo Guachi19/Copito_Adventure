@@ -1,6 +1,12 @@
 export function propsToObject(properties = []) {
   return Object.fromEntries(
-    properties.map((property) => [property.name, property.value]),
+    properties.map((property) => {
+      let value = property.value;
+      if (typeof value === "string" && /^[\[{]/.test(value.trim())) {
+        try { value = JSON.parse(value); } catch { /* Ordinary strings are preserved. */ }
+      }
+      return [property.name, value];
+    }),
   );
 }
 

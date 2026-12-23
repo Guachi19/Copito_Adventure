@@ -26,6 +26,31 @@
         <canvas id="game" width="960" height="540">
           Tu navegador no soporta Canvas.
         </canvas>
+        <nav id="quick-actions" class="quick-actions" aria-label="Objetos y habilidades" hidden>
+          <button id="inventory-button" type="button" title="Mochila (I)" aria-label="Abrir mochila (I)" hidden>
+            <img src="./src/assets/items/dog_backpack.png" alt=""><span>Mochila <kbd>I</kbd></span>
+          </button>
+          <button id="quick-map" type="button" title="Mapa (M)" aria-label="Abrir mapa (M)" hidden>
+            <img src="./src/assets/items/map_gadget.png" alt=""><span>Mapa <kbd>M</kbd></span>
+          </button>
+          <button id="quick-food" type="button" title="Comer (H)" hidden>
+            <span class="food-icon" aria-hidden="true">♥</span><span>Comida <kbd>H</kbd><small id="food-status">0/5</small></span>
+          </button>
+          <button id="quick-suga" type="button" title="Invocar a Suga (F)" hidden>
+            <img src="./src/assets/sprites/gata_idle.png" alt=""><span>Suga <kbd>F</kbd><small id="suga-status">Lista</small></span>
+          </button>
+        </nav>
+        <div id="inventory-box" class="inventory-box" role="dialog" aria-modal="true" aria-labelledby="inventory-title" hidden>
+          <section class="inventory-card">
+            <button id="close-inventory" type="button" class="inventory-close" aria-label="Cerrar mochila">×</button>
+            <header><img src="./src/assets/items/dog_backpack.png" alt=""><div><h2 id="inventory-title">Mochila de Copito</h2><p>Monedas: <strong id="inventory-money">0</strong></p></div></header>
+            <div class="inventory-grid">
+              <button id="inventory-map" type="button" class="inventory-slot" hidden><img src="./src/assets/items/map_gadget.png" alt=""><strong>Mapa plegable</strong><span>Abrir mapa · M</span></button>
+              <button id="inventory-food" type="button" class="inventory-slot" hidden><span class="food-icon">♥</span><strong>Ración de comida</strong><span id="inventory-food-status">0/5</span></button>
+              <div class="inventory-slot empty-slot"><span>＋</span><strong>Bolsillo vacío</strong><small>Gadgets futuros</small></div>
+            </div>
+          </section>
+        </div>
         <div id="world-map" class="world-map" role="dialog" aria-modal="true" aria-labelledby="world-map-title" hidden>
           <div class="world-map-card">
             <button id="close-world-map" class="world-map-close" type="button" aria-label="Cerrar mapa">×</button>
@@ -116,7 +141,7 @@
           <p><kbd>A</kbd><kbd>D</kbd> / flechas: mover</p>
           <p><kbd>W</kbd><kbd>Espacio</kbd><kbd>X</kbd>: saltar</p>
           <p><kbd>J</kbd>: atacar · <kbd>K</kbd>: dash</p>
-          <p><kbd>P</kbd><kbd>Escape</kbd>: abrir Menu</p>
+          <p><kbd>I</kbd>: mochila · <kbd>M</kbd>: mapa</p><p><kbd>H</kbd>: comer · <kbd>F</kbd>: invocar a Suga</p><p><kbd>P</kbd><kbd>Escape</kbd>: abrir Menu</p>
         </div>
         <div>
           <h2>Objetivo del esqueleto</h2>
@@ -126,6 +151,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=11"></script>
+    <script type="module" src="./src/game.js?v=12"></script>
   </body>
 </html>

@@ -23,6 +23,19 @@ const openWorldMapButton = document.querySelector("#open-world-map");
 const worldMapBox = document.querySelector("#world-map");
 const closeWorldMapButton = document.querySelector("#close-world-map");
 const worldMapStatus = document.querySelector("#world-map-status");
+const inventoryBox = document.querySelector("#inventory-box");
+const inventoryButton = document.querySelector("#inventory-button");
+const closeInventoryButton = document.querySelector("#close-inventory");
+const inventoryMapButton = document.querySelector("#inventory-map");
+const inventoryFoodButton = document.querySelector("#inventory-food");
+const quickActions = document.querySelector("#quick-actions");
+const quickMap = document.querySelector("#quick-map");
+const quickFood = document.querySelector("#quick-food");
+const quickSuga = document.querySelector("#quick-suga");
+const foodStatus = document.querySelector("#food-status");
+const inventoryMoney = document.querySelector("#inventory-money");
+const sugaStatus = document.querySelector("#suga-status");
+const inventoryFoodStatus = document.querySelector("#inventory-food-status");
 const dialogueBox = document.querySelector("#dialogue-box");
 const dialoguePortrait = document.querySelector("#dialogue-portrait");
 const dialogueName = document.querySelector("#dialogue-name");
@@ -39,14 +52,25 @@ dialoguePortrait.addEventListener("load", () => {
 
 const spriteCopito = new Image();
 spriteCopito.src = new URL("./assets/sprites/copito_idle.png", import.meta.url).href;
-const spriteXamantha = new Image();
-spriteXamantha.src = new URL("./assets/sprites/xamantha_idle.png", import.meta.url).href;
 const spriteJulian = new Image();
 spriteJulian.src = new URL("./assets/sprites/julian_idle.png", import.meta.url).href;
-const spriteGata = new Image();
-spriteGata.src = new URL("./assets/sprites/gata_idle.png", import.meta.url).href;
 const spriteHusky = new Image();
 spriteHusky.src = new URL("./assets/sprites/husky_idle.png", import.meta.url).href;
+const robotSprites = Object.fromEntries([
+  ["alcidesbot_melee", "alcidesbot_melee_idle.png"],
+  ["alcidesbot_laser", "alcidesbot_laser_idle.png"],
+  ["alcidesbot_planter", "alcidesbot_maceta_idle.png"]
+].map(([kind,file])=>{const img=new Image();img.src=new URL("./assets/sprites/"+file,import.meta.url).href;return [kind,img];}));
+
+function spriteAsset(file, directory = "sprites") {
+  const image = new Image();
+  image.src = new URL("./assets/" + directory + "/" + file, import.meta.url).href;
+  return image;
+}
+const backpackOverlay = spriteAsset("backpack_dog_overlay_right.png", "items");
+const sugaAttackSprite = spriteAsset("gata_attack.png");
+const sugaHealSprite = spriteAsset("suga_heal.png");
+const huskyHurtSprite = spriteAsset("husky_hurt.png");
 
 const copitoAnimator = createCopitoAnimator({ idleImage: spriteCopito });
 
@@ -54,13 +78,14 @@ ctx.imageSmoothingEnabled = false;
 
 const UNLOCK_DATE = new Date(2026, 11, 24, 0, 0, 0);
 const DEV_UNLOCK = new URLSearchParams(window.location.search).get("unlock") === "1";
-const DEBUG_SPRITES = new URLSearchParams(window.location.search).get("debugSprites") === "1";
 
 const VIEW_WIDTH = canvas.width;
 const VIEW_HEIGHT = canvas.height;
 let WORLD_WIDTH = 3200;
 let WORLD_HEIGHT = 900;
-const GRAVITY = 1800;
+const GRAVITY = 896;
+const ZOOM = 1.65;
+const CAM_W = VIEW_WIDTH / ZOOM, CAM_H = VIEW_HEIGHT / ZOOM;
 const SAVE_KEY = "copito-adventure-save-v1";
 const LEVEL_PATHS = {
   agora: "./src/assets/maps/agora/agora.tmj",
@@ -77,12 +102,12 @@ const pressed = new Set();
 const player = {
   x: 96,
   y: 344,
-  width: 69,
-  height: 48,
+  width: 20.8,
+  height: 25.6,
   vx: 0,
   vy: 0,
-  speed: 260,
-  jumpSpeed: 820,
+  speed: 240,
+  jumpSpeed: 416,
   grounded: false,
   facing: 1,
   health: 5,
@@ -96,62 +121,19 @@ const player = {
   checkpointY: 344,
 };
 
-const platforms = [
-  { x: 0, y: 500, width: 620, height: 400 },
-  { x: 760, y: 500, width: 610, height: 400 },
-  { x: 1490, y: 500, width: 530, height: 400 },
-  { x: 2150, y: 500, width: 1050, height: 400 },
-  { x: 430, y: 390, width: 170, height: 24 },
-  { x: 920, y: 385, width: 180, height: 24 },
-  { x: 1260, y: 320, width: 130, height: 24 },
-  { x: 1580, y: 390, width: 140, height: 24 },
-  { x: 1780, y: 310, width: 150, height: 24 },
-  { x: 2250, y: 390, width: 170, height: 24 },
-  { x: 2550, y: 330, width: 180, height: 24 },
-];
-
-const walls = [
-  { x: 2010, y: 300, width: 34, height: 200, gate: true },
-];
-
-const enemy = {
-  x: 1030,
-  y: 452,
-  width: 42,
-  height: 48,
-  vx: 74,
-  health: 3,
-  alive: true,
-  direction: 1,
-  patrolMin: 850,
-  patrolMax: 1260,
-};
-
-const orb = {
-  x: 1330,
-  y: 270,
-  width: 26,
-  height: 26,
-  collected: false,
-};
-
-const checkpoint = {
-  x: 2340,
-  y: 454,
-  width: 26,
-  height: 46,
-  active: false,
-};
-
-const xamanthaNpc = {
-  x: 560,
-  y: 348,
-  width: 64,
-  height: 152,
-};
-
 const camera = { x: 0, y: 0 };
 let activeLevel = null;
+let loadingLevel = false;
+let saveCheckpointId = null;
+let dropTimer = 0;
+let dashReady = true;
+const collectedCoins = new Set();
+let money = 0;
+const FOOD_KILLS = 5;
+let foodKills = 0;
+let sugaCooldown = 0;
+let sugaCast = null;
+const SUGA_COOLDOWN = 10;
 let currentArea = "agora";
 let levelLoadError = "";
 let levelEnemies = [];
@@ -159,9 +141,10 @@ const levelTileImages = {};
 const progression = {
   hasDash: false,
   suga: false,
-  world_map: true,
-  map_gadget: true,
-  backpack: true,
+  world_map: false,
+  map_gadget: false,
+  backpack: false,
+  dashGateOpened: false,
   food: false,
   mouse_roster: false,
   mouse_split: false,
@@ -172,7 +155,6 @@ const progression = {
   b14_arena_clear: false,
   b14_coliseo_clue: false,
   b16_permit_b19: false,
-  catHintSeen: false,
 };
 let locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
 let paused = true;
@@ -184,7 +166,6 @@ let introActive = true;
 let titleScreenActive = true;
 let activeDialogue = null;
 let dialogueLineIndex = 0;
-let catHintSeen = false;
 
 function updateUnlockScreen() {
   locked = !DEV_UNLOCK && Date.now() < UNLOCK_DATE.getTime();
@@ -207,7 +188,7 @@ function updateUnlockScreen() {
   } else {
     unlockScreen.hidden = true;
     pauseButton.disabled = false;
-    if (gameMenu.hidden && !titleScreenActive && !activeDialogue) paused = false;
+    if (gameMenu.hidden && worldMapBox.hidden && inventoryBox.hidden && !titleScreenActive && !activeDialogue && !loadingLevel) paused = false;
   }
 }
 
@@ -221,17 +202,21 @@ function loadSave() {
     player.checkpointY = save.checkpointY ?? player.checkpointY;
     player.x = player.checkpointX;
     player.y = player.checkpointY;
-    orb.collected = Boolean(save.orbCollected);
-    checkpoint.active = Boolean(save.checkpointActive);
-    enemy.alive = save.enemyAlive !== false;
-    catHintSeen = Boolean(save.catHintSeen);
     currentArea = LEVEL_PATHS[save.area] ? save.area : "agora";
     progression.hasDash = player.hasDash;
     if (save.progression) {
       Object.assign(progression, save.progression);
       player.hasDash = Boolean(save.hasDash || progression.hasDash);
-      progression.hasDash = player.hasDash;
+      progression.hasDash = player.hasDash || Boolean(progression.dash);
     }
+    player.hasDash = progression.hasDash;
+    saveCheckpointId = save.checkpointId || null;
+    money = save.money || 0;
+    foodKills = progression.food ? Math.max(0, Math.min(FOOD_KILLS, Math.floor(Number(save.foodKills) || 0))) : 0;
+    sugaCooldown = progression.suga ? Math.max(0, Math.min(SUGA_COOLDOWN, Number(save.sugaCooldown) || 0)) : 0;
+    for (const id of save.collectedCoins || []) collectedCoins.add(id);
+    // Old integration saved coordinates in the wrong coordinate system.
+    if (!saveCheckpointId) { currentArea = "agora"; progression.world_map = progression.map_gadget = progression.backpack = false; progression.dashGateOpened = false; }
   } catch {
     localStorage.removeItem(SAVE_KEY);
   }
@@ -245,11 +230,9 @@ function saveGame() {
       health: player.health,
       checkpointX: player.checkpointX,
       checkpointY: player.checkpointY,
-      orbCollected: orb.collected,
-      checkpointActive: checkpoint.active,
-      enemyAlive: enemy.alive,
-      catHintSeen,
       area: currentArea,
+      checkpointId: saveCheckpointId,
+      money, collectedCoins: [...collectedCoins], foodKills, sugaCooldown,
       progression: { ...progression },
     }),
   );
@@ -269,114 +252,88 @@ function rectsOverlap(a, b) {
   );
 }
 
-function isGateOpen(gate) {
-  const requirement = gate.properties.requires;
+function requirementsMet(requirement) {
   if (!requirement) return true;
-  if (gate.id === "gate_dash") return true;
-  if (requirement === "dash") return player.hasDash || progression.hasDash;
-  if (requirement === "world_map") return progression.world_map;
-  return Boolean(progression[requirement]);
+  return (Array.isArray(requirement) ? requirement : [requirement])
+    .every(flag => flag === "dash" ? player.hasDash : Boolean(progression[flag]));
 }
 
-function isOpenGateTile(column, row) {
-  if (!activeLevel) return false;
-  const tile = {
-    x: column * activeLevel.tileSize,
-    y: row * activeLevel.tileSize,
-    width: activeLevel.tileSize,
-    height: activeLevel.tileSize,
-  };
-  return (activeLevel.objects.abilityGate || []).some((gate) => {
-    if (!isGateOpen(gate)) return false;
-    return rectsOverlap(tile, {
-      x: gate.x,
-      y: gate.y,
-      width: gate.width,
-      height: gate.height,
-    });
-  });
+function grantFlags(grants) {
+  for (const flag of (Array.isArray(grants) ? grants : String(grants || "").split(","))) {
+    if (!flag) continue;
+    progression[flag] = true;
+    if (flag === "dash") progression.hasDash = true;
+    if (flag === "world_map") progression.map_gadget = true;
+  }
+  player.hasDash = Boolean(progression.hasDash);
 }
-
+function isGateOpen(gate) {
+  if (gate.id === "gate_dash") return Boolean(progression.dashGateOpened);
+  return requirementsMet(gate.properties.requires);
+}
+function snapCamera() {
+  camera.x = Math.max(0, Math.min(WORLD_WIDTH - CAM_W, player.x - CAM_W * .42));
+  camera.y = Math.max(0, Math.min(WORLD_HEIGHT - CAM_H, player.y - CAM_H * .55));
+}
+function placeAt(point) {
+  player.x = point.x - player.width / 2;
+  player.y = point.y - player.height;
+  player.vx = player.vy = player.dashTimer = 0;
+  player.grounded = true; dashReady = true; dropTimer = 0;
+}
 async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
-  if (!LEVEL_PATHS[area]) return false;
+  if (!LEVEL_PATHS[area] || loadingLevel) return false;
+  loadingLevel = true;
   levelLoadError = "";
   try {
-    activeLevel = await loadTiledMap(LEVEL_PATHS[area]);
+    const next = await loadTiledMap(LEVEL_PATHS[area]);
+    const ts = next.map.tilesets?.[0];
+    const image = new Image();
+    image.src = new URL(ts.image, new URL(LEVEL_PATHS[area], location.href)).href;
+    await image.decode();
+    levelTileImages[area] = image;
+    activeLevel = next;
+    currentArea = area;
+    WORLD_WIDTH = next.width; WORLD_HEIGHT = next.height;
+    levelEnemies = (next.objects.enemy || []).map(item => ({
+      x: item.x - 12, y: item.y - 26, width: 24, height: 26,
+      kind: item.properties.kind, vx: 45, vy:0, health: 3, alive: true,
+      id: item.id, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
+    }));
+    const saved = preserveCheckpoint && (next.objects.checkpoint || []).find(item => item.id === saveCheckpointId);
+    const spawn = saved || (next.objects.spawn || []).find(item => item.id === spawnId) || next.objects.spawn?.[0];
+    if (!spawn) throw new Error("Falta el punto de inicio del mapa");
+    sugaCast = null;
+    placeAt(spawn);
+    saveCheckpointId = spawn.id;
+    player.checkpointX = player.x; player.checkpointY = player.y;
+    snapCamera();
+    return true;
   } catch (error) {
     levelLoadError = error.message;
     activeLevel = null;
     return false;
+  } finally {
+    loadingLevel = false;
+    pressed.clear(); keys.clear();
   }
-
-  currentArea = area;
-  if (!levelTileImages[area]) {
-    const image = new Image();
-    const fileName = `${area}_tiles.png`;
-    image.src = new URL(`./assets/maps/${area}/${fileName}`, import.meta.url).href;
-    levelTileImages[area] = image;
-  }
-  if (area === "agora") {
-    progression.world_map = true;
-    progression.map_gadget = true;
-    progression.backpack = true;
-  }
-  levelEnemies = (activeLevel.objects.enemy || []).map((item) => ({
-    x: item.x,
-    y: item.y - 48,
-    width: 42,
-    height: 48,
-    vx: 74,
-    health: 3,
-    alive: true,
-    direction: 1,
-    patrolMin: item.x - 96,
-    patrolMax: item.x + 96,
-  }));
-  WORLD_WIDTH = activeLevel.width;
-  WORLD_HEIGHT = activeLevel.height;
-  const spawns = activeLevel.objects.spawn || [];
-  const spawn = spawns.find((item) => item.id === spawnId) || spawns[0];
-  if (spawn) {
-    player.x = spawn.x;
-    player.y = spawn.y - player.height;
-  }
-  if (!preserveCheckpoint) {
-    player.checkpointX = player.x;
-    player.checkpointY = player.y;
-  }
-  camera.x = 0;
-  camera.y = 0;
-  pressed.clear();
-  keys.clear();
-  return true;
 }
-
 function colliders() {
-  if (activeLevel) {
-    const openGateAreas = (activeLevel.objects.abilityGate || [])
-      .filter((gate) => {
-        return isGateOpen(gate);
-      })
-      .map((gate) => gate);
-
-    const solid = activeLevel.solid.filter((collider) =>
-      !openGateAreas.some((gate) =>
-        rectsOverlap(collider, {
-          x: gate.x,
-          y: gate.y,
-          width: gate.width,
-          height: gate.height,
-        }),
-      ),
-    );
-    return walls
-      .filter((wall) => !wall.gate || !player.hasDash)
-      .concat(solid, activeLevel.oneway);
-  }
-  return walls.filter((wall) => !wall.gate || !player.hasDash).concat(platforms);
+  if (!activeLevel) return [];
+  return activeLevel.solid.concat(activeLevel.oneway,
+    (activeLevel.objects.abilityGate || []).filter(g => !isGateOpen(g)));
 }
 
 function moveAndCollide(entity, dt) {
+  if (entity === player && entity.dashTimer > 0 && entity.vx > 0 && entity.hasDash) {
+    const gate = activeLevel?.objects.abilityGate?.find(g => g.id === "gate_dash");
+    if (gate && !isGateOpen(gate) && entity.x + entity.width <= gate.x + 1 &&
+        entity.x + entity.width + entity.vx * dt >= gate.x &&
+        entity.y + entity.height > gate.y && entity.y < gate.y + gate.height) {
+      progression.dashGateOpened = true;
+      showMessage("Puerta de dash abierta");
+    }
+  }
   entity.x += entity.vx * dt;
   for (const collider of colliders()) {
     if (collider.kind === "oneway") continue;
@@ -391,7 +348,7 @@ function moveAndCollide(entity, dt) {
   entity.grounded = false;
   for (const collider of colliders()) {
     if (collider.kind === "oneway" && (
-      entity.vy <= 0 ||
+      (entity === player && dropTimer > 0) || entity.vy <= 0 ||
       previousBottom > collider.y + 2 ||
       entity.y + entity.height < collider.y
     )) continue;
@@ -406,37 +363,103 @@ function moveAndCollide(entity, dt) {
   }
 }
 
+function hurtEnemy(e, amount, direction) {
+  if (!e.alive) return false;
+  e.health = Math.max(0, e.health - amount);
+  e.hurtTimer = .48;
+  e.knockback = direction * 145;
+  e.vx = e.knockback;
+  e.mode = "hurt";
+  if (e.health === 0) {
+    e.alive = false;
+    money += e.reward;
+    if (progression.food) {
+      foodKills = Math.min(FOOD_KILLS, foodKills + 1);
+      if (foodKills === FOOD_KILLS) showMessage("Ración lista · pulsa H");
+      else showMessage("Comida: " + foodKills + "/" + FOOD_KILLS);
+    } else showMessage("Enemigo derrotado");
+    saveGame();
+  }
+  return true;
+}
 function playerAttack() {
   if (player.attackTimer > 0) return;
   player.attackTimer = 0.24;
   const hitbox = {
     x: player.facing > 0 ? player.x + player.width : player.x - 42,
-    y: player.y + 8,
-    width: 42,
-    height: 34,
+    y: player.y + 2, width: 42, height: player.height - 2,
   };
+  for (const e of levelEnemies) {
+    if (e.alive && rectsOverlap(hitbox, e)) hurtEnemy(e, 1, player.facing);
+  }
+}
 
-  if (enemy.alive && rectsOverlap(hitbox, enemy)) {
-    enemy.health -= 1;
-    enemy.x += player.facing * 18;
-    enemy.vx = player.facing * 130;
-    shake = 7;
-    if (enemy.health <= 0) {
-      enemy.alive = false;
-      showMessage("Enemigo derrotado");
+function consumeFood() {
+  if (!progression.food) { showMessage("Aún no tienes comida"); return; }
+  if (foodKills < FOOD_KILLS) { showMessage("Comida: "+foodKills+"/"+FOOD_KILLS+" enemigos"); return; }
+  if (player.health >= player.maxHealth) { showMessage("Ya tienes toda la vida"); return; }
+  player.health = Math.min(player.maxHealth, player.health + 1);
+  foodKills = 0;
+  showMessage("¡Ñam! +1 corazón");
+  saveGame();
+}
+
+function supportAt(collisionList, x, feet) {
+  return collisionList.find(c => Math.abs(c.y-feet) <= 2 &&
+    x >= c.x && x < c.x+c.width);
+}
+function actorSupport(actor, collisionList) {
+  return supportAt(collisionList, actor.x+actor.width/2, actor.y+actor.height);
+}
+function sharedPlatform(a, b, collisionList) {
+  const sa = actorSupport(a, collisionList), sb = actorSupport(b, collisionList);
+  return Boolean(sa && sb && sa === sb && Math.abs(a.y+a.height-b.y-b.height) <= 2);
+}
+function nearHealingCheckpoint() {
+  return (activeLevel?.objects.checkpoint || []).some(cp =>
+    cp.properties.sugaHeal === true && requirementsMet(cp.properties.requires) &&
+    player.grounded && near(cp, 24));
+}
+function summonSuga() {
+  if (!progression.suga) { showMessage("Aún no has encontrado a Suga"); return; }
+  if (sugaCast) return;
+  if (nearHealingCheckpoint()) {
+    if (player.health >= player.maxHealth) { showMessage("Suga: ¡ya estás bien!"); return; }
+    sugaCast = { type:"heal", time:0, x:player.x+player.width/2+22*player.facing,
+      feet:player.y+player.height, direction:-player.facing, applied:false };
+    showMessage("Suga te está curando");
+    return;
+  }
+  if (sugaCooldown > 0) { showMessage("Suga descansa "+Math.ceil(sugaCooldown)+" s"); return; }
+  const surfaces = colliders(), px = player.x+player.width/2;
+  const target = levelEnemies.filter(e=>e.alive && sharedPlatform(player,e,surfaces) &&
+    Math.abs(e.x+e.width/2-px)<=200)
+    .sort((a,b)=>Math.abs(a.x+a.width/2-px)-Math.abs(b.x+b.width/2-px))[0];
+  if (!target) { showMessage("Suga: no hay enemigo en esta plataforma"); return; }
+  const support = actorSupport(target, surfaces);
+  const center=target.x+target.width/2;
+  const x=Math.max(support.x+8,Math.min(support.x+support.width-8,center-target.direction*26));
+  if (Math.abs(x-center)<12) { showMessage("Suga no tiene espacio detrás del enemigo"); return; }
+  sugaCast = {type:"attack",time:0,x,feet:target.y+target.height,direction:Math.sign(center-x)||1,target,applied:false};
+  sugaCooldown = SUGA_COOLDOWN;
+  saveGame();
+}
+function updateSupport(dt) {
+  sugaCooldown = Math.max(0, sugaCooldown-dt);
+  if (!sugaCast) return;
+  const cast=sugaCast; cast.time += dt;
+  const effectAt=cast.type==="heal"?.36:.10, duration=cast.type==="heal" ? 1.44:1.50;
+  if (!cast.applied && cast.time>=effectAt) {
+    cast.applied=true;
+    if (cast.type==="heal") {
+      if (nearHealingCheckpoint()) { player.health=player.maxHealth; showMessage("¡Suga te recuperó toda la vida!"); saveGame(); }
+      else showMessage("La curación se canceló: vuelve al checkpoint final");
+    } else if (cast.target.alive && Math.abs(cast.target.x+cast.target.width/2-cast.x)<=52 &&
+               Math.abs(cast.target.y+cast.target.height-cast.feet)<=16) {
+      hurtEnemy(cast.target,1,cast.direction);
     }
   }
-
-  for (const currentEnemy of levelEnemies) {
-    if (!currentEnemy.alive || !rectsOverlap(hitbox, currentEnemy)) continue;
-    currentEnemy.health -= 1;
-    currentEnemy.x += player.facing * 18;
-    currentEnemy.vx = player.facing * 130;
-    if (currentEnemy.health <= 0) {
-      currentEnemy.alive = false;
-      showMessage("Enemigo derrotado");
-    }
-  }
+  if (cast.time>=duration) sugaCast=null;
 }
 
 function damagePlayer() {
@@ -449,194 +472,172 @@ function damagePlayer() {
 
   if (player.health <= 0) {
     player.health = player.maxHealth;
-    player.x = player.checkpointX;
-    player.y = player.checkpointY;
-    player.vx = 0;
-    player.vy = 0;
+    respawn();
     showMessage("Has regresado al checkpoint");
   }
 }
 
-function updateEnemy(dt) {
-  if (!enemy.alive) return;
-  enemy.x += enemy.vx * dt;
-  if (enemy.x <= enemy.patrolMin || enemy.x >= enemy.patrolMax) {
-    enemy.direction *= -1;
-    enemy.vx = enemy.direction * 74;
+function updateLevelEnemies(dt) {
+  const surfaces = colliders();
+  for (const e of levelEnemies) {
+    if (!e.alive) continue;
+    const steps = Math.max(1, Math.ceil(dt*120));
+    for (let i=0;i<steps;i++) {
+      const h = dt/steps;
+      e.turnTimer = Math.max(0, e.turnTimer-h);
+      // Knockback is a velocity, never a position teleport. Resolve with real collisions.
+      if (e.hurtTimer > 0) {
+        e.hurtTimer = Math.max(0,e.hurtTimer-h);
+        e.mode = "hurt";
+        e.vx = e.knockback;
+        e.knockback *= Math.pow(.04,h);
+      } else {
+        const support = actorSupport(e,surfaces);
+        const chase = sharedPlatform(e,player,surfaces);
+        e.mode = chase ? "chase" : "patrol";
+        const delta = player.x+player.width/2-e.x-e.width/2;
+        if (chase) {
+          if (Math.abs(delta)>3) e.direction = Math.sign(delta);
+          e.vx = Math.abs(delta)>4 ? e.direction*90 : 0;
+        } else {
+          if (e.turnTimer<=0 && e.x < e.patrolMin && e.direction<0) e.direction=1;
+          else if (e.turnTimer<=0 && e.x > e.patrolMax && e.direction>0) e.direction=-1;
+          else if (e.turnTimer<=0 && ((e.direction>0 && e.x>=e.patrolMax-.5) ||
+                   (e.direction<0 && e.x<=e.patrolMin+.5))) {
+            e.direction *= -1; e.turnTimer=.18;
+          }
+          e.vx=e.direction*45;
+        }
+        // Don't deliberately walk off a ledge; patrol turns once, pursuit waits.
+        if (support && e.vx) {
+          const probe=e.x+e.width/2+Math.sign(e.vx)*(e.width/2+2);
+          if (!supportAt(surfaces,probe,e.y+e.height)) {
+            if (!chase && e.turnTimer<=0) { e.direction*=-1; e.turnTimer=.22; }
+            e.vx=0;
+          }
+        }
+      }
+      const intended=e.vx;
+      e.vy=Math.min(1056,e.vy+GRAVITY*h);
+      moveAndCollide(e,h);
+      if (intended && e.vx===0) {
+        if (e.mode==="hurt") e.knockback=0;
+        else if (e.mode==="patrol" && e.turnTimer<=0) { e.direction*=-1; e.turnTimer=.22; }
+      }
+    }
+    if (e.y > WORLD_HEIGHT-96) { e.alive=false; continue; }
+    if (rectsOverlap(player,e)) damagePlayer();
   }
-  enemy.y = 452;
-  if (rectsOverlap(player, enemy)) damagePlayer();
 }
 
-function updateLevelEnemies(dt) {
-  for (const currentEnemy of levelEnemies) {
-    if (!currentEnemy.alive) continue;
-    currentEnemy.x += currentEnemy.vx * dt;
-    if (currentEnemy.x <= currentEnemy.patrolMin || currentEnemy.x >= currentEnemy.patrolMax) {
-      currentEnemy.direction *= -1;
-      currentEnemy.vx = currentEnemy.direction * 74;
-    }
-    if (rectsOverlap(player, currentEnemy)) damagePlayer();
+function near(point, radius = 36) {
+  return Math.abs(player.x + player.width/2 - point.x) <= radius &&
+    Math.abs(player.y + player.height - point.y) <= radius;
+}
+function respawn() {
+  sugaCast = null;
+  player.x = player.checkpointX; player.y = player.checkpointY;
+  player.vx = player.vy = player.dashTimer = 0;
+  player.grounded = true; dashReady = true; dropTimer = 0;
+  snapCamera();
+}
+function interactMap() {
+  for (const cp of activeLevel.objects.checkpoint || []) {
+    if (!near(cp) || !requirementsMet(cp.properties.requires)) continue;
+    const first = !requirementsMet(cp.properties.grants);
+    const changed = saveCheckpointId !== cp.id;
+    saveCheckpointId = cp.id;
+    player.checkpointX = cp.x - player.width/2; player.checkpointY = cp.y - player.height;
+    if (first) {
+      grantFlags(cp.properties.grants);
+      if (cp.id === "cp_dash") showMessage("Orbe adquirido: dash con K o Shift", 4);
+      else if (cp.id === "cp_suga") {
+        openDialogue({name:"SUGA",portrait:"./src/assets/portraits/gata_portrait.png",portraitAlt:"Suga",theme:"cat",lines:["¿Todavía aquí, Copito?","Si quieres encontrar a Xamantha, sube por la escalera oriental."]});
+      } else showMessage("Checkpoint activado");
+    } else if (changed) showMessage("Checkpoint guardado");
+    if (changed || first) saveGame();
+  }
+  for (const npc of activeLevel.objects.npcShop || []) {
+    if (!near(npc) || !requirementsMet(npc.properties.requires) || requirementsMet(npc.properties.grants)) continue;
+    grantFlags(npc.properties.grants);
+    if (npc.id === "julian") openDialogue({name:"JULIÁN",portrait:"./src/assets/portraits/julian_excited.png",portraitAlt:"Julián",lines:["¡Copito! Te preparé esta mochila.","Toma el mapa de El Volador. Abre la mochila con I o con su icono. Pulsa M o toca el mapa plegable. Busca la rampa oeste."]});
+    saveGame();
+  }
+  for (const pickup of activeLevel.objects.unlock || []) {
+    if (!near(pickup) || !pickup.properties.grants || !requirementsMet(pickup.properties.requires) || requirementsMet(pickup.properties.grants)) continue;
+    grantFlags(pickup.properties.grants); showMessage(pickup.id === "food" ? "Comida: derrota 5 enemigos y pulsa H" : "Habilidad adquirida", 4); saveGame();
+  }
+  for (const coin of activeLevel.objects.coin || []) {
+    const id = currentArea+":"+coin.id;
+    if (near(coin, 20) && !collectedCoins.has(id)) { collectedCoins.add(id); money += coin.properties.value || 1; }
+  }
+  for (const exit of activeLevel.objects.worldExit || []) {
+    if (!near(exit,24) || !pressed.has("KeyE")) continue;
+    if (!requirementsMet(exit.properties.requires)) { showMessage("Salida todavía bloqueada"); continue; }
+    const target = exit.properties.targetArea;
+    // No saltar a niveles con sistemas aún no implementados.
+    showMessage("Salida a "+String(target).replaceAll("_"," ")+" · pendiente de integración", 4);
+    saveGame();
   }
 }
 
 function updatePlayer(dt) {
+  if (!activeLevel || loadingLevel) return;
   const left = keys.has("ArrowLeft") || keys.has("KeyA");
   const right = keys.has("ArrowRight") || keys.has("KeyD");
-  const jump = pressed.has("ArrowUp") || pressed.has("KeyW") || pressed.has("KeyX") || pressed.has("Space");
-  const dash = pressed.has("KeyK");
-
-  if (left) {
-    player.vx = -player.speed;
-    player.facing = -1;
-  } else if (right) {
-    player.vx = player.speed;
-    player.facing = 1;
-  } else {
-    player.vx *= Math.pow(0.001, dt);
+  const jump = ["ArrowUp","KeyW","KeyX","Space"].some(k=>pressed.has(k));
+  const dash = ["KeyK","ShiftLeft","ShiftRight"].some(k=>pressed.has(k));
+  const move = Number(right)-Number(left);
+  if (move && player.dashTimer <= 0) player.facing = move;
+  if (jump && player.grounded) { player.vy = -player.jumpSpeed; player.grounded = false; }
+  if (pressed.has("ArrowDown") || pressed.has("KeyS")) {
+    dropTimer = .24; player.grounded = false; player.vy = Math.max(player.vy,64);
   }
-
-  if (jump && player.grounded) {
-    player.vy = -player.jumpSpeed;
-    player.grounded = false;
+  if (dash && player.hasDash && dashReady) {
+    player.dashTimer = .30; dashReady = false; player.grounded = false; player.vy = 0;
   }
-
-  if (dash && player.hasDash && player.dashCooldown <= 0) {
-    player.dashTimer = 0.16;
-    player.dashCooldown = 0.55;
-    player.vx = player.facing * 760;
-  }
-
-  if (player.dashTimer > 0) {
-    player.dashTimer -= dt;
-    player.vx = player.facing * 760;
-    player.vy = 0;
-  } else {
-    player.vy += GRAVITY * dt;
-  }
-
   player.attackTimer = Math.max(0, player.attackTimer - dt);
   player.invulnerable = Math.max(0, player.invulnerable - dt);
-  player.dashCooldown = Math.max(0, player.dashCooldown - dt);
-
-  moveAndCollide(player, dt);
-  if (currentArea === "bloque_21") {
-    player.x = ((player.x % WORLD_WIDTH) + WORLD_WIDTH) % WORLD_WIDTH;
-  } else {
-    player.x = Math.max(0, Math.min(WORLD_WIDTH - player.width, player.x));
+  const steps = Math.max(1, Math.ceil(dt*120));
+  for (let i=0;i<steps;i++) {
+    const h=dt/steps;
+    dropTimer=Math.max(0,dropTimer-h);
+    const dashing = player.dashTimer > 0;
+    player.vx = dashing ? player.facing*707.2 : move*player.speed;
+    player.vy = dashing ? 0 : Math.min(1056,player.vy+GRAVITY*h);
+    moveAndCollide(player,h);
+    if (dashing) player.dashTimer = player.vx === 0 ? 0 : Math.max(0, player.dashTimer-h);
+    if (player.grounded) { dashReady=true; player.dashTimer=0; }
   }
-
-  if (player.y > WORLD_HEIGHT) {
-    damagePlayer();
-    player.x = player.checkpointX;
-    player.y = player.checkpointY;
-    player.vy = 0;
-  }
-
+  player.x = Math.max(0,Math.min(WORLD_WIDTH-player.width,player.x));
+  if (player.y + player.height >= WORLD_HEIGHT-96 || player.y < -player.height ||
+      (activeLevel.objects.hazard||[]).some(h=>rectsOverlap(player,h))) { respawn(); return; }
   if (pressed.has("KeyJ")) playerAttack();
-
-  if (!orb.collected && rectsOverlap(player, orb)) {
-    orb.collected = true;
-    player.hasDash = true;
-    showMessage("Dash desbloqueado: pulsa K");
-  }
-
-  if (rectsOverlap(player, checkpoint)) {
-    checkpoint.active = true;
-    player.checkpointX = checkpoint.x;
-    player.checkpointY = checkpoint.y;
-    if (!catHintSeen && !activeDialogue) {
-      openDialogue({
-        name: "GATITA",
-        portrait: "./src/assets/portraits/gata_portrait.png",
-        portraitAlt: "Retrato de la gatita",
-        theme: "cat",
-        lines: [
-          "¿Y tú qué haces todavía aquí, Copito?",
-          "Si quieres encontrar a Xamantha, tendrás que investigar más allá de este lugar.",
-          "Y no creas que te estoy ayudando porque me caigas bien... ¡anda, ve!",
-        ],
-        onClose: () => {
-          catHintSeen = true;
-          saveGame();
-        },
-      });
-    }
-  }
-
-  if (activeLevel) {
-    for (const cp of activeLevel.objects.checkpoint || []) {
-      const hitbox = { x: cp.x - 16, y: cp.y - cp.height - 48, width: 32, height: 48 };
-      if (!rectsOverlap(player, hitbox)) continue;
-      player.checkpointX = cp.x;
-      player.checkpointY = cp.y - player.height;
-      const grants = String(cp.properties.grants || "").split(",");
-      for (const grant of grants) {
-        if (grant) {
-          progression[grant] = true;
-        }
-      }
-      player.hasDash = Boolean(progression.hasDash);
-      if (cp.properties.save) saveGame();
-    }
-
-    for (const pickup of activeLevel.objects.unlock || []) {
-      if (!pickup.properties.grants) continue;
-      const hitbox = { x: pickup.x - 16, y: pickup.y - 48, width: 32, height: 48 };
-      if (!rectsOverlap(player, hitbox)) continue;
-      const grant = String(pickup.properties.grants);
-      if (!progression[grant]) {
-        progression[grant] = true;
-        player.hasDash = Boolean(progression.hasDash);
-        showMessage(`${grant.replaceAll("_", " ")} adquirido`);
-        saveGame();
-      }
-    }
-
-    for (const exit of activeLevel.objects.worldExit || []) {
-      const hitbox = { x: exit.x - 24, y: exit.y - 64, width: 48, height: 64 };
-      if (!rectsOverlap(player, hitbox)) continue;
-      const requirement = exit.properties.requires;
-      if (requirement && !progression[requirement]) {
-        showMessage(`Se requiere ${requirement}`, 2);
-        continue;
-      }
-      const target = exit.properties.targetArea;
-      if (!LEVEL_PATHS[target]) {
-        openDialogue({
-          name: "BLOQUE 19",
-          portrait: "./src/assets/portraits/xamantha_portrait.png",
-          portraitAlt: "Xamantha",
-          lines: [
-            "El Bloque 19 aún no tiene nivel jugable.",
-            "Tu progreso y el permiso permanecen guardados.",
-          ],
-        });
-        continue;
-      }
-      saveGame();
-      switchLevel(target);
-      break;
-    }
+  interactMap();
+  if (!activeDialogue) {
+    if (pressed.has("KeyH")) consumeFood();
+    if (pressed.has("KeyF")) summonSuga();
   }
 }
 
 function update(dt) {
-  if (paused || introActive || activeDialogue) {
+  if (paused || introActive || activeDialogue || loadingLevel || !activeLevel) {
+    syncQuickActions();
     pressed.clear();
     return;
   }
   updatePlayer(dt);
   copitoAnimator.update(player, dt);
-  updateEnemy(dt);
-  updateLevelEnemies(dt);
 
-  const targetCameraX = player.x - VIEW_WIDTH * 0.42;
+  if (!activeDialogue) { updateLevelEnemies(dt); updateSupport(dt); }
+  syncQuickActions();
+
+  const targetCameraX = player.x - CAM_W * 0.42;
   camera.x += (targetCameraX - camera.x) * Math.min(1, dt * 5);
-  camera.x = Math.max(0, Math.min(WORLD_WIDTH - VIEW_WIDTH, camera.x));
-  const targetCameraY = player.y - VIEW_HEIGHT * 0.55;
+  camera.x = Math.max(0, Math.min(WORLD_WIDTH - CAM_W, camera.x));
+  const targetCameraY = player.y - CAM_H * 0.55;
   camera.y += (targetCameraY - camera.y) * Math.min(1, dt * 5);
-  camera.y = Math.max(0, Math.min(WORLD_HEIGHT - VIEW_HEIGHT, camera.y));
+  camera.y = Math.max(0, Math.min(WORLD_HEIGHT - CAM_H, camera.y));
 
   messageTimer = Math.max(0, messageTimer - dt);
   shake = Math.max(0, shake - dt * 30);
@@ -644,124 +645,75 @@ function update(dt) {
 }
 
 function drawWorld() {
-  const gradient = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
-  gradient.addColorStop(0, "#10152a");
-  gradient.addColorStop(1, "#090b12");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
-
-  const parallax = camera.x * 0.18;
-  ctx.fillStyle = "#192344";
-  for (let i = 0; i < 12; i += 1) {
-    const x = ((i * 190 - parallax) % 1400 + 1400) % 1400 - 100;
-    ctx.fillRect(x, 80 + (i % 3) * 35, 96, 310);
+  ctx.fillStyle = "#17212b";
+  ctx.fillRect(0,0,VIEW_WIDTH,VIEW_HEIGHT);
+  if (!activeLevel || loadingLevel) {
+    if (!titleScreenActive) {
+      ctx.fillStyle="#fff";ctx.font="18px system-ui";ctx.textAlign="center";
+      ctx.fillText(levelLoadError ? "Error al cargar: "+levelLoadError : "Cargando Ágora…",VIEW_WIDTH/2,VIEW_HEIGHT/2);
+      ctx.textAlign="left";
+    }
+    return;
   }
-
   ctx.save();
-  ctx.translate(
-    -camera.x + (shake ? (Math.random() - 0.5) * shake : 0),
-    -camera.y,
-  );
-
-  if (activeLevel) {
-    const tileImage = levelTileImages[currentArea];
-    if (tileImage && tileImage.complete && tileImage.naturalWidth) {
-      const tileset = activeLevel.map.tilesets && activeLevel.map.tilesets[0];
-      const columns = tileset && tileset.columns ? tileset.columns : 8;
-      ctx.imageSmoothingEnabled = false;
-      for (const layer of activeLevel.tileLayers) {
-        if (layer.name === "rooms" || layer.name === "seams") continue;
-        for (let index = 0; index < layer.data.length; index += 1) {
-          const gid = layer.data[index];
-          if (!gid) continue;
-          const sourceColumn = (gid - 1) % columns;
-          const sourceRow = Math.floor((gid - 1) / columns);
-          const column = index % layer.width;
-          const row = Math.floor(index / layer.width);
-          if (isOpenGateTile(column, row)) {
-            continue;
-          }
-          ctx.drawImage(
-            tileImage,
-            sourceColumn * 32,
-            sourceRow * 32,
-            32,
-            32,
-            column * 32,
-            row * 32,
-            32,
-            32,
-          );
-        }
-      }
+  ctx.scale(ZOOM,ZOOM);
+  ctx.translate(-Math.round(camera.x),-Math.round(camera.y));
+  const tileImage = levelTileImages[currentArea];
+  const ts = activeLevel.map.tilesets[0], tile = activeLevel.tileSize;
+  for (const layer of activeLevel.tileLayers) {
+    const x0=Math.max(0,Math.floor(camera.x/tile)), x1=Math.min(layer.width,Math.ceil((camera.x+CAM_W)/tile)+1);
+    const y0=Math.max(0,Math.floor(camera.y/tile)), y1=Math.min(layer.height,Math.ceil((camera.y+CAM_H)/tile)+1);
+    for(let row=y0;row<y1;row++) for(let col=x0;col<x1;col++) {
+      const gid=layer.data[row*layer.width+col]; if(!gid) continue;
+      const n=gid-ts.firstgid;
+      ctx.drawImage(tileImage,(n%ts.columns)*tile,Math.floor(n/ts.columns)*tile,tile,tile,col*tile,row*tile,tile,tile);
     }
   }
-
-  ctx.fillStyle = "#23283d";
-  const visiblePlatforms = activeLevel
-    ? activeLevel.solid.concat(activeLevel.oneway)
-    : platforms;
-  for (const platform of activeLevel ? [] : visiblePlatforms) {
-    ctx.fillStyle = platform.kind === "oneway" ? "#7d6b50" : "#23283d";
-    ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
-    ctx.fillStyle = platform.kind === "oneway" ? "#d2bd7d" : "#4b577f";
-    ctx.fillRect(platform.x, platform.y, platform.width, platform.kind === "oneway" ? 6 : 5);
-    ctx.fillStyle = "#23283d";
+  // A gate is an object: opening it never erases the solid/decor layers.
+  for(const gate of activeLevel.objects.abilityGate||[]) {
+    if(isGateOpen(gate)) continue;
+    ctx.fillStyle="#394453";ctx.fillRect(gate.x,gate.y,gate.width,gate.height);
+    ctx.fillStyle=gate.id==="gate_dash"?"#b68bff":"#c9a55d";
+    if(gate.height>gate.width) {
+      for(let y=gate.y;y<gate.y+gate.height;y+=24)ctx.fillRect(gate.x+4,y,gate.width-8,4);
+    } else {
+      for(let x=gate.x;x<gate.x+gate.width;x+=24)ctx.fillRect(x,gate.y+4,4,gate.height-8);
+    }
   }
-
-  for (const wall of walls) {
-    if (wall.gate && player.hasDash) continue;
-    ctx.fillStyle = "#8f55d4";
-    ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
-    ctx.fillStyle = "#c49af1";
-    ctx.fillRect(wall.x + 5, wall.y + 5, wall.width - 10, 5);
-  }
-
-  if (!activeLevel) {
-    drawCheckpoint();
-    drawOrb();
-    drawEnemy();
-    drawXamantha();
-  } else {
-    drawLevelEnemies();
-  }
-  drawDebugSprites();
-  drawPlayer();
-
+  drawMapObjects();drawLevelEnemies();drawPlayer();drawSuga();
   ctx.restore();
 }
-
-function drawXamantha() {
-  if (spriteXamantha.complete && spriteXamantha.naturalWidth) {
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(
-      spriteXamantha,
-      xamanthaNpc.x,
-      xamanthaNpc.y,
-      xamanthaNpc.width,
-      xamanthaNpc.height,
-    );
-  } else {
-    ctx.fillStyle = "#b77974";
-    ctx.fillRect(xamanthaNpc.x, xamanthaNpc.y, xamanthaNpc.width, xamanthaNpc.height);
+function drawMapObjects() {
+  const label=(x,y,t)=>{ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#15202b";ctx.strokeText(t,x,y);ctx.fillStyle="#fff6e3";ctx.fillText(t,x,y);ctx.textAlign="left";};
+  for(const cp of activeLevel.objects.checkpoint||[]) {
+    const on=saveCheckpointId===cp.id || (cp.properties.grants && requirementsMet(cp.properties.grants));
+    ctx.fillStyle="#424c5d";ctx.fillRect(cp.x-12,cp.y-22,24,22);
+    ctx.fillStyle=on?"#6cdbb1":"#b7a4d4";ctx.fillRect(cp.x-8,cp.y-20,16,5);
+    if(cp.id==="cp_dash"&&!player.hasDash) {
+      const y=cp.y-32+Math.sin(performance.now()/180)*2;
+      ctx.fillStyle="#7855bd";ctx.fillRect(cp.x-7,y-7,14,14);
+      ctx.fillStyle="#dfcaff";ctx.fillRect(cp.x-5,y-5,10,10);
+      ctx.fillStyle="#fff";ctx.fillRect(cp.x-4,y-4,4,4);
+    }
+    label(cp.x,cp.y-43,cp.id==="cp_dash"?"ORBE · DASH":cp.id==="cp_suga"?"SUGA":"CHECKPOINT");
   }
-}
-
-function drawDebugSprites() {
-  if (!DEBUG_SPRITES) return;
-
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-
-  if (spriteJulian.complete && spriteJulian.naturalWidth) {
-    ctx.drawImage(spriteJulian, 620, 348, 64, 152);
+  for(const npc of activeLevel.objects.npcShop||[]) {
+    if(spriteJulian.complete && spriteJulian.naturalWidth)ctx.drawImage(spriteJulian,npc.x-13,npc.y-50,26,50);
+    label(npc.x,npc.y-55,"Julián");
   }
-
-  if (spriteGata.complete && spriteGata.naturalWidth) {
-    ctx.drawImage(spriteGata, 700, 436, 56, 64);
+  for(const o of activeLevel.objects.unlock||[]) {
+    if(requirementsMet(o.properties.grants))continue;
+    ctx.fillStyle="#bd8150";ctx.fillRect(o.x-9,o.y-15,18,15);ctx.fillStyle="#f2d2a0";ctx.fillRect(o.x-7,o.y-13,14,4);
+    label(o.x,o.y-22,o.id==="food"?"COMIDA":"OBJETO");
   }
-
-  ctx.restore();
+  for(const o of activeLevel.objects.coin||[]) {
+    if(collectedCoins.has(currentArea+":"+o.id))continue;
+    ctx.fillStyle="#bb8434";ctx.fillRect(o.x-4,o.y-8,8,10);ctx.fillStyle="#f5d278";ctx.fillRect(o.x-2,o.y-7,4,7);
+  }
+  for(const o of activeLevel.objects.worldExit||[]) {
+    ctx.fillStyle="#374e50";ctx.fillRect(o.x-13,o.y-32,26,32);
+    label(o.x,o.y-38,requirementsMet(o.properties.requires)?"E · "+o.properties.targetArea:"BLOQUEADO");
+  }
 }
 
 function drawPlayer() {
@@ -777,80 +729,66 @@ function drawPlayer() {
     ctx.fill();
   }
 
+  if (progression.backpack && backpackOverlay.complete && backpackOverlay.naturalWidth) {
+    ctx.drawImage(backpackOverlay, -15, 4, 15, 15);
+  }
   if (player.attackTimer > 0) {
     ctx.strokeStyle = "#dbe5ff";
     ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.arc(15, 27, 28, -1.1, 1.1);
+    ctx.arc(8, 13, 18, -1.1, 1.1);
     ctx.stroke();
   }
 
   ctx.restore();
 }
 
+function drawSuga() {
+  if (!sugaCast) return;
+  const cast=sugaCast, heal=cast.type==="heal", image=heal?sugaHealSprite:sugaAttackSprite;
+  let frame;
+  if (heal) {
+    frame=Math.min(3,Math.floor(cast.time/.36));
+  } else if (cast.time<.24) {
+    frame=Math.floor(cast.time/.12);
+  } else {
+    frame=2;
+  }
+  const count=heal?4:3;
+  if (!image.complete || image.naturalWidth!==96*count) return;
+  ctx.save();
+  ctx.translate(cast.x,cast.feet);
+  ctx.scale(-cast.direction,1); // Suga's sheet faces left.
+  ctx.drawImage(image,frame*96,0,96,80,-24,-36,48,40);
+  ctx.restore();
+}
+
 function drawLevelEnemies() {
   for (const currentEnemy of levelEnemies) {
     if (!currentEnemy.alive) continue;
-    if (spriteHusky.complete && spriteHusky.naturalWidth && spriteHusky.naturalHeight) {
+    const husky = !robotSprites[currentEnemy.kind];
+    const hurt = husky && currentEnemy.hurtTimer>0 && huskyHurtSprite.complete && huskyHurtSprite.naturalWidth===288;
+    const image = hurt ? huskyHurtSprite : robotSprites[currentEnemy.kind] || spriteHusky;
+    if (image.complete && image.naturalWidth && image.naturalHeight) {
       const h = currentEnemy.height;
-      const w = h * (spriteHusky.naturalWidth / spriteHusky.naturalHeight);
+      const w = h * (image.naturalWidth / image.naturalHeight);
       ctx.save();
       ctx.translate(currentEnemy.x + currentEnemy.width / 2, currentEnemy.y + currentEnemy.height);
       ctx.scale(currentEnemy.direction, 1);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(spriteHusky, -w / 2, -h, w, h);
+      if (hurt) {
+        const frame=Math.min(2,Math.floor((.48-currentEnemy.hurtTimer)/.16));
+        ctx.drawImage(image,frame*96,0,96,80,-22,-33,44,37);
+      } else {
+        if (currentEnemy.hurtTimer>0) ctx.globalAlpha=.65;
+        ctx.drawImage(image, -w / 2, -h, w, h);
+      }
       ctx.restore();
     } else {
       ctx.fillStyle = "#ea6178";
       ctx.fillRect(currentEnemy.x, currentEnemy.y, currentEnemy.width, currentEnemy.height);
     }
   }
-}
-
-function drawEnemy() {
-  if (!enemy.alive) return;
-  if (spriteHusky.complete && spriteHusky.naturalWidth && spriteHusky.naturalHeight) {
-    const h = enemy.height;
-    const w = h * (spriteHusky.naturalWidth / spriteHusky.naturalHeight);
-    ctx.save();
-    ctx.translate(enemy.x + enemy.width / 2, enemy.y + enemy.height);
-    ctx.scale(enemy.direction, 1);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(spriteHusky, -w / 2, -h, w, h);
-    ctx.restore();
-    return;
-  }
-  ctx.fillStyle = "#ea6178";
-  ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
-  ctx.fillStyle = "#ff9daf";
-  ctx.fillRect(enemy.x + 7, enemy.y + 9, 28, 8);
-  ctx.fillStyle = "#281121";
-  ctx.fillRect(enemy.x + 10, enemy.y + 20, 6, 6);
-  ctx.fillRect(enemy.x + 26, enemy.y + 20, 6, 6);
-}
-
-function drawOrb() {
-  if (orb.collected) return;
-  const pulse = 1 + Math.sin(performance.now() / 180) * 0.12;
-  ctx.save();
-  ctx.translate(orb.x + orb.width / 2, orb.y + orb.height / 2);
-  ctx.scale(pulse, pulse);
-  ctx.fillStyle = "#b293ff";
-  ctx.beginPath();
-  ctx.arc(0, 0, 12, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#ecddff";
-  ctx.beginPath();
-  ctx.arc(-4, -4, 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawCheckpoint() {
-  ctx.fillStyle = checkpoint.active ? "#79e6c2" : "#59617c";
-  ctx.fillRect(checkpoint.x, checkpoint.y, checkpoint.width, checkpoint.height);
-  ctx.fillStyle = "#eef9ff";
-  ctx.fillRect(checkpoint.x + 6, checkpoint.y + 8, 14, 10);
 }
 
 function drawHud() {
@@ -869,7 +807,8 @@ function drawHud() {
   ctx.font = "600 13px system-ui";
   ctx.fillText(player.hasDash ? "HABILIDAD: DASH" : "HABILIDAD: ---", 140, 42);
   ctx.fillStyle = "#bac5e8";
-  ctx.fillText("ORBE " + (orb.collected ? "CONSEGUIDO" : "EN EL MAPA"), 140, 63);
+  ctx.fillText(player.hasDash ? "ORBE CONSEGUIDO" : "BUSCA EL ORBE", 140, 63);
+  ctx.fillText("Monedas: "+money, 38, 100);
 
   if (messageTimer > 0) {
     const width = Math.max(230, ctx.measureText(message).width + 48);
@@ -882,7 +821,7 @@ function drawHud() {
     ctx.textAlign = "left";
   }
 
-  if (paused) {
+  if (paused && activeLevel) {
     ctx.fillStyle = "rgba(4, 5, 9, 0.72)";
     ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   }
@@ -901,6 +840,36 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+function syncQuickActions() {
+  const available = !!activeLevel && !loadingLevel && !locked && !titleScreenActive &&
+    !activeDialogue && gameMenu.hidden && inventoryBox.hidden && worldMapBox.hidden;
+  quickActions.hidden = !available || !(progression.backpack || progression.food || progression.suga);
+  inventoryButton.hidden = !progression.backpack;
+  quickMap.hidden = !progression.world_map;
+  quickFood.hidden = !progression.food;
+  quickSuga.hidden = !progression.suga;
+  foodStatus.textContent = foodKills===FOOD_KILLS ? "Lista" : foodKills+"/"+FOOD_KILLS;
+  sugaStatus.textContent = nearHealingCheckpoint() ? "Curar" : sugaCooldown>0 ? Math.ceil(sugaCooldown)+"s" : "Lista";
+  inventoryFoodButton.hidden = !progression.food;
+  inventoryFoodStatus.textContent = foodStatus.textContent;
+  inventoryMoney.textContent = String(money);
+  inventoryMapButton.hidden = !progression.world_map;
+}
+function openInventory() {
+  if (locked || titleScreenActive || activeDialogue || !activeLevel || loadingLevel) return;
+  if (!progression.backpack) { showMessage("Encuentra a Julián para obtener la mochila"); return; }
+  gameMenu.hidden=true; worldMapBox.hidden=true; inventoryBox.hidden=false; paused=true;
+  keys.clear(); pressed.clear(); syncQuickActions(); closeInventoryButton.focus();
+}
+function closeInventory() {
+  inventoryBox.hidden=true; paused=false; keys.clear(); pressed.clear(); lastTime=performance.now();
+  syncQuickActions();
+}
+function useQuickAction(action) {
+  if (locked || titleScreenActive || activeDialogue || paused || !activeLevel || loadingLevel) return;
+  action(); syncQuickActions();
+}
+
 function togglePause() {
   if (locked || titleScreenActive) return;
   setMenuOpen(gameMenu.hidden);
@@ -910,6 +879,7 @@ function setMenuOpen(open) {
   if (locked) return;
   if (open && activeDialogue) closeDialogue();
   if (open && !worldMapBox.hidden) closeWorldMap();
+  if (open && !inventoryBox.hidden) closeInventory();
   gameMenu.hidden = !open;
   paused = open;
   pauseButton.textContent = open ? "Cerrar Menu" : "Menu";
@@ -968,6 +938,7 @@ function openWorldMap() {
     return;
   }
   gameMenu.hidden = true;
+  inventoryBox.hidden = true;
   worldMapBox.hidden = false;
   paused = true;
   keys.clear();
@@ -988,22 +959,19 @@ function closeWorldMap() {
   lastTime = performance.now();
 }
 
-function openWorldMapOverlay() {
-  if (locked || titleScreenActive || activeDialogue) return;
-  gameMenu.hidden = true;
-  worldMapBox.hidden = false;
-  paused = true;
-  keys.clear();
-  pressed.clear();
-  worldMapStatus.textContent =
-    `Zona actual: ${currentArea.replaceAll("_", " ")} · Ágora descubierta`;
-  closeWorldMapButton.focus();
-}
-
 window.addEventListener("keydown", (event) => {
-  if (titleScreenActive) return;
+  if (titleScreenActive || locked) return;
+  if (event.code === "Escape" && !activeDialogue) {
+    if (!inventoryBox.hidden) { closeInventory(); return; }
+    if (!worldMapBox.hidden) { closeWorldMap(); return; }
+  }
+  if (event.code === "KeyI" && !event.repeat && !activeDialogue) {
+    event.preventDefault();
+    if (inventoryBox.hidden) openInventory(); else closeInventory();
+    return;
+  }
   if (event.code === "KeyM" && !event.repeat && !activeDialogue) {
-    if (worldMapBox.hidden) openWorldMapOverlay();
+    if (worldMapBox.hidden) openWorldMap();
     else closeWorldMap();
     return;
   }
@@ -1017,8 +985,8 @@ window.addEventListener("keydown", (event) => {
     }
     return;
   }
-  if (locked) return;
-  if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(event.code)) {
+  if (locked || !inventoryBox.hidden || !worldMapBox.hidden) return;
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(event.code)) {
     event.preventDefault();
   }
   if (!keys.has(event.code)) pressed.add(event.code);
@@ -1037,20 +1005,16 @@ window.addEventListener("blur", () => {
 
 pauseButton.addEventListener("click", togglePause);
 continueButton.addEventListener("click", () => setMenuOpen(false));
-openWorldMapButton.addEventListener("click", () => {
-  gameMenu.hidden = true;
-  worldMapBox.hidden = false;
-  paused = true;
-  keys.clear();
-  pressed.clear();
-});
-closeWorldMapButton.addEventListener("click", () => {
-  worldMapBox.hidden = true;
-  paused = false;
-  keys.clear();
-  pressed.clear();
-  lastTime = performance.now();
-});
+openWorldMapButton.addEventListener("click", openWorldMap);
+closeWorldMapButton.addEventListener("click", closeWorldMap);
+inventoryButton.addEventListener("click", openInventory);
+closeInventoryButton.addEventListener("click", closeInventory);
+inventoryMapButton.addEventListener("click", openWorldMap);
+quickMap.addEventListener("click", openWorldMap);
+quickFood.addEventListener("click", ()=>useQuickAction(consumeFood));
+quickSuga.addEventListener("click", ()=>useQuickAction(summonSuga));
+inventoryFoodButton.addEventListener("click", ()=>{closeInventory();useQuickAction(consumeFood);});
+
 dialogueButton.addEventListener("click", advanceDialogue);
 
 saveButton.addEventListener("click", () => {
@@ -1120,20 +1084,14 @@ function resetCurrentGame() {
   player.hasDash = false;
   player.checkpointX = 96;
   player.checkpointY = 344;
-  orb.collected = false;
-  checkpoint.active = false;
-  catHintSeen = false;
-  enemy.health = 3;
-  enemy.alive = true;
-  enemy.x = 1030;
-  enemy.direction = 1;
-  enemy.vx = 74;
   camera.x = 0;
   shake = 0;
   pressed.clear();
   keys.clear();
   currentArea = "agora";
-  levelEnemies = [];
+  saveCheckpointId = null; money = 0; collectedCoins.clear();
+  foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
+  levelEnemies = []; activeLevel = null;
   Object.keys(progression).forEach((key) => {
     progression[key] = false;
   });
@@ -1170,12 +1128,7 @@ function enterGame(fromSave) {
       ],
     });
   }
-  switchLevel(currentArea, null, fromSave).then(() => {
-    if (fromSave) {
-      player.x = player.checkpointX;
-      player.y = player.checkpointY;
-    }
-  });
+  switchLevel(currentArea, null, fromSave);
 }
 
 newGameButton.addEventListener("click", () => {
@@ -1221,3 +1174,17 @@ updateUnlockScreen();
 startTitleScreen();
 window.setInterval(updateUnlockScreen, 1000);
 requestAnimationFrame(loop);
+
+// Diagnostic interface is opt-in; not available during normal gameplay.
+if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
+  window.__copitoDebug = {
+    state:()=>({player:{...player},area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,enemies:levelEnemies.map(e=>({...e}))}),
+    tick(dt=1/120){updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
+    hurtPlayer(hp){player.health=hp;},
+    hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},
+    sync(){syncQuickActions();},
+    go(id){const points=Object.values(activeLevel.objects).flat();const o=points.find(o=>o.id===id);if(!o)throw Error(id);placeAt(o);snapCamera();},
+    step(input,dt=1/120){keys.clear();pressed.clear();for(const k of input){keys.add(k);pressed.add(k);}updatePlayer(dt);},
+    pos(x,y){placeAt({x,y});snapCamera();}
+  };
+}
