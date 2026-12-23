@@ -677,27 +677,36 @@ kbd {
   .dialogue-box {
     overflow-y: auto;
     place-items: center;
+    padding: 6px;
   }
 
-  .dialogue-card,
+  .dialogue-card {
+    grid-template-columns: minmax(75px, 32%) minmax(0, 1fr);
+    align-items: center;
+    width: min(520px, 100%);
+    min-height: 0;
+    max-height: none;
+  }
+
   .dialogue-box.portrait-fallback .dialogue-card {
     grid-template-columns: 1fr;
-    width: min(520px, 100%);
-    max-height: calc(100% - 12px);
   }
 
   .dialogue-portrait {
-    height: min(42vh, 260px);
+    height: clamp(90px, 29vw, 180px);
   }
 
-  .dialogue-content {
-    min-height: 180px;
-    margin: 8px 12px 12px;
+  .dialogue-content,
+  .dialogue-box.portrait-fallback .dialogue-content {
+    min-height: 0;
+    margin: 6px;
+    padding: 9px;
   }
 
-  .dialogue-text {
-    min-height: 72px;
-  }
+  .dialogue-name { font-size: .72rem; margin-bottom: 5px; }
+  .dialogue-text { font-size: .88rem; line-height: 1.35; min-height: 0; }
+  .dialogue-content button { margin-top: 7px; padding: 6px 12px; }
+
 }
 
 @media (max-width: 650px) {
@@ -799,3 +808,40 @@ button.inventory-slot:hover { border-color:#477a66; background:#e6edd2; }
 .gadget-slot>span { color:#346650; font-weight:800; }
 #gadget-info { font-size:12px; min-height:1.2em; margin-bottom:0; }
 .inventory-slot[hidden] { display:none; }
+
+/* Tutorial in the first floor of Ágora; never captures player inputs. */
+.agora-controls[hidden] { display: none; }
+.agora-controls {
+  position: absolute;
+  z-index: 11;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid #c8b281;
+  border-radius: 10px;
+  color: #fff5db;
+  background: #202937ed;
+  box-shadow: 0 3px 12px #0006;
+  font: 700 12px system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.agora-controls kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  border: 1px solid #a6b4b6;
+  color: #e8e4ff;
+  background: #111727;
+  text-align: center;
+  font: inherit;
+}
+@media (max-width: 850px) {
+  .agora-controls { top: 23%; gap: 6px; padding: 5px 7px; font-size: 11px; }
+  .agora-controls kbd { min-width: 14px; padding: 1px 3px; }
+}

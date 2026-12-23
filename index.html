@@ -8,7 +8,7 @@
       content="Esqueleto de un metroidvania para navegador, listo para GitHub Pages."
     />
     <title>Copito Adventure</title>
-    <link rel="stylesheet" href="./styles.css?v=15" />
+    <link rel="stylesheet" href="./styles.css?v=16" />
   </head>
   <body>
     <main class="game-shell">
@@ -26,6 +26,12 @@
         <canvas id="game" width="960" height="540">
           Tu navegador no soporta Canvas.
         </canvas>
+        <aside id="agora-controls" class="agora-controls" aria-label="Controles básicos" hidden>
+          <span><kbd>A</kbd> <kbd>D</kbd> Mover</span>
+          <span><kbd>W</kbd> Saltar</span>
+          <span><kbd>S</kbd> Bajar</span>
+          <span><kbd>J</kbd> Atacar</span>
+        </aside>
         <nav id="quick-actions" class="quick-actions" aria-label="Objetos y habilidades" hidden>
           <button id="inventory-button" type="button" title="Mochila (I)" aria-label="Abrir mochila (I)" hidden>
             <img src="./src/assets/items/dog_backpack.png" alt=""><span>Mochila <kbd>I</kbd></span>
@@ -173,6 +179,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=16"></script>
+    <script type="module" src="./src/game.js?v=17"></script>
   </body>
 </html>

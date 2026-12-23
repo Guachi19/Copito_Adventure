@@ -1,5 +1,6 @@
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
+import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
@@ -44,6 +45,7 @@ const dialoguePortrait = document.querySelector("#dialogue-portrait");
 const dialogueName = document.querySelector("#dialogue-name");
 const dialogueText = document.querySelector("#dialogue-text");
 const dialogueButton = document.querySelector("#dialogue-button");
+const agoraControls = document.querySelector("#agora-controls");
 dialoguePortrait.addEventListener("error", () => {
   dialoguePortrait.hidden = true;
   dialogueBox.classList.add("portrait-fallback");
@@ -213,10 +215,14 @@ let sugaCast = null;
 const SUGA_COOLDOWN = 10;
 let currentArea = "agora";
 let levelLoadError = "";
+let agoraSurfaces = [], agoraFloor = 1;
 let levelEnemies = [];
 const levelTileImages = {};
 const progression = {
   hasDash: false,
+  story_agora_intro: false,
+  story_agora_husky_encounter: false,
+  story_agora_husky_defeated: false,
   suga: false,
   world_map: false,
   map_gadget: false,
@@ -289,6 +295,12 @@ function loadSave() {
       progression.hasDash = player.hasDash || Boolean(progression.dash);
     }
     player.hasDash = progression.hasDash;
+    // Saves created before narrative support must not replay the opening in later areas.
+    if (currentArea !== "agora" || progression.hasDash || progression.backpack || progression.suga) {
+      for (const flag of ["story_agora_intro","story_agora_husky_encounter","story_agora_husky_defeated"]) {
+        if (!(flag in (save.progression || {}))) progression[flag] = true;
+      }
+    }
     saveCheckpointId = save.checkpointId || null;
     money = Math.max(0,Number(save.money)||0);
     equippedGadget=GADGET_IDS.includes(save.equippedGadget)&&ownedGadget(save.equippedGadget)?save.equippedGadget:null;
@@ -394,6 +406,12 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     const saved = preserveCheckpoint && Object.values(next.objects).flat().find(item => item.id === saveCheckpointId && ((next.objects.checkpoint||[]).includes(item)||(next.objects.spawn||[]).includes(item)||(next.objects.worldExit||[]).includes(item)));
     const spawn = saved || [...(next.objects.spawn||[]),...(next.objects.worldExit||[])].find(item => item.id === spawnId) || next.objects.spawn?.[0];
     if (!spawn) throw new Error("Falta el punto de inicio del mapa");
+    if (area === "agora") {
+      try {
+        const response = await fetch("./src/assets/maps/agora/agora_progression.json");
+        if (response.ok) agoraSurfaces = (await response.json()).surfaces || [];
+      } catch { agoraSurfaces = []; }
+    }
     activeLevel = next;
     currentArea = area;
     WORLD_WIDTH = next.width; WORLD_HEIGHT = next.height;
@@ -410,6 +428,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     partner=null; visited.add(area);
     sugaCast = null;barrierTimer=0;
     placeAt(spawn);
+    if (area === "agora") agoraFloor = agoraFloorAt(player, agoraSurfaces, next.tileSize);
     player.hurtTimer=player.knockback=player.invulnerable=player.attackTimer=0;
     saveCheckpointId = spawn.id;
     player.checkpointX = player.x; player.checkpointY = player.y;
@@ -506,6 +525,9 @@ function hurtEnemy(e, amount, direction) {
       if (foodKills === FOOD_KILLS) showMessage("Ración lista · pulsa H");
       else showMessage("Comida: " + foodKills + "/" + FOOD_KILLS);
     } else showMessage("Enemigo derrotado");
+    if (currentArea === "agora" && e.id === "enemy_1" && !progression.backpack) {
+      playAgoraStory("firstHuskyDefeated", "story_agora_husky_defeated");
+    }
     saveGame();
   }
   return true;
@@ -534,6 +556,7 @@ function playerAttack(actor=player) {
   };
   for (const e of levelEnemies) {
     if (e.alive && actorOverlap(hitbox, e)) hurtEnemy(e, 1, actor.facing);
+    if (activeDialogue) break;
   }
 }
 
@@ -797,16 +820,20 @@ function interactMap() {
       grantFlags(cp.properties.grants);
       if (cp.id === "cp_dash") showMessage("Orbe adquirido: dash con K o Shift", 4);
       else if (cp.id === "cp_suga") {
-        openDialogue({name:"SUGA",portrait:"./src/assets/portraits/gata_portrait.png",portraitAlt:"Suga",theme:"cat",lines:["¿Todavía aquí, Copito?","Si quieres encontrar a Xamantha, sube por la escalera oriental."]});
+        openDialogue({...agoraDialogues.suga, onClose: () => showMessage("F: invoca a Suga · cura en los checkpoints", 4)});
       } else showMessage("Checkpoint activado");
     } else if (changed) showMessage("Checkpoint guardado");
     if (changed || first) saveGame();
+    if (activeDialogue) return;
   }
   for (const npc of activeLevel.objects.npcShop || []) {
     if (!near(npc) || !requirementsMet(npc.properties.requires) || requirementsMet(npc.properties.grants)) continue;
     grantFlags(npc.properties.grants);
-    if (npc.id === "julian") openDialogue({name:"JULIÁN",portrait:"./src/assets/portraits/julian_excited.png",portraitAlt:"Julián",lines:["¡Copito! Te preparé esta mochila.","Toma el mapa de El Volador. Abre la mochila con I o con su icono. Pulsa M o toca el mapa plegable. Busca la rampa oeste."]});
+    if (currentArea === "agora" && npc.id === "julian") {
+      openDialogue({...agoraDialogues.backpack, onClose: () => showMessage("I: mochila · M: mapa · busca el Bloque 21", 5)});
+    }
     saveGame();
+    if (activeDialogue) return;
   }
   if(pressed.has("KeyE")&&merchantNearby()){openMerchant();return;}
   for (const pickup of activeLevel.objects.unlock || []) {
@@ -889,7 +916,14 @@ function updatePlayer(dt) {
   if(!wrap())player.x = Math.max(0,Math.min(WORLD_WIDTH-player.width,player.x));
   if (player.y + player.height >= WORLD_HEIGHT-(wrap()?0:96) || player.y < -player.height ||
       (activeLevel.objects.hazard||[]).some(h=>rectsOverlap(player,h))) { respawn(); return; }
+  if (currentArea === "agora" && !mouseMode && !progression.backpack && !progression.story_agora_husky_encounter) {
+    const husky = levelEnemies.find(e => e.id === "enemy_1" && e.alive);
+    if (husky && actorDistance(player, husky) <= 175 &&
+        Math.abs(player.y + player.height - husky.y - husky.height) <= 100 &&
+        playAgoraStory("firstHusky", "story_agora_husky_encounter")) return;
+  }
   if (pressed.has("KeyJ")&&!mousePogo(player,keys.has("KeyS")||(!split&&keys.has("ArrowDown")))) playerAttack();
+  if (activeDialogue) return;
   updatePartner(dt);updatePuzzles(dt);
   interactMap();
   if (!activeDialogue && inventoryBox.hidden) {
@@ -907,6 +941,7 @@ function update(dt) {
     return;
   }
   updatePlayer(dt);
+  if(activeDialogue){syncQuickActions();pressed.clear();return;}
   if(scout){syncQuickActions();messageTimer=Math.max(0,messageTimer-dt);pressed.clear();return;}
   copitoAnimator.update(player, dt);
 
@@ -1203,6 +1238,8 @@ function syncQuickActions() {
   const available = !!activeLevel && !loadingLevel && !locked && !titleScreenActive &&
     !activeDialogue && gameMenu.hidden && inventoryBox.hidden && worldMapBox.hidden;
   quickActions.hidden = !available;
+  if (currentArea === "agora" && activeLevel) agoraFloor = agoraFloorAt(player, agoraSurfaces, activeLevel.tileSize, agoraFloor);
+  agoraControls.hidden = !available || paused || currentArea !== "agora" || agoraFloor !== 1 || mouseMode || scout;
   quickBarrier.hidden=!equipped("barrier");quickBarrier.textContent=barrierCooldown>0?"Barrera · "+Math.ceil(barrierCooldown)+"s":"Barrera (B)";
   quickScout.hidden=mouseMode;quickScout.textContent=scout?"Volver (Q)":"Olfato (Q)";
   quickMice.hidden=!progression.mouse_roster;quickMice.textContent=mouseMode?"Copito (T)":"Ratones (T)";
@@ -1240,13 +1277,13 @@ function useQuickAction(action) {
 }
 
 function togglePause() {
-  if (locked || titleScreenActive) return;
+  if (locked || titleScreenActive || activeDialogue) return;
   setMenuOpen(gameMenu.hidden);
 }
 
 function setMenuOpen(open) {
   if (locked) return;
-  if (open && activeDialogue) closeDialogue();
+  if (open && activeDialogue) return;
   if (open && !worldMapBox.hidden) closeWorldMap();
   if (open && !inventoryBox.hidden) closeInventory();
   gameMenu.hidden = !open;
@@ -1256,30 +1293,46 @@ function setMenuOpen(open) {
   keys.clear();pressed.clear();
 }
 
+function renderDialogueLine() {
+  const config = activeDialogue;
+  const line = config.lines[dialogueLineIndex];
+  const data = typeof line === "string" ? {text: line} : line;
+  dialogueName.textContent = data.name || config.name;
+  dialoguePortrait.src = data.portrait || config.portrait;
+  dialoguePortrait.alt = (data.portraitAlt || config.portraitAlt || config.name) +
+    (data.expression ? " · " + data.expression : "");
+  dialogueText.textContent = data.text;
+  dialogueButton.textContent = dialogueLineIndex === config.lines.length - 1 ? "Cerrar" : "Continuar";
+}
+
 function openDialogue(config) {
-  if (locked || titleScreenActive || activeDialogue) return;
+  if (locked || titleScreenActive || activeDialogue) return false;
   activeDialogue = config;
   dialogueLineIndex = 0;
-  dialogueName.textContent = config.name;
-  dialoguePortrait.src = config.portrait;
-  dialoguePortrait.alt = config.portraitAlt;
   dialogueBox.classList.toggle("cat-dialogue", config.theme === "cat");
   dialogueBox.hidden = false;
-  dialogueText.textContent = config.lines[dialogueLineIndex];
-  dialogueButton.textContent = config.lines.length > 1 ? "Continuar" : "Cerrar";
+  renderDialogueLine();
   paused = true;
   keys.clear();
   pressed.clear();
+  syncQuickActions();
   dialogueButton.focus();
+  return true;
+}
+
+function playAgoraStory(scene, flag) {
+  if (currentArea !== "agora" || progression[flag]) return false;
+  if (!openDialogue(agoraDialogues[scene])) return false;
+  progression[flag] = true;
+  saveGame();
+  return true;
 }
 
 function advanceDialogue() {
   if (!activeDialogue) return;
   if (dialogueLineIndex < activeDialogue.lines.length - 1) {
     dialogueLineIndex += 1;
-    dialogueText.textContent = activeDialogue.lines[dialogueLineIndex];
-    dialogueButton.textContent =
-      dialogueLineIndex === activeDialogue.lines.length - 1 ? "Cerrar" : "Continuar";
+    renderDialogueLine();
     return;
   }
   closeDialogue();
@@ -1298,6 +1351,7 @@ function closeDialogue() {
   pressed.clear();
   lastTime = performance.now();
   if (onClose) onClose();
+  syncQuickActions();
 }
 
 function openWorldMap() {
@@ -1468,6 +1522,7 @@ function resetCurrentGame() {
   saveCheckpointId = null; money = 0; collectedCoins.clear(); equippedGadget=null;shopMode=false;barrierTimer=barrierCooldown=0;
   foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
   levelEnemies = []; activeLevel = null; checkpointContacts.clear();
+  agoraFloor = 1; agoraControls.hidden = true;
   player.hurtTimer=player.knockback=0;
   Object.keys(progression).forEach((key) => {
     progression[key] = key==="copito_scent";
@@ -1486,26 +1541,19 @@ function startTitleScreen() {
     : "No hay partida anterior";
 }
 
-function enterGame(fromSave) {
+async function enterGame(fromSave) {
   titleScreen.hidden = true;
   titleScreenActive = false;
-  paused = false;
-  introActive = !fromSave;
+  paused = true;
+  introActive = true;
   pauseButton.disabled = false;
-  if (fromSave) {
-    showMessage("Partida cargada", 2.5);
-  } else {
-    openDialogue({
-      name: "XAMANTHA",
-      portrait: "./src/assets/portraits/xamantha_portrait.png",
-      portraitAlt: "Retrato de Xamantha",
-      lines: [
-        "Copito, necesito tu ayuda.",
-        "Explora el campus y encuentra el orbe perdido. Con él podrás desbloquear el dash.",
-      ],
-    });
-  }
-  switchLevel(currentArea, null, fromSave);
+  const loaded = await switchLevel(currentArea, null, fromSave);
+  if (!loaded) { introActive = false; paused = false; return; }
+  if (playAgoraStory("intro", "story_agora_intro")) return;
+  introActive = false;
+  paused = false;
+  if (fromSave) showMessage("Partida cargada", 2.5);
+  syncQuickActions();
 }
 
 newGameButton.addEventListener("click", () => {
