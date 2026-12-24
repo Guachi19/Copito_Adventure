@@ -13,8 +13,8 @@ import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, dra
 import {rectAttack,beamAttack,attackContact,attackOverlapsRect,shiftedAttack,attackCenter,enemyStrikeBox,meleePhase,stompedEnemy,deathCoinCost,POGO_DURATION,ENEMY_WINDUP,ENEMY_ACTIVE,ENEMY_RECOVERY,ENEMY_REACH,PARRY_RADIUS} from "./combat/parry.js?v=2";
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
-import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
-import { storyScenes } from "./data/storyScenes.js?v=6";
+import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js?v=2";
+import { storyScenes } from "./data/storyScenes.js?v=7";
 import { playXamanthaFlashback, preloadXamanthaFlashback, xamanthaAnimation } from "./cinematics/xamanthaFlashback.js";
 import { drawCampusArt } from "./world/campusArt.js?v=9";
 import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
@@ -248,6 +248,7 @@ const equipped=id=>(equippedGadget===id || (progression.backpack_second_pocket&&
 const gadgetInfo=document.querySelector("#gadget-info");
 const gadgetButtons=Object.fromEntries(GADGET_IDS.map(id=>[id,document.querySelector("#gadget-"+id)]));
 function syncGadgets(){
+  document.querySelector("#shop-julian").hidden=!shopMode;
   document.querySelector("#inventory-title").textContent=shopMode?"Tienda de Julián":"Mochila de Copito";
   document.querySelector("#inventory-empty").hidden=shopMode||GADGET_IDS.some(ownedGadget);
   inventoryMapButton.hidden=shopMode||!progression.world_map;

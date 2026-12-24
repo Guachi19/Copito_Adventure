@@ -39,6 +39,7 @@ export const storyScenes = {
     human("SUGA", "gata_portrait.png", "¡Es la mochila de Xamantha! Seguramente se fue a buscar a Julián.", {theme: "cat"}),
   ],
   coliseoJulian: [
+    {...petDialogueLine("misty", "worried", "Creímos que aquí estaría Xamantha, ¿la has visto?"), lines:["Creímos que aquí estaría Xamantha, ¿la has visto?"], theme:"cat"},
     human("JULIÁN", "julian_worried.png", "ay... Tal vez fue a traer algo a minas?"),
     human("JULIÁN", "julian_excited.png", "vayan rápido antes de que parta el intercampus"),
   ],

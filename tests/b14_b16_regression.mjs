@@ -108,7 +108,7 @@ assert.equal(el("#dialogue-text").textContent,"No sé que ocurrió, pero seguram
 assert(el("#dialogue-ensemble").innerHTML.includes("julian_risa.webp")&&el("#dialogue-ensemble").innerHTML.includes("xamantha_risa.webp"));
 el("#dialogue-button").events.click();
 assert(state().progression.coliseo_scene_seen&&state().progression.coliseo_laugh_complete&&!state().progression.backpack_second_pocket);
-d.go("coliseo_julian");step();assert.equal(el("#dialogue-text").textContent,"ay... Tal vez fue a traer algo a minas?");el("#dialogue-button").events.click();assert.equal(el("#dialogue-text").textContent,"vayan rápido antes de que parta el intercampus");el("#dialogue-button").events.click();assert(state().progression.backpack_second_pocket&&state().progression.intercampus_unlocked);
+d.go("coliseo_julian");step();assert.equal(el("#dialogue-text").textContent,"Creímos que aquí estaría Xamantha, ¿la has visto?");assert.equal(el("#dialogue-name").textContent,"MISTY");el("#dialogue-button").events.click();assert.equal(el("#dialogue-text").textContent,"ay... Tal vez fue a traer algo a minas?");el("#dialogue-button").events.click();assert.equal(el("#dialogue-text").textContent,"vayan rápido antes de que parta el intercampus");el("#dialogue-button").events.click();assert(state().progression.backpack_second_pocket&&state().progression.intercampus_unlocked);
 assert(el("#dialogue-box").hidden);
 
 const saved=JSON.parse(localStorage.getItem(SAVE));saved.progression.gadget_owned_double_jump=true;saved.progression.gadget_owned_barrier=true;

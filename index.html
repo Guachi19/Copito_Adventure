@@ -9,7 +9,7 @@
     />
     <title>Copito Adventure</title>
     <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/ui/xamantha_butterfly.png" />
-    <link rel="stylesheet" href="./styles.css?v=41" />
+    <link rel="stylesheet" href="./styles.css?v=42" />
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
     <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
   </head>
@@ -77,6 +77,7 @@
           <section class="inventory-card">
             <button id="close-inventory" type="button" class="inventory-close" aria-label="Cerrar mochila">×</button>
             <header><img src="./src/assets/items/dog_backpack.png" alt=""><div><h2 id="inventory-title">Mochila de Copito</h2><p>Monedas: <strong id="inventory-money">0</strong></p></div></header>
+            <div id="shop-julian" class="shop-julian" hidden><img src="./src/assets/portraits/julian_excited.png" alt="Julián"><span>Julián</span></div>
             <div class="inventory-grid">
               <button id="inventory-map" type="button" class="inventory-slot" hidden><img src="./src/assets/items/map_gadget.png" alt=""><strong>Mapa plegable</strong><span>Abrir mapa · M</span></button>
               <button id="inventory-food" type="button" class="inventory-slot" hidden><span class="food-icon">♥</span><strong>Ración de comida</strong><span id="inventory-food-status">0/5</span></button>
@@ -210,6 +211,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=46"></script>
+    <script type="module" src="./src/game.js?v=47"></script>
   </body>
 </html>

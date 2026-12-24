@@ -61,6 +61,8 @@ dialogue("SUGA","Ñam, mi dueño se preocupa demasiado por ti, déjame ayudarte 
 assert(state().progression.suga);advance();frame();assert(el("#dialogue-box").hidden && tutorial());
 
 d().go("julian");frame();
+dialogue("COPITO","Hola Julián, ¿has visto a Xamantha?","copito_worried.png");
+el("#dialogue-button").events.click();
 dialogue("JULIÁN","Hola Copito, no, yo venía acá creyendo que estabas con Xamantha","julian_excited.png");
 assert(state().progression.backpack && state().progression.world_map);
 advance();

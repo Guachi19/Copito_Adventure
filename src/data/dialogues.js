@@ -24,6 +24,7 @@ export const agoraDialogues = {
   backpack: {
     name: "JULIÁN", portraitAlt: "Julián",
     lines: [
+      petDialogueLine("copito", "worried", "Hola Julián, ¿has visto a Xamantha?"),
       line("Hola Copito, no, yo venía acá creyendo que estabas con Xamantha", "julian_excited.png", "feliz"),
       line("pero la verdad, he visto muchos Alcidesbot rondando por ahí, tal vez tiene relación, ve al bloque 21 y busca a Alcides, tengo tu mochila, ten querido", "julian_worried.png", "preocupado"),
     ],
