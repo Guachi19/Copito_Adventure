@@ -21,7 +21,7 @@ async function resume(){
   d=window.__copitoDebug;el("#continue-game-button").events.click();await d.waitLevel();assert.equal(state().levelLoadError,"");
 }
 function hitHere(n){
-  for(let i=0;i<n;i++){step("KeyJ");for(let j=0;j<32;j++)step();}
+  for(let i=0;i<n;i++){step("KeyJ");for(let j=0;j<64;j++)step();}
 }
 function exit(id,px,py){
   d.go(id);if(state().split)d.partnerPos(px,py);step("KeyE");return d.waitLevel();
@@ -129,9 +129,9 @@ d.go("intercampus_scent_terminal");step("KeyQ");assert(state().progression.inter
 d.go("intercampus_cp_circuit");step("KeyT");assert(state().split);
 d.go("intercampus_plate_algodon");d.partnerPos(2656,576);
 for(let i=0;i<70;i++)step();assert(!state().progression.intercampus_mice);
-d.go("intercampus_plate_misky");d.partnerPos(2592,576);for(let i=0;i<70;i++)step();assert(state().progression.intercampus_mice);
+d.go("intercampus_plate_misky");d.partnerPos(2592,576);for(let i=0;i<70;i++)step();assert(state().progression.intercampus_mice);assert(state().puzzleAnimations.some(([id])=>id==="intercampus_mice"));assert(state().player.circuitWork>0&&state().partner.circuitWork>0);
 d.go("intercampus_cp_circuit");d.partnerPos(2624,576);step("KeyV");assert(state().mistyMode);
-d.go("intercampus_crate");hitHere(3);assert(state().progression.intercampus_claw);
+d.go("intercampus_crate");hitHere(3);assert(state().progression.intercampus_claw);assert(state().puzzleAnimations.some(([id])=>id==="intercampus_crate"));
 d.go("intercampus_nachito");step("KeyE");assert.equal(el("#dialogue-text").textContent,"Esto pondrá muy feliz a Xama");
 el("#dialogue-button").events.click();assert(state().progression.intercampus_nachito);
 await resume();assert(state().progression.intercampus_nachito&&state().progression.story_nachito_letter);
@@ -173,10 +173,10 @@ assert(state().progression.b16_alarm_3_broken);
 // Return and use the normal claw hitbox to defeat the professor.
 d.go("b16_permits_b19");step();assert(state().professorFight);
 el("#dialogue-button").events.click();el("#dialogue-button").events.click();
-for(let i=0;i<24&&!state().progression.b16_professor_defeated;i++){
+for(let i=0;i<48&&!state().progression.b16_professor_defeated;i++){
  const e=state().enemies.find(e=>e.id==="b16_professor");
  d.pos(e.x-25,896);step("KeyD");step("KeyJ");
- for(let j=0;j<30;j++){step();d.tick(1/120);}
+ for(let j=0;j<64;j++){step();d.tick(1/120);}
 }
 assert(state().progression.b16_professor_defeated,"Misty's real attack defeats boss");
 assert(!state().professorFight);assert(!state().progression.b16_permit_b19);

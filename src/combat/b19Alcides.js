@@ -1,3 +1,4 @@
+import {drawPuzzleSprite} from "../world/puzzleVisuals.js";
 import {arenaWalls, historyPosition} from "./b16Professor.js";
 import {laserHitsActor, drawLaserBeam} from "./laserEffects.js";
 
@@ -82,7 +83,7 @@ export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0,parry=null){
   return {hits,summons};
 }
 
-export function drawAlcidesHazards(ctx,f){
+export function drawAlcidesHazards(ctx,f,atlas){
   const t=f.time;
   ctx.save();
   for(const w of arenaWalls(f.arena).slice(0,2)){
@@ -94,26 +95,19 @@ export function drawAlcidesHazards(ctx,f){
     ctx.fillStyle="#a9c0ad";ctx.fillRect(c.x-14,c.y-10,28,12);
     ctx.fillStyle="#ff5b79";ctx.fillRect(c.x-5,c.y-5,10,10);
   }
-  for(const l of f.lasers)if(!l.cancelled)drawLaserBeam(ctx,l,t>=l.fireAt);
+  for(const l of f.lasers)if(!l.cancelled){
+    drawLaserBeam(ctx,l,t>=l.fireAt);
+    if(t<l.fireAt)drawPuzzleSprite(ctx,atlas,"target",Math.floor(t*12)%6,l.target.x,l.target.y+16,32,32);
+  }
   for(const r of f.roots){
     if(r.cancelled)continue;
     if(t<r.fireAt){
-      ctx.fillStyle="#b86c35";ctx.fillRect(r.x-22,r.y-4,44,4);
-      ctx.fillStyle="#ffe08b";ctx.fillRect(r.x-15,r.y-9,30,3);
-      for(let i=-1;i<=1;i++)ctx.fillRect(r.x+i*12-2,r.y-15,4,6);
+      if(!drawPuzzleSprite(ctx,atlas,"warning",Math.floor(t*12)%6,r.x,r.y,44,44)){ctx.fillStyle="#ffe08b";ctx.fillRect(r.x-18,r.y-5,36,5);}
       continue;
     }
     const h=rootHeight(r,t);if(h<=0)continue;
-    // Chunky, branching root sprite drawn at the same height as its hitbox.
-    ctx.fillStyle="#514335";ctx.fillRect(r.x-10,r.y-h,20,h);
-    ctx.fillStyle="#8f7046";ctx.fillRect(r.x-5,r.y-h+4,10,h-4);
-    for(const dir of [-1,1]){
-      const branch=h*.48;ctx.fillStyle="#68513d";
-      ctx.fillRect(r.x+dir*9-4,r.y-branch,8,branch);
-      ctx.fillRect(r.x+dir*15-3,r.y-branch-8,6,16);
-      ctx.fillStyle="#b0b76a";ctx.fillRect(r.x+dir*13-4,r.y-branch-10,8,5);
-    }
-    ctx.fillStyle="#b1be73";ctx.fillRect(r.x-6,r.y-h-2,12,6);
+    // The visible roots rise and retract with the actual 36-wide damage volume.
+    if(!drawPuzzleSprite(ctx,atlas,"root",0,r.x,r.y,36,h)){ctx.fillStyle="#896b43";ctx.fillRect(r.x-18,r.y-h,36,h);}
   }
   ctx.restore();
 }

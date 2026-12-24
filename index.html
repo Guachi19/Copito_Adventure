@@ -9,7 +9,7 @@
     />
     <title>Copito Adventure</title>
     <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/ui/xamantha_butterfly.png" />
-    <link rel="stylesheet" href="./styles.css?v=31" />
+    <link rel="stylesheet" href="./styles.css?v=32" />
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
     <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
   </head>
@@ -26,14 +26,15 @@
       </header>
 
       <section class="canvas-wrap" aria-label="Juego">
+        <div class="game-stage">
         <canvas id="game" width="960" height="540">
           Tu navegador no soporta Canvas.
         </canvas>
         <aside id="agora-controls" class="agora-controls" aria-label="Controles básicos" hidden>
-          <span><kbd>A</kbd> <kbd>D</kbd> Mover</span>
-          <span><kbd>W</kbd> Saltar</span>
-          <span><kbd>S</kbd> Bajar</span>
-          <span><kbd>J</kbd> Atacar</span>
+          <span class="action-icon tutorial-walk"><kbd>A D</kbd> Mover</span>
+          <span class="action-icon tutorial-jump"><kbd>W</kbd> Saltar</span>
+          <span class="action-icon tutorial-fall"><kbd>S</kbd> Bajar</span>
+          <span class="action-icon tutorial-hit"><kbd>J</kbd> Atacar</span>
         </aside>
         <nav id="quick-actions" class="quick-actions" aria-label="Objetos y habilidades" hidden>
           <button id="inventory-button" type="button" title="Mochila (I)" aria-label="Abrir mochila (I)" hidden>
@@ -45,22 +46,32 @@
           <button id="quick-food" type="button" title="Comer (H)" hidden>
             <span class="food-icon" aria-hidden="true">♥</span><span>Comida <kbd>H</kbd><small id="food-status">0/5</small></span>
           </button>
-          <button id="quick-suga" type="button" title="Invocar a Suga (F)" hidden>
+          <button id="quick-suga" class="recharge" type="button" title="Invocar a Suga (F)" hidden>
             <img src="./src/assets/sprites/gata_idle.png" alt=""><span><span id="suga-name">Suga</span> <kbd>F</kbd><small id="suga-status">Lista</small></span>
           </button>
-          <button id="quick-suga-algodon" type="button" title="Invocar a Suga con Algodón (O)" hidden>
+          <button id="quick-suga-algodon" class="recharge" type="button" title="Invocar a Suga con Algodón (O)" hidden>
             <img src="./src/assets/sprites/gata_idle.png" alt=""><span>Suga · Algodón <kbd>O</kbd><small id="suga-status-algodon">Lista</small></span>
           </button>
-          <button id="quick-pebble" type="button" hidden>Pedrada (X)</button>
-          <button id="quick-pebble-algodon" type="button" hidden>Algodón (Y)</button>
-          <button id="quick-barrier" type="button" hidden>Barrera (B)</button>
-          <button id="quick-scout" type="button" hidden>Olfato (Q)</button>
-          <button id="quick-misty" type="button" hidden>Misty (V)</button>
-          <button id="quick-mice" type="button" hidden>Ratones (T)</button>
-          <button id="quick-split" type="button" hidden>Dividir (R)</button>
+          <button id="quick-pebble" type="button" class="action-icon recharge" title="Pedrada (X)" hidden><kbd>X</kbd></button>
+          <button id="quick-pebble-algodon" type="button" class="action-icon recharge" title="Pedrada de Algodón (Y)" hidden><kbd>Y</kbd></button>
+          <button id="quick-barrier" type="button" class="action-icon recharge barrier-icon" title="Barrera (B)" hidden><kbd>B</kbd></button>
+          <button id="quick-scout" class="action-icon scent-icon" type="button" hidden>Olfato (Q)</button>
+          <button id="quick-misty" class="action-icon misty-icon" type="button" hidden>Misty (V)</button>
+          <button id="quick-mice" class="action-icon mice-icon" type="button" hidden>Ratones (T)</button>
+          <button id="quick-split" class="action-icon mice-icon" type="button" hidden>Dividir (R)</button>
           <button id="quick-focus" type="button" hidden>Cámara (C)</button>
           <button type="button" data-key="KeyE" title="Entrar / interactuar">Entrar (E)</button>
         </nav>
+        <nav id="action-guide" class="action-guide" aria-label="Acciones de la mascota" hidden>
+          <button id="guide-move" class="action-icon" title="Mover (A/D)" aria-label="Mover (A/D)" type="button" disabled><kbd>A D</kbd></button>
+          <button id="guide-jump" class="action-icon" title="Saltar (W)" type="button" data-key="KeyW"><kbd>W</kbd></button>
+          <button id="guide-drop" class="action-icon" title="Bajar (S)" type="button" data-key="KeyS"><kbd>S</kbd></button>
+          <button id="guide-melee" class="action-icon recharge" title="Ataque (J)" type="button" data-key="KeyJ"><kbd>J</kbd></button>
+          <button id="guide-dash" class="action-icon recharge" title="Dash (K)" type="button" data-key="KeyK"><kbd>K</kbd></button>
+          <button id="guide-clone-melee" class="action-icon recharge" title="Ataque de Algodón (U)" type="button" data-key="KeyU" hidden><kbd>U</kbd></button>
+          <button id="guide-clone-dash" class="action-icon recharge" title="Dash de Algodón (L)" type="button" data-key="KeyL" hidden><kbd>L</kbd></button>
+        </nav>
+        <button id="fullscreen-pause" type="button" title="Menú (P)" aria-label="Abrir menú">Ⅱ</button>
         <div id="inventory-box" class="inventory-box" role="dialog" aria-modal="true" aria-labelledby="inventory-title" hidden>
           <section class="inventory-card">
             <button id="close-inventory" type="button" class="inventory-close" aria-label="Cerrar mochila">×</button>
@@ -173,24 +184,30 @@
             <button data-key="KeyW" aria-label="Saltar">Saltar</button>
           </div>
         </div>
+        </div><!-- game-stage -->
       </section>
 
       <section class="help-panel">
         <div>
           <h2>Controles</h2>
-          <p><kbd>A</kbd><kbd>D</kbd> / flechas: mover</p>
-          <p><kbd>W</kbd><kbd>Espacio</kbd>: saltar</p>
-          <p><kbd>J</kbd>: atacar · <kbd>K</kbd>: dash · <kbd>X</kbd>: pedrada (gadget)</p>
-          <p><kbd>I</kbd>: mochila · <kbd>M</kbd>: mapa</p><p><kbd>H</kbd>: comer · <kbd>F</kbd>: Suga (Copito / Misky / Misty)</p><p>Ratones separados: WASD · <kbd>J</kbd> ataque · <kbd>K</kbd> dash · <kbd>F</kbd> Suga (Misky). Flechas · <kbd>U</kbd> ataque · <kbd>Y</kbd> pedrada · <kbd>L</kbd> dash · <kbd>O</kbd> Suga (Algodón). Vida compartida. Cae sobre enemigos para rebotar (pogo); cruza golpes para hacer parry. <kbd>V</kbd>: Misty en checkpoint · <kbd>J</kbd>: garra.</p><p><kbd>P</kbd><kbd>Escape</kbd>: abrir Menu</p>
+          <div class="help-actions">
+            <span class="action-icon tutorial-walk"><kbd>A D</kbd> Mover</span>
+            <span class="action-icon tutorial-jump"><kbd>W</kbd> Saltar</span>
+            <span class="action-icon tutorial-fall"><kbd>S</kbd> Bajar</span>
+            <span class="action-icon tutorial-hit"><kbd>J</kbd> Golpe</span>
+            <span class="action-icon tutorial-dash"><kbd>K</kbd> Dash</span>
+            <span class="action-icon tutorial-throw"><kbd>X</kbd> Pedrada</span>
+          </div>
+          <p><kbd>Q</kbd> Olfato · <kbd>I</kbd> Mochila · <kbd>M</kbd> Mapa · <kbd>P</kbd> Menú</p>
+          <p>Ratones separados: WASD (Misky), flechas (Algodón). U: ataque · L: dash · Y: pedrada · O: Suga de Algodón. Cae sobre enemigos para hacer pogo; cruza golpes para hacer parry.</p>
         </div>
         <div>
-          <h2>Objetivo del esqueleto</h2>
-          <p>Explora, derrota al enemigo y consigue el orbe para desbloquear el dash.</p>
-          <p>Usa el Menu para guardar. Sin guardar, la recarga pierde el progreso.</p>
+          <h2>La aventura</h2>
+          <p>Sigue las pistas de Xamantha, busca checkpoints y desbloquea las habilidades de tu equipo.</p>
         </div>
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=35"></script>
+    <script type="module" src="./src/game.js?v=36"></script>
   </body>
 </html>

@@ -71,8 +71,9 @@ d.go("b19_checkpoint_roof");step();assert.equal(state().checkpoint,"b19_checkpoi
 d.pos(1430,384);step();assert(state().alcidesFight);assert.equal(state().enemies.find(e=>e.kind==="alcides").health,30);
 close();
 // A live summon becomes a regular enemy (may hit, but health is restored for test).
-for(let i=0;i<1200;i++){d.hurtPlayer(5);d.tick(1/120);}
-assert(state().enemies.some(e=>e.summoned&&e.alive&&!e.summonFlight));
+let sawAssembly=false;for(let i=0;i<1200;i++){d.hurtPlayer(5);d.tick(1/120);sawAssembly ||= state().enemies.some(e=>e.summoned&&e.assemblyTimer>0&&e.mode==="assembly");}
+assert(sawAssembly,"summoned robot has an assembly animation before patrol");
+assert(state().enemies.some(e=>e.summoned&&e.alive&&!e.summonFlight&&!e.assemblyTimer));
 d.pos(100,99999);step();assert(!state().alcidesFight);assert(!state().enemies.some(e=>e.summoned));
 assert.equal(state().checkpoint,"b19_checkpoint_roof");
 d.pos(1430,384);step();close();

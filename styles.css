@@ -947,3 +947,40 @@ button.inventory-slot:hover { border-color:#477a66; background:#e6edd2; }
 }
 
 .bracelet-icon{display:block;width:86px;height:50px;object-fit:contain;image-rendering:pixelated;margin:auto}
+
+/* Sprite-based action guide, with bars that fill toward readiness. */
+.game-stage {position:relative; width:100%; background:#05060a;}
+.action-guide[hidden],.action-guide button[hidden]{display:none}
+.action-guide{position:absolute;z-index:11;bottom:7px;left:50%;transform:translateX(-50%);display:flex;gap:4px;max-width:94%;align-items:center;padding:4px;background:#172d29e8;border:2px solid #9e794a;box-shadow:0 2px 0 #26362b;pointer-events:auto}
+.action-guide button,.action-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:3px;}
+.action-guide button{min-width:45px;min-height:45px;padding:4px 5px 8px;background:#293e37;color:#fff1c9;border:1px solid #76907a;border-radius:2px;cursor:pointer;touch-action:none}
+.action-guide button:disabled{opacity:1;cursor:default}
+.action-guide .action-icon{flex-direction:column;gap:0}
+.action-icon::before{content:"";display:inline-block;flex:none;width:36px;height:30px;background-image:var(--art);background-size:var(--art-size,100% 100%);background-position:var(--art-position,0% 0%);background-repeat:no-repeat;image-rendering:pixelated}
+.action-guide kbd{margin:0;min-width:20px;font:700 11px system-ui;padding:0 3px;border-width:1px;border-bottom-width:2px}
+.recharge{position:relative;padding-bottom:9px!important}
+.recharge::after{content:"";position:absolute;bottom:2px;left:4px;right:4px;height:4px;background:linear-gradient(to right,#91edb1 var(--ready,100%),#142820 var(--ready,100%));border:1px solid #b3a67c;pointer-events:none}
+.tutorial-walk{--art:url('./src/assets/sprites/copito_walk.png');--art-size:400% 100%;--art-position:33.333% 0%}
+.tutorial-jump{--art:url('./src/assets/sprites/copito_jump.png');--art-size:200% 100%}
+.tutorial-fall{--art:url('./src/assets/sprites/copito_fall.png');--art-size:200% 100%}
+.tutorial-hit{--art:url('./src/assets/sprites/copito_attack.png');--art-size:300% 100%;--art-position:50% 0%}
+.tutorial-dash{--art:url('./src/assets/sprites/copito_dash.png');--art-size:300% 100%;--art-position:50% 0%}
+.tutorial-throw{--art:url('./src/assets/sprites/copito_throw.png');--art-size:400% 100%;--art-position:66.667% 0%}
+.barrier-icon{--art:url('./src/assets/items/barrier.png')}
+.scent-icon{--art:url('./src/assets/sprites/copito_idle.png')}
+.misty-icon{--art:url('./src/assets/sprites/misty_idle.png')}
+.mice-icon{--art:url('./src/assets/sprites/misky_idle.png')}
+.help-panel .help-actions{display:flex;flex-wrap:wrap;gap:4px;padding:0;border:0;background:none}
+.help-actions>span{padding:3px 7px;background:#273933;border:1px solid #556e61;color:#f2e8c8;font-size:12px}
+.quick-actions .action-icon::before{width:29px;height:24px}
+.quick-actions .action-icon kbd{margin:0;display:inline-block}
+.agora-controls .action-icon::before{width:28px;height:23px}
+.agora-controls{top:14%;max-width:96%;flex-wrap:wrap;justify-content:center}
+#fullscreen-pause{display:none;position:absolute;right:10px;bottom:9px;z-index:13;background:#233b34;border:1px solid #b8b18a;color:#fff2cc;border-radius:3px;padding:5px 10px;cursor:pointer}
+.canvas-wrap:fullscreen{border:0;border-radius:0;display:grid;place-items:center;background:#05060a;width:100%;height:100%}
+.canvas-wrap:fullscreen .game-stage{width:min(100vw,177.7778vh);max-height:100vh}
+.canvas-wrap:fullscreen #fullscreen-pause:not([hidden]){display:block}
+.canvas-wrap:fullscreen .touch-controls{position:absolute;left:0;right:0;bottom:0;background:transparent;pointer-events:none}
+.canvas-wrap:fullscreen .touch-controls button{pointer-events:auto}
+@media (max-width:650px){.action-guide{bottom:4px;padding:2px;gap:2px}.action-guide button{min-width:32px;min-height:34px;padding:1px 2px 7px}.action-guide .action-icon::before{width:24px;height:20px}.agora-controls{top:22%;font-size:10px}.agora-controls .action-icon::before{width:20px;height:17px}.quick-actions .action-icon::before{width:20px;height:17px}}
+@media (hover:none),(pointer:coarse){.canvas-wrap:fullscreen .action-guide{bottom:62px}.canvas-wrap:fullscreen #fullscreen-pause{bottom:64px}}
