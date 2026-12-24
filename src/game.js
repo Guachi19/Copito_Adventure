@@ -960,9 +960,12 @@ function hurtEnemy(e, amount, direction) {
     }
     return true;
   }
+  if(e.health<=amount){
   if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);
   if(e.kind===PLANTER_KIND)cancelWhip(e);
-  if(e.meleeAttack)cancelEnemyMelee(e);
+}
+
+if(e.meleeAttack)cancelEnemyMelee(e);
   if(isAlcidesBot(e))playGameSound("robot_clank",[soundPoint(e)],.95,e.health<=amount?.84:1.06);
   e.health = Math.max(0, e.health - amount);
   e.hurtTimer = .48;
@@ -1241,11 +1244,34 @@ function updateLevelEnemies(dt) {
     const nearby=ranged?rangedCandidates(e,activeActors(),distanceX,range).map(c=>c.actor):[];
     const rangedSurfaces=nearby.length?laserBotSurfaces(e):[];
     const originFor=laserBot?botLaserOrigin:(bot,dir)=>whipOrigin({...bot,direction:dir});
-    const committed=e.laserAttack||e.whipAttack||e.hurtTimer>0;
-    const tactics=nearby.length&&!committed?rangedTactics(e,nearby,rangedSurfaces,distanceX,range,originFor):null;
+    const MELEE_TRIGGER = 70;
+const MELEE_SPEED = 140;
+
+const closeTarget = ranged
+  ? activeActors()
+      .filter(a =>
+        sharedPlatform(e,a,surfaces) &&
+        actorDistance(e,a)<=MELEE_TRIGGER
+      )
+      .sort((a,b)=>actorDistance(e,a)-actorDistance(e,b))[0]
+  : null;
+
+const committed =
+  e.laserAttack ||
+  e.whipAttack ||
+  e.meleeAttack ||
+  e.hurtTimer>0 ||
+  e.parriedTimer>0;
+
+const tactics = nearby.length && !committed && !closeTarget
+  ? rangedTactics(
+      e,nearby,rangedSurfaces,
+      distanceX,range,originFor
+    )
+  : null;
     if(laserBot){
       e.laserCooldown=Math.max(0,(e.laserCooldown||0)-dt);
-      if(!e.laserAttack&&e.laserCooldown===0&&e.hurtTimer<=0&&!tactics?.retreat){
+      if(!committed&&!closeTarget&&e.laserCooldown===0&&!tactics?.retreat){
         if(nearby.length&&actorSupport(e,rangedSurfaces)){
           startBotLaser(e,nearby.map(a=>({...a,id:actorName(a)})),rangedSurfaces,distanceX,playLaserSound);
         }
@@ -1253,7 +1279,7 @@ function updateLevelEnemies(dt) {
     }
     if(planter){
       e.whipCooldown=Math.max(0,(e.whipCooldown||0)-dt);
-      if(!e.whipAttack&&!e.whipCooldown&&e.hurtTimer<=0&&!tactics?.retreat&&actorSupport(e,rangedSurfaces)){
+      if(!committed&&!closeTarget&&!e.whipCooldown&&!tactics?.retreat&&actorSupport(e,rangedSurfaces)){
         if(nearby.length&&startWhip(e,nearby.map(a=>({...a,id:actorId(a)})),rangedSurfaces,distanceX))playGameSound("robot_clank",[soundPoint(e)],.55,.9);
       }
     }
@@ -1272,7 +1298,29 @@ function updateLevelEnemies(dt) {
         e.mode=botLaserPhase(e.laserAttack);
       } else if(planter&&e.whipAttack){e.vx=0;e.mode="whip";
       } else if(e.meleeAttack){e.vx=0;e.mode="melee";
-      } else if(ranged&&tactics){
+      } else if(ranged&&closeTarget&&!e.parriedTimer){
+
+    const dx = distanceX(
+      centerX(closeTarget),
+      centerX(e)
+    );
+
+    e.direction = Math.sign(dx)||e.direction;
+    e.rangedRetreat = false;
+    e.mode = "chase";
+
+    e.vx = Math.abs(dx)>2
+      ? e.direction*MELEE_SPEED
+      : 0;
+
+    const ahead = centerX(e)
+      + e.direction*(e.width/2+4);
+
+    if(!supportAt(surfaces,ahead,e.y+e.height)){
+      e.vx=0;
+    }
+
+} else if(ranged&&tactics){
         // Walk backwards while looking at the player. At an edge or a wall,
         // hold position and fire if the line of sight is available.
         e.rangedRetreat=!!tactics.retreat;
