@@ -1,3 +1,4 @@
+import {createCampusAudio} from "./audio/campusAudio.js";
 import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./world/puzzleVisuals.js";
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=2";
 import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campusUpgrades.js";
@@ -42,6 +43,7 @@ const newGameButton = document.querySelector("#new-game-button");
 const continueGameButton = document.querySelector("#continue-game-button");
 const titleFullscreenButton = document.querySelector("#title-fullscreen-button");
 const titleSoundVolume = document.querySelector("#title-sound-volume");
+const campusAudio=createCampusAudio();
 const titleResetButton = document.querySelector("#title-reset-button");
 const openWorldMapButton = document.querySelector("#open-world-map");
 const worldMapBox = document.querySelector("#world-map");
@@ -2335,11 +2337,27 @@ function render() {
   drawHud();
 }
 
+function updateAudio(){
+  const inGame=!titleScreenActive&&(Boolean(activeLevel)||loadingLevel);
+  campusAudio.update({
+    enabled:!locked&&!document.hidden&&(titleScreenActive||inGame),
+    inGame,
+    quiet:paused||Boolean(activeDialogue)||introActive||loadingLevel||devConsoleVisible,
+    critical:player.health===1,
+  });
+}
+
+function unlockAudio(){
+  updateAudio();
+  if(!locked)campusAudio.unlock();
+}
+
 function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.033);
   devOverlay.fpsValue = dt > 0 ? devOverlay.fpsValue * 0.9 + (1/dt) * 0.1 : devOverlay.fpsValue;
   lastTime = now;
   update(dt);
+  updateAudio();
   render();
   requestAnimationFrame(loop);
 }
@@ -2684,10 +2702,6 @@ document.addEventListener("fullscreenchange",()=>{
   fullscreenButton.textContent=titleFullscreenButton.textContent=text;
 });
 
-soundVolume.addEventListener("input", () => {
-  saveStatus.textContent = `Sonido: ${soundVolume.value}%`;
-});
-
 resetButton.addEventListener("click", () => {
   localStorage.removeItem(ACTIVE_SAVE_KEY);
   location.reload();
@@ -2805,13 +2819,20 @@ continueGameButton.addEventListener("click", () => {
   enterGame(true);
 });
 
-titleSoundVolume.addEventListener("input", () => {
-  soundVolume.value = titleSoundVolume.value;
-});
-
-soundVolume.addEventListener("input", () => {
-  titleSoundVolume.value = soundVolume.value;
-});
+// Both menus share one persistent volume, including complete mute at 0%.
+soundVolume.value=titleSoundVolume.value=String(campusAudio.getVolume());
+function setSoundVolume(value){
+  const volume=campusAudio.setVolume(value);
+  soundVolume.value=titleSoundVolume.value=String(volume);
+  saveStatus.textContent = `Sonido: ${volume}%`;
+  unlockAudio();
+}
+titleSoundVolume.addEventListener("input",()=>setSoundVolume(titleSoundVolume.value));
+soundVolume.addEventListener("input",()=>setSoundVolume(soundVolume.value));
+document.addEventListener("pointerdown",unlockAudio,{capture:true});
+document.addEventListener("keydown",unlockAudio,{capture:true});
+document.addEventListener("click",unlockAudio,{capture:true});
+document.addEventListener("visibilitychange",updateAudio);
 
 titleResetButton.addEventListener("click", () => {
   if (locked || loadingLevel) return;
@@ -2835,6 +2856,7 @@ if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") 
     state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scoutZoom,scoutZoomTarget,scentMarkers:currentScentMarkers(),upgrades:[...collectedUpgrades],upgradeStats:stats(),scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateCombatVisuals(dt);if(!activeDialogue)updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
+    audio:()=>campusAudio.snapshot(),
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},
     sync(){syncQuickActions();},
     render(){render();},

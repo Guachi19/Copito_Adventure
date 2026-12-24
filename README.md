@@ -215,3 +215,10 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 - Dos cristales de poder, en los bloques 20 y 16, aumentan de forma acumulativa un punto el daño del ataque normal, pogo, pedrada, golpe de Suga y pogo de Suga. El segundo reduce un 30 % las recargas compartidas de Suga (10 → 7 s) y pedrada (2 → 1,4 s). Las garras necesarias para abrir cajas y seguros de historia no cambian: conservan el número de golpes propio de cada puzzle.
 - Q activa la exploración olfativa del equipo. El mapa resalta todas las pistas todavía pendientes, incluidos NPC obligatorios, circuitos, cajas, llaves, permisos, salidas, checkpoints y mejoras. Amarillo: siguiente objetivo narrativo. Rosa: mejoras. Gris: pistas todavía bloqueadas. WASD o flechas desplazan la cámara sin mover mascotas; mantén − para alejar gradualmente hasta ver el edificio completo; + restaura el zoom normal. Q vuelve a la partida y orienta durante cinco segundos al próximo paso obligatorio. Copito sigue siendo el único que puede resolver el rastro de Nachito.
 - Pruebas: `node tests/upgrades_scent_regression.mjs`.
+
+### Sonido
+
+- Música instrumental original de estilo hip-hop y reguetón suave, ambiente natural de campus (aves y viento) y latido de peligro en el último corazón. Las tres pistas son grabaciones originales disponibles localmente en `src/assets/audio/`; se reproducen en bucle sin depender de servicios externos.
+- El primer clic, toque o tecla habilita el audio. La música se atenúa en diálogos y menús. Durante la partida, al quedar con 1 PV, baja la música y aparece el latido; se apaga al recuperar vida, morir y reaparecer, abrir un menú o salir al título. Al cambiar de mapa no reinicia la música.
+- El control Sonido de ambos menús regula todo el audio, admite 0% para silenciarlo y recuerda el valor al recargar. La partida guardada es independiente de esta preferencia.
+- Pruebas: `node tests/campus_audio_regression.mjs`; para navegador, iniciar un servidor local y ejecutar `node tests/campus_audio_browser.mjs`.
