@@ -1,3 +1,4 @@
+import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js";
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight} from "./combat/b19Alcides.js?v=2";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip} from "./combat/planterWhip.js?v=2";
 import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=2";
@@ -9,7 +10,7 @@ import {rectAttack,beamAttack,attackContact,attackOverlapsRect,shiftedAttack,att
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
 import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
-import { storyScenes } from "./data/storyScenes.js?v=5";
+import { storyScenes } from "./data/storyScenes.js?v=6";
 import { playXamanthaFlashback, preloadXamanthaFlashback, xamanthaAnimation } from "./cinematics/xamanthaFlashback.js";
 import { drawCampusArt } from "./world/campusArt.js?v=4";
 import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
@@ -63,14 +64,7 @@ const dialogueMemory = document.querySelector("#dialogue-memory");
 const dialogueText = document.querySelector("#dialogue-text");
 const dialogueButton = document.querySelector("#dialogue-button");
 const agoraControls = document.querySelector("#agora-controls");
-dialoguePortrait.addEventListener("error", () => {
-  dialoguePortrait.hidden = true;
-  dialogueBox.classList.add("portrait-fallback");
-});
-dialoguePortrait.addEventListener("load", () => {
-  dialoguePortrait.hidden = Boolean(activeDialogue?.portraits?.length);
-  dialogueBox.classList.remove("portrait-fallback");
-});
+const portraitPresenter=createPortraitPresenter(dialoguePortrait,dialogueBox);
 
 const spriteCopito = new Image();
 spriteCopito.src = new URL("./assets/sprites/copito_idle.png", import.meta.url).href;
@@ -677,6 +671,7 @@ function placeAt(point) {
 async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
   if (!LEVEL_PATHS[area] || loadingLevel) return false;
   loadingLevel = true;
+  preloadAreaPortraits(area);
   levelLoadError = "";
   try {
     const next = await loadTiledMap(LEVEL_PATHS[area]);
@@ -1438,12 +1433,27 @@ function respawn() {
   scout=false;focusMouse=false;puzzleHold={};checkpointContacts.clear();if(split)createPartner();
   snapCamera();
 }
+function preloadAreaPortraits(area){
+  const scenes={
+    agora:[...storyScenes.farewell,...Object.values(agoraDialogues),...storyScenes.b21Arrival],
+    bloque_21:[...storyScenes.miskyRescue,...storyScenes.b21End,...storyScenes.b20Alcides],
+    bloque_20:[...storyScenes.b20Alcides,...storyScenes.mistyMemory],
+    bloque_14:[...storyScenes.mistyMemory,...storyScenes.b14Backpack,...coliseoSuggestion,...coliseoPunchline],
+    coliseo:[...coliseoSuggestion,...coliseoPunchline,...storyScenes.coliseoJulian],
+    intercampus:[...storyScenes.nachito],
+    bloque_16:[{portrait:"./src/assets/portraits/b16_professor.png"}],
+    bloque_19:[{portrait:"./src/assets/portraits/alcides_portrait.png"},...storyScenes.b19Aftermath,...storyScenes.b19ReunionGift,...storyScenes.b19ReunionNoGift],
+  };
+  preloadDialoguePortraits(scenes[area]);
+}
 function playStory(scene,flag,onComplete){
   if(progression[flag]||activeDialogue)return false;
+  preloadDialoguePortraits(storyScenes[scene]);
   return playColiseoCards(openDialogue,storyScenes[scene],()=>{grantFlags(flag);saveGame();onComplete?.();});
 }
 function playColiseoSuggestion(onComplete){
   if(progression.coliseo_suggestion_seen)return false;
+  preloadDialoguePortraits(coliseoSuggestion);
   return playColiseoCards(openDialogue,coliseoSuggestion,()=>{
     grantFlags("coliseo_suggestion_seen");saveGame();onComplete?.();
   });
@@ -1453,6 +1463,7 @@ function startColiseoPunchline(event){
     grantFlags([event.properties.sets,"coliseo_scene_seen"]);
     saveGame();
   };
+  preloadDialoguePortraits(coliseoPunchline);
   const play=()=>playColiseoCards(openDialogue,coliseoPunchline,finish);
   if(!progression.coliseo_suggestion_seen)return playColiseoSuggestion(play);
   return play();
@@ -2270,6 +2281,7 @@ function renderDialogueEnsemble(config){
   stopFlashback = () => {};
   flashbackRunning = false;
   const group=Array.isArray(config.portraits)&&config.portraits.length>0;
+  portraitPresenter.clear(group);
   dialogueBox.classList.toggle("ensemble-dialogue",group);
   dialogueBox.classList.toggle("coliseo-cutaway",Boolean(config.scene));
   dialogueEnsemble.hidden=!group;
@@ -2303,7 +2315,7 @@ function renderDialogueEnsemble(config){
   }
   if(config.vignette==="reunion") dialogueVignette.innerHTML=reunionMarkup({gift:config.gift});
   dialogueMemory.hidden=true;dialogueMemory.innerHTML="";
-  dialogueEnsemble.innerHTML=group?config.portraits.map(p=>'<figure><img src="'+p.src+'" alt="'+p.name+'"><figcaption>'+p.name+'</figcaption></figure>').join(""):"";
+  dialogueEnsemble.innerHTML=group?config.portraits.map(p=>'<figure><img src="'+displayPortraitUrl(p.src)+'" alt="'+p.name+'"><figcaption>'+p.name+'</figcaption></figure>').join(""):"";
   return group;
 }
 function renderDialogueLine() {
@@ -2311,13 +2323,12 @@ function renderDialogueLine() {
   const line = config.lines[dialogueLineIndex];
   const data = typeof line === "string" ? {text: line} : line;
   dialogueName.textContent = data.name || config.name;
-  if (!config.portraits?.length) dialoguePortrait.src = data.portrait || config.portrait;
-  dialoguePortrait.alt = (data.portraitAlt || config.portraitAlt || config.name) +
-    (data.expression ? " · " + data.expression : "");
+  if (!config.portraits?.length) portraitPresenter.show(data.portrait || config.portrait,
+    (data.portraitAlt || config.portraitAlt || config.name) + (data.expression ? " · " + data.expression : ""));
   dialogueText.textContent = data.text;
   dialogueBox.classList.toggle("cat-dialogue", (data.theme || config.theme) === "cat");
   dialogueMemory.hidden=!data.memory;
-  dialogueMemory.innerHTML=data.memory?'<img src="'+data.memory+'" alt="Recuerdo de Xamantha">':"";
+  dialogueMemory.innerHTML=data.memory?'<img src="'+displayPortraitUrl(data.memory)+'" alt="Recuerdo de Xamantha">':"";
   dialogueButton.disabled = flashbackRunning;
   dialogueButton.textContent = flashbackRunning ? "Recuerdo en curso…" : dialogueLineIndex === config.lines.length - 1 ? (config.continueLabel || "Cerrar") : "Continuar";
 }
@@ -2325,6 +2336,7 @@ function renderDialogueLine() {
 function openDialogue(config) {
   if (locked || titleScreenActive || activeDialogue) return false;
   activeDialogue = config;
+  preloadDialoguePortraits([config]);
   dialogueLineIndex = 0;
   const group=renderDialogueEnsemble(config);
   dialoguePortrait.hidden=group;
@@ -2636,6 +2648,7 @@ titleResetButton.addEventListener("click", () => {
 
 
 loadSave();
+preloadAreaPortraits(currentArea);
 introActive = true;
 updateUnlockScreen();
 startTitleScreen();

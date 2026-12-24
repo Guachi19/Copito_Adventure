@@ -11,6 +11,14 @@ assert.equal(state().area,"bloque_20");
 assert(state().mouseMode && state().split && state().partner);
 assert.equal(state().enemies.length,14);
 assert(state().enemies.every(e=>e.spawnY+26===1120&&e.respawnSeconds===18));
+// Walking from the entry reaches Alcides on the lower floor before the store.
+for(let i=0;i<240&&el("#dialogue-box").hidden;i++)step("KeyD");
+assert(!el("#dialogue-box").hidden);
+assert(feet(state().player)===1760&&center(state().player)<1000);
+assert(el("#dialogue-text").textContent.includes("compre unos chumrus"));
+assert.match(el("#dialogue-portrait").src,/alcides_happy\.webp$/);
+el("#dialogue-button").events.click();assert(state().progression.story_b20_alcides);
+step();assert(el("#dialogue-box").hidden,"Alcides only speaks once");
 // The regeneration clock only affects B20 bots, and never creates duplicates.
 const regen=state().enemies[0];for(let i=0;i<3;i++)d.hitEnemy(regen.id);
 assert(!state().enemies.find(e=>e.id===regen.id).alive);
@@ -24,7 +32,6 @@ step("KeyT");assert(state().mouseMode,"switching away from a checkpoint is forbi
 d.go("b20_checkpoint");d.partnerPos(4784,1760);step();
 assert.equal(state().checkpoint,"b20_checkpoint");
 step("KeyT");assert(!state().mouseMode);assert.equal(state().partner,null);
-d.go("b20_alcides");step();assert(el("#dialogue-text").textContent.includes("compre unos chumrus"));el("#dialogue-button").events.click();assert(state().progression.story_b20_alcides);
 d.go("b20_checkpoint");step();
 d.sync();assert.equal(el("#quick-mice").hidden,false);
 el("#quick-mice").events.click();assert(state().mouseMode && state().split && state().partner);

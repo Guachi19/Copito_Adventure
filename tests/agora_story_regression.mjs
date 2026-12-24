@@ -25,7 +25,7 @@ const dialogue=(name,text,portrait)=>{
   assert(!el("#dialogue-box").hidden);
   assert.equal(el("#dialogue-name").textContent,name);
   assert.equal(el("#dialogue-text").textContent,text);
-  assert.match(el("#dialogue-portrait").src,new RegExp(portrait+"$"));
+  assert.match(el("#dialogue-portrait").src,new RegExp(portrait.replace(/\.png$/, ".webp")+"$"));
   assert(fs.existsSync(root+"/"+el("#dialogue-portrait").src));
 };
 const d=()=>window.__copitoDebug, state=()=>d().state(), frame=(...keys)=>d().frame(keys);
@@ -78,7 +78,7 @@ d().go("cp_suga");frame();assert(el("#dialogue-box").hidden && tutorial());
 d().go("julian");frame();assert(el("#dialogue-box").hidden && !tutorial());
 d().go("exit_21");frame("KeyE");
 dialogue("XAMANTHA","oiga, decano, esas cosas son seguras rondando por ahí, se miran algo... Volátiles","xamantha_lab_scared.png");advance();
-dialogue("ALCIDES","Si niña, no se preocupe, es que mire unos ratones por el laboratorio de física y me preocupa que salgan más","alcides_portrait.png");advance();await d().waitLevel();d().sync();
+dialogue("ALCIDES","Si niña, no se preocupe, es que mire unos ratones por el laboratorio de física y me preocupa que salgan más","alcides_happy.png");advance();await d().waitLevel();d().sync();
 assert.equal(state().area,"bloque_21");assert(!tutorial(),"tutorial must never appear outside Ágora");
 
 el("#new-game-button").events.click();await d().waitLevel();

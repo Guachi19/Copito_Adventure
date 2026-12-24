@@ -1266,8 +1266,8 @@
           "name": "b20_alcides",
           "type": "storyNpc",
           "class": "storyNpc",
-          "x": 272,
-          "y": 1120,
+          "x": 560,
+          "y": 1760,
           "width": 0,
           "height": 0,
           "rotation": 0,
@@ -1291,7 +1291,7 @@
             {
               "name": "floor",
               "type": "int",
-              "value": 2
+              "value": 1
             }
           ],
           "point": true

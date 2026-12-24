@@ -13,7 +13,7 @@ export const storyScenes = {
   })],
   b21Arrival: [
     human("XAMANTHA", "xamantha_lab_scared.png", "oiga, decano, esas cosas son seguras rondando por ahí, se miran algo... Volátiles", {scene: "Antes · Bloque 21"}),
-    human("ALCIDES", "alcides_portrait.png", "Si niña, no se preocupe, es que mire unos ratones por el laboratorio de física y me preocupa que salgan más"),
+    human("ALCIDES", "alcides_happy.png", "Si niña, no se preocupe, es que mire unos ratones por el laboratorio de física y me preocupa que salgan más"),
   ],
   miskyRescue: [{
     ...petDialogueLine("copito","worried","Tu! como llegaste aqui"),
@@ -25,7 +25,7 @@ export const storyScenes = {
     ],
   }],
   b21End: [human("ALCIDES", "alcides_angry.png", "Agh, alguien rompió las computadoras del 2do y 4to piso, ahora hay que repararlo")],
-  b20Alcides: [human("ALCIDES", "alcides_portrait.png", "Mire que había un gato por aquí, compre unos chumrus pero no sé lo he podido dar, me pregunto dónde estará, casi seguro entro al bloque 14")],
+  b20Alcides: [human("ALCIDES", "alcides_happy.png", "Mire que había un gato por aquí, compre unos chumrus pero no sé lo he podido dar, me pregunto dónde estará, casi seguro entro al bloque 14")],
   mistyMemory: [{
     name: "XAMANTHA", portrait: portrait + "xamantha_angry.png",
     scene: "Recuerdo de Misty", vignette: "xamantha-flashback", flashbackClip: "mistyMemory",

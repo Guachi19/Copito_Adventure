@@ -656,6 +656,18 @@
       }
     },
     {
+      "id": "b20_alcides",
+      "type": "storyNpc",
+      "x": 560,
+      "y": 1760,
+      "floor": 1,
+      "properties": {
+        "scene": "b20Alcides",
+        "flag": "story_b20_alcides",
+        "npc": "alcides"
+      }
+    },
+    {
       "id": "b20_checkpoint",
       "type": "checkpoint",
       "x": 4784,

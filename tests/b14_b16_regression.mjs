@@ -97,7 +97,7 @@ assert(x()-arrival<120.01);assert(el("#dialogue-box").hidden,"does not trigger b
 for(let i=0;i<4&&el("#dialogue-box").hidden;i++)step("KeyD");
 assert(!el("#dialogue-box").hidden);assert.equal(el("#dialogue-name").textContent,"LOS ANIMALES");
 assert.equal(el("#dialogue-text").textContent,"Kahahaahahahaakahajahahah ay si, como si fuesen a venir esos 2 acá");
-for(const name of ["copito","suga","misty","algodon","misky"])assert(el("#dialogue-ensemble").innerHTML.includes(name+"_risa.png"));
+for(const name of ["copito","suga","misty","algodon","misky"])assert(el("#dialogue-ensemble").innerHTML.includes(name+"_risa.webp"));
 assert(!state().progression.backpack_second_pocket,"not granted before scene completes");
 const stopped=x();step("KeyD");assert.equal(x(),stopped);
 el("#pause-button").events.click();assert(!el("#dialogue-box").hidden);
@@ -105,7 +105,7 @@ el("#dialogue-button").events.click();
 assert.equal(el("#dialogue-scene").textContent,"Muy lejos de aquí");
 assert.equal(el("#dialogue-name").textContent,"XAMANTHA");
 assert.equal(el("#dialogue-text").textContent,"No sé que ocurrió, pero seguramente algo muy chistoso ha pasado");
-assert(el("#dialogue-ensemble").innerHTML.includes("julian_risa.png")&&el("#dialogue-ensemble").innerHTML.includes("xamantha_risa.png"));
+assert(el("#dialogue-ensemble").innerHTML.includes("julian_risa.webp")&&el("#dialogue-ensemble").innerHTML.includes("xamantha_risa.webp"));
 el("#dialogue-button").events.click();
 assert(state().progression.coliseo_scene_seen&&state().progression.coliseo_laugh_complete&&!state().progression.backpack_second_pocket);
 d.go("coliseo_julian");step();assert.equal(el("#dialogue-text").textContent,"ay... Tal vez fue a traer algo a minas?");el("#dialogue-button").events.click();assert.equal(el("#dialogue-text").textContent,"vayan rápido antes de que parta el intercampus");el("#dialogue-button").events.click();assert(state().progression.backpack_second_pocket&&state().progression.intercampus_unlocked);
