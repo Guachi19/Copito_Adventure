@@ -249,6 +249,7 @@ const gadgetInfo=document.querySelector("#gadget-info");
 const gadgetButtons=Object.fromEntries(GADGET_IDS.map(id=>[id,document.querySelector("#gadget-"+id)]));
 function syncGadgets(){
   document.querySelector("#shop-julian").hidden=!shopMode;
+  document.querySelector(".inventory-card").classList.toggle("shop-open",shopMode);
   document.querySelector("#inventory-title").textContent=shopMode?"Tienda de Julián":"Mochila de Copito";
   document.querySelector("#inventory-empty").hidden=shopMode||GADGET_IDS.some(ownedGadget);
   inventoryMapButton.hidden=shopMode||!progression.world_map;
@@ -299,7 +300,7 @@ function openMerchant(){
   if(!merchantNearby())return;
   if(!gadgetCatalog.length){showMessage("No se pudo cargar el catálogo de Julián");return;}
   progression.world_map=true;progression.map_gadget=true;saveGame();
-  openInventory(true);
+  openDialogue({name:"JULIÁN",portrait:"./src/assets/portraits/julian_excited.png",portraitAlt:"Julián feliz",lines:["¡Hola, chicos! Les ofrezco esto."],continueLabel:"Ver tienda",onClose:()=>openInventory(true)});
 }
 
 const FOOD_KILLS = 5;

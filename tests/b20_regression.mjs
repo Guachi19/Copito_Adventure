@@ -56,7 +56,7 @@ step("KeyT");assert(!state().mouseMode,"Copito can be selected after a reload");
 
 // Shop is reachable by either character in the lower corridor; purchases
 // and equipment persist, and the opening does not charge for the map.
-d.go("b20_julian");step("KeyE");assert(state().shopMode);
+d.go("b20_julian");step("KeyE");assert.equal(el("#dialogue-text").textContent,"¡Hola, chicos! Les ofrezco esto.");assert(!state().shopMode);el("#dialogue-button").events.click();assert(state().shopMode);assert(!el("#shop-julian").hidden);
 assert(!el("#inventory-box").hidden);
 const initialMoney=state().money;
 el("#gadget-double_jump").events.click();
@@ -67,7 +67,7 @@ const funded=JSON.parse(localStorage.getItem("copito-adventure-save-v1"));funded
 localStorage.setItem("copito-adventure-save-v1",JSON.stringify(funded));
 await import(pathToFileURL((process.argv[2]||process.cwd())+"/src/game.js").href+"?b20-funded");
 d=window.__copitoDebug;el("#continue-game-button").events.click();await d.waitLevel();
-d.go("b20_julian");step("KeyE");assert(state().shopMode);
+d.go("b20_julian");step("KeyE");assert.equal(el("#dialogue-text").textContent,"¡Hola, chicos! Les ofrezco esto.");assert(!state().shopMode);el("#dialogue-button").events.click();assert(state().shopMode);assert(!el("#shop-julian").hidden);
 el("#gadget-double_jump").events.click();assert(state().progression.gadget_owned_double_jump);
 assert.equal(state().money,220);assert.equal(state().equippedGadget,"double_jump");
 el("#gadget-double_jump").events.click();assert.equal(state().money,220);assert.equal(state().equippedGadget,null);
@@ -133,7 +133,7 @@ for(let i=0;i<20&&feet(state().player)>1122;i++){
 }
 assert.equal(Math.round(feet(state().player)),1120);
 console.log("Central stair ascended using base jump");
-d.go("b20_julian");step("KeyE");assert(state().shopMode);
+d.go("b20_julian");step("KeyE");assert.equal(el("#dialogue-text").textContent,"¡Hola, chicos! Les ofrezco esto.");assert(!state().shopMode);el("#dialogue-button").events.click();assert(state().shopMode);assert(!el("#shop-julian").hidden);
 el("#gadget-wall_grip").events.click();assert.equal(state().money,140);
 el("#gadget-pebble").events.click();assert.equal(state().money,115);
 el("#gadget-barrier").events.click();assert.equal(state().money,65);

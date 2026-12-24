@@ -988,3 +988,11 @@ button.inventory-slot:hover { border-color:#477a66; background:#e6edd2; }
 .shop-julian[hidden]{display:none}
 .shop-julian{display:flex;align-items:center;gap:10px;margin:8px 0;color:#ffe6b5;font-weight:700}
 .shop-julian img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;background:#34443d;border:2px solid #c6a36a;border-radius:4px}
+
+.inventory-card.shop-open{width:min(820px,96%)}
+.inventory-content{display:grid;grid-template-columns:minmax(0,1fr)}
+.shop-open .inventory-content{grid-template-columns:minmax(150px,220px) minmax(0,1fr);column-gap:18px;align-items:start}
+.shop-open .shop-julian{grid-column:1;grid-row:1 / span 2;display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px 0;color:#423a30}
+.shop-open .shop-julian img{width:100%;height:auto;max-height:280px;object-fit:contain;image-rendering:pixelated;background:#34443d;border:3px solid #c6a36a;border-radius:4px}
+.shop-open .inventory-grid,.shop-open #gadget-info{grid-column:2}
+@media(max-width:500px){.shop-open .inventory-content{grid-template-columns:minmax(95px,32%) minmax(0,1fr);column-gap:8px}.shop-open .inventory-grid{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}.shop-open .shop-julian img{max-height:180px}}
