@@ -25,7 +25,7 @@ Julián y la gata sin cambiar la escena pública:
 http://localhost:8000/?unlock=1&debugSprites=1
 ```
 
-El bloqueo sigue activo en GitHub Pages y en cualquier enlace normal. El parámetro `unlock=1` solo desactiva la pantalla temporalmente en el navegador donde lo abras.
+El bloqueo sigue activo en GitHub Pages y en cualquier enlace normal. El parámetro `unlock=1` lo omite. Pulsa **F2** en la pantalla de fecha o el título para entrar directamente en modo desarrollador con guardado independiente; vuelve a pulsar F2 para abrir la consola.
 
 ## Controles
 
@@ -173,10 +173,12 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 
 ### Bloque 16
 - [Mapa de los tres circuitos mágicos](docs/Bloque16_guia.svg). Copito espera en el vestíbulo; T activa los ratones y V activa Misty en el checkpoint x=592. Dentro, T/V permiten alternar entre ellos en checkpoints sin introducir a Copito en los laboratorios.
-- En orden, pisos 2, 3 y 4: separa a los ratones (R), coloca a Algodón en el sol (flechas) y a Misky en la luna (WASD) durante 0,5 s. El ojo mágico queda apagado. Reúne el equipo cerca del checkpoint, selecciona Misty con V y da dos garras J al robot de alarma de fantasía. Los estados se guardan. Repite con los tres circuitos.
+- En orden, pisos 2, 3 y 4: separa a los ratones (R), coloca a Algodón en el sol (flechas) y a Misky en la luna (WASD) durante 1,25 s. Las cuatro cámaras dejan de disparar. Reúne el equipo cerca del checkpoint, selecciona Misty con V y da dos garras J al robot de alarma de fantasía. Los estados se guardan. Repite con los tres circuitos.
 - Tras los tres circuitos, entra en el archivo de la cuarta planta con Misty o los ratones. El profesor cierra las puertas: 14 puntos de vida, reactivos ficticios lanzados en arco y cámaras que apuntan a la posición de cada mascota de exactamente 2 s antes del disparo, con aviso previo. Si pierdes, vuelves al checkpoint exterior (x=1104, y=832) sin perder los circuitos.
-- Vence al profesor y obtén los permisos (E, x=624 del piso 4); baja hacia el vestíbulo, reúne el equipo y pulsa E en x=368 para volver a Copito. B19 queda desbloqueado en el mapa como próximamente, sin inventar un nivel. Puedes volver a B14 o Coliseo.
+- Vence al profesor y obtén los permisos (E, x=624 del piso 4); baja hacia el vestíbulo, reúne el equipo y pulsa E en x=368 para volver a Copito. B19 queda desbloqueado y puedes continuar a ese bloque. Puedes volver a B14 o Coliseo.
 - Validación por simulación de entradas en tests/b14_b16_regression.mjs: escaleras sin gadgets, wrap por piso, persistencia de arena/objetos, bloqueos por personaje, recompensa/slots, tres puzles, permisos y regreso. Incluye posicionamientos de prueba para aislar cada mecánica; queda pendiente una partida manual completa y el contenido de diálogos, cinemáticas y arte definitivo.
+
+- Estética de laboratorio acristalado, metal gris y mobiliario científico; cada uno de los tres circuitos tiene cuatro cámaras láser desactivables por las placas (mantenerlas 1,25 s), dos Alcidesbot láser custodiando el objetivo de Misty y patrullas adicionales.
 
 ### Historia e Intercampus
 - El prólogo muestra a Xamantha acariciando a Copito; al despertar aparece su recuerdo. Los diálogos previos al Bloque 21 y posteriores al mismo se activan una vez, antes de sus transiciones. En el rescate de Misty se ve un flashback de Xamantha con 12 fotogramas originales: cuatro caminando con bata, cuatro para detenerse y dejar su mochila lila, y cuatro caminando con ropa casual. La secuencia continua dura 9,35 s y los diálogos cambian automáticamente; la mochila permanece en el suelo durante el cambio de ropa y la salida. Las poses, atlas, anclajes y tiempos están en `src/data/xamanthaAnimations.json`; la mochila usa el mismo sprite en la cinemática, caja fuerte e inventario.

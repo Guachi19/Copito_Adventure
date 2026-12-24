@@ -8,9 +8,9 @@
       content="Esqueleto de un metroidvania para navegador, listo para GitHub Pages."
     />
     <title>Copito Adventure</title>
-    <link rel="stylesheet" href="./styles.css?v=30" />
+    <link rel="stylesheet" href="./styles.css?v=31" />
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
-    <link rel="stylesheet" href="./src/world/coliseoScene.css?v=4" />
+    <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
   </head>
   <body>
     <main class="game-shell">
@@ -111,25 +111,24 @@
           <div class="botanical-path"></div>
           <div class="botanical-flora botanical-flora-left"></div>
           <div class="botanical-flora botanical-flora-right"></div>
-          <img class="title-copito" src="./src/assets/sprites/copito_idle.png" alt="Copito">
-          <img class="title-xamantha" src="./src/assets/sprites/xamantha_idle.png" alt="Xamantha">
 
           <div class="title-sign">
-            <p class="title-eyebrow">UNA AVENTURA EN EL JARDIN</p>
-            <h2 id="title-name">Copito<br>Adventure</h2>
-            <p class="title-subtitle">El orbe perdido espera entre las flores</p>
+            <h2 id="title-name">Copito <br>Adventure</h2>
           </div>
 
-          <div class="title-menu">
-            <button id="new-game-button" type="button" class="title-primary">Iniciar juego</button>
-            <button id="continue-game-button" type="button">Jugar partida anterior</button>
-            <div class="title-options">
-              <button id="title-fullscreen-button" type="button">Pantalla completa</button>
-              <div class="title-sound">
-                <label for="title-sound-volume">Sonido</label>
-                <input id="title-sound-volume" type="range" min="0" max="100" value="70">
+          <div class="title-stage">
+            <div id="title-reunion" class="title-reunion"></div>
+            <div class="title-menu">
+              <button id="new-game-button" type="button" class="title-primary">Iniciar juego</button>
+              <button id="continue-game-button" type="button">Jugar partida anterior</button>
+              <div class="title-options">
+                <button id="title-fullscreen-button" type="button">Pantalla completa</button>
+                <div class="title-sound">
+                  <label for="title-sound-volume">Sonido</label>
+                  <input id="title-sound-volume" type="range" min="0" max="100" value="70">
+                </div>
+                <button id="title-reset-button" type="button" class="title-reset">Resetear partida</button>
               </div>
-              <button id="title-reset-button" type="button" class="title-reset">Resetear partida</button>
             </div>
           </div>
         </div>
@@ -191,6 +190,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=33"></script>
+    <script type="module" src="./src/game.js?v=34"></script>
   </body>
 </html>

@@ -1,16 +1,14 @@
 # Herramientas de desarrollo
 
-El modo desarrollador solo se activa explícitamente con:
+Pulsa `F2` en la pantalla de fecha o en la portada para entrar directamente a la partida de pruebas, incluso antes del 24 de diciembre. El navegador recarga con `dev=1&devStart=1`. Ya dentro, `F2` abre o cierra la consola.
+
+También puedes abrir explícitamente:
 
 ```text
 http://localhost:8000/?unlock=1&dev=1
 ```
 
-Pulsa `F2` para abrir o cerrar la consola.
-
-Si acabas de actualizar el proyecto y el navegador conserva una copia antigua,
-recarga sin caché (`Ctrl+F5`) o abre una ventana privada. Mantén `&dev=1` en
-la URL; el modo no se activa desde una URL normal.
+Para regresar a la partida normal, elimina los parámetros de desarrollo de la URL y recarga. Si acabas de actualizar, usa `Ctrl+F5` para evitar una copia antigua.
 
 ## Seguridad de partidas
 
@@ -19,7 +17,7 @@ El modo desarrollador usa exclusivamente la clave de almacenamiento
 `copito-adventure-save-v1`, la partida normal. Los cambios hechos con `reset`
 solo afectan a la partida de prueba.
 
-Las herramientas siguen desactivadas si falta `dev=1`.
+En la partida normal, las herramientas siguen desactivadas durante el juego. El atajo de portada navega primero al modo de desarrollo.
 
 ## Comandos
 

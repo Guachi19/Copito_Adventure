@@ -1,16 +1,17 @@
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight} from "./combat/b19Alcides.js?v=2";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip} from "./combat/planterWhip.js?v=2";
 import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=2";
+import {CIRCUIT_HOLD,createSecurityCameras,cameraEnabled,cameraFiring,cancelSecurityShot,stepSecurityCameras,drawSecurityCamera} from "./combat/securityCameras.js";
 import {drawLaserBeam,clipLaser} from "./combat/laserEffects.js";
 import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase} from "./combat/alcidesbotLaser.js?v=2";
 import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards, vialPosition } from "./combat/b16Professor.js?v=2";
-import {rectAttack,beamAttack,attackContact,attackOverlapsRect,shiftedAttack,attackCenter,enemyStrikeBox,meleePhase,stompedEnemy,deathCoinCost,PEBBLE_COOLDOWN,POGO_DURATION,ENEMY_WINDUP,ENEMY_ACTIVE,ENEMY_RECOVERY,ENEMY_REACH,PARRY_RADIUS} from "./combat/parry.js";
+import {rectAttack,beamAttack,attackContact,attackOverlapsRect,shiftedAttack,attackCenter,enemyStrikeBox,meleePhase,stompedEnemy,deathCoinCost,PEBBLE_COOLDOWN,POGO_DURATION,ENEMY_WINDUP,ENEMY_ACTIVE,ENEMY_RECOVERY,ENEMY_REACH,PARRY_RADIUS} from "./combat/parry.js?v=2";
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
 import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
 import { storyScenes } from "./data/storyScenes.js?v=5";
 import { playXamanthaFlashback, preloadXamanthaFlashback, xamanthaAnimation } from "./cinematics/xamanthaFlashback.js";
-import { drawCampusArt } from "./world/campusArt.js?v=3";
+import { drawCampusArt } from "./world/campusArt.js?v=4";
 import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
 
 const canvas = document.querySelector("#game");
@@ -26,6 +27,7 @@ const resetButton = document.querySelector("#reset-button");
 const saveStatus = document.querySelector("#save-status");
 const soundVolume = document.querySelector("#sound-volume");
 const titleScreen = document.querySelector("#title-screen");
+const titleReunion = document.querySelector("#title-reunion");
 const newGameButton = document.querySelector("#new-game-button");
 const continueGameButton = document.querySelector("#continue-game-button");
 const titleFullscreenButton = document.querySelector("#title-fullscreen-button");
@@ -118,6 +120,7 @@ ctx.imageSmoothingEnabled = false;
 const UNLOCK_DATE = new Date(2026, 11, 24, 0, 0, 0);
 const DEV_UNLOCK = new URLSearchParams(window.location.search).get("unlock") === "1";
 const DEV_ENABLED = new URLSearchParams(window.location.search).get("dev") === "1";
+const DEV_START = DEV_ENABLED && new URLSearchParams(window.location.search).get("devStart") === "1";
 
 const VIEW_WIDTH = canvas.width;
 const VIEW_HEIGHT = canvas.height;
@@ -272,7 +275,7 @@ let sugaCooldown = 0;
 let sugaCast = null;
 const SUGA_COOLDOWN = 10;
 let currentArea = "agora";
-let combatEffects=[],pebbles=[],strikeSerial=0;
+let combatEffects=[],pebbles=[],strikeSerial=0,securityCameras=[];
 const actorStrike=a=>a.strike&&a.strike.remaining>0&&a.attackTimer>0&&!a.hurtTimer?a.strike:null;
 function cancelActorStrike(a){
   if(a.strike)combatEffects=combatEffects.filter(f=>f.strikeId!==a.strike.id);
@@ -302,8 +305,10 @@ function alcidesLandingHazard(fight,boss){
   if(!hop||hop.parried||fight.time<=(hop.start+hop.end)/2)return null;
   return enemyHazard(boss,rectAttack({x:boss.x,y:boss.y,width:boss.width,height:boss.height}),()=>{hop.parried=true;});
 }
+function securityHazard(c){return packHazard(beamAttack(c.shot.origin,c.shot.target,5),c.properties.floorY,()=>cancelSecurityShot(c));}
 function currentHazards(){
   const list=[];
+  for(const c of securityCameras)if(cameraEnabled(c,progression)&&cameraFiring(c))list.push(securityHazard(c));
   for(const e of levelEnemies){
     if(!e.alive||e.hurtTimer>0)continue;
     if(meleePhase(e)==="active"){const box=enemyMeleeHitbox(e);if(box.width>0)list.push(enemyHazard(e,rectAttack(box),()=>cancelEnemyMelee(e,true)));}
@@ -357,6 +362,7 @@ function resolvePlayerStrike(a){
 }
 function clearCombatVisuals(){
   combatEffects=[];pebbles=[];
+  for(const c of securityCameras)if(c.shot)cancelSecurityShot(c);
   for(const a of activeActors()){a.throwTimer=0;a.rootPull=null;a.trailTimer=0;a.wallEffectTimer=0;a.pogoTimer=0;a.pogoEnemyId=null;a.strike=null;a.attackTimer=0;}
 }
 function emitEffect(type,actor,extra={}){
@@ -480,6 +486,7 @@ const devOverlay = {
 
 function updateUnlockScreen() {
   locked = !DEV_UNLOCK && !DEV_ENABLED && Date.now() < UNLOCK_DATE.getTime();
+  titleScreen.inert = locked;
 
   if (locked) {
     unlockScreen.hidden = false;
@@ -694,6 +701,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     }
     clearCombatVisuals();
     activeLevel = next;
+    securityCameras=createSecurityCameras(next.objects.securityCamera);
     currentArea = area;
     WORLD_WIDTH = next.width; WORLD_HEIGHT = next.height;
     professorFight=null;alcidesFight=null;
@@ -1032,6 +1040,13 @@ function laserBotSurfaces(bot) {
 }
 function updateLevelEnemies(dt) {
   const surfaces = colliders();
+  if(securityCameras.length){
+    const hits=stepSecurityCameras(securityCameras,dt,activeActors().map(a=>({...a,id:actorId(a)})),surfaces,progression,c=>tryParryHazard(securityHazard(c)));
+    for(const hit of hits){
+      const a=activeActors().find(a=>actorId(a)===hit.actorId);
+      if(a)damagePlayer(a,{...hit.source,width:0,height:0});
+    }
+  }
   for (const e of levelEnemies) {
     if(e.kind==="professor"){updateProfessor(dt,e);continue;}
     if(e.kind==="alcides"){updateAlcides(dt,e);continue;}
@@ -1096,7 +1111,7 @@ function updateLevelEnemies(dt) {
       } else if(e.meleeAttack){e.vx=0;e.mode="melee";
       } else {
         const support = actorSupport(e,surfaces);
-        const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&!(currentArea==="bloque_19"&&!e.summoned&&(activeLevel.objects.checkpoint||[]).some(cp=>actorNear(a,cp,100)))&&(!["bloque_14","bloque_20","intercampus","bloque_19"].includes(currentArea)||actorDistance(e,a)<=260))
+        const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&!(currentArea==="bloque_19"&&!e.summoned&&(activeLevel.objects.checkpoint||[]).some(cp=>actorNear(a,cp,100)))&&(!["bloque_14","bloque_20","intercampus","bloque_19","bloque_16"].includes(currentArea)||actorDistance(e,a)<=260))
           .sort((a,b)=>actorDistance(e,a)-actorDistance(e,b))[0];
         const chase = Boolean(target);
         e.mode = chase ? "chase" : "patrol";
@@ -1270,7 +1285,7 @@ function updatePuzzles(dt){
         return a&&a.grounded&&actorNear(a,o,18);
       });
       puzzleHold[eye.id]=held?(puzzleHold[eye.id]||0)+dt:0;
-      if(puzzleHold[eye.id]>=.5){grantFlags(p.sets);saveGame();showMessage("Ojo mágico apagado · reúne a los ratones y cambia a Misty",5);}
+      if(puzzleHold[eye.id]>=(p.holdSeconds||CIRCUIT_HOLD)){grantFlags(p.sets);for(const c of securityCameras)if(c.properties.offFlag===p.sets)c.shot=null;saveGame();showMessage("¡Cámaras apagadas! Reúne a los ratones y cambia a Misty",5);}
     }
     return;
   }
@@ -1730,6 +1745,7 @@ function drawWorld() {
     const phase=botLaserPhase(e.laserAttack);
     if(phase==="charge"||phase==="fire")drawLaserBeam(ctx,e.laserAttack,phase==="fire");
   }
+  for(const c of securityCameras)drawSecurityCamera(ctx,c,progression);
   if(professorFight)drawProfessorHazards(ctx,professorFight);
   if(alcidesFight)drawAlcidesHazards(ctx,alcidesFight);
   if (devOverlay.hitboxes) {
@@ -1838,12 +1854,17 @@ function drawMapObjects() {
   }
   for(const o of activeLevel.objects.fantasyCamera||[]){
     const on=requirementsMet(o.properties.sets);
-    device(o,on?"eye_off_0":"eye_active_0",48,48);label(o.x,o.y-53,on?"OJO APAGADO":"OJO MÁGICO");
+    device(o,on?"eye_off_0":"eye_active_0",48,48);label(o.x,o.y-53,on?"CÁMARAS APAGADAS":"CONTROL DE CÁMARAS");
+    if(!on){
+      const held=Math.min(1,(puzzleHold[o.id]||0)/(o.properties.holdSeconds||CIRCUIT_HOLD));
+      ctx.fillStyle="#263442";ctx.fillRect(o.x-22,o.y-65,44,5);
+      ctx.fillStyle="#6de4c1";ctx.fillRect(o.x-21,o.y-64,42*held,3);
+    }
   }
   for(const o of activeLevel.objects.fantasyAlarmBot||[]){
     const broken=requirementsMet(o.properties.sets),hits=objectHits[currentArea+":"+o.id]||0;
     device(o,broken?"alarm_broken":hits?"alarm_hit_0":"alarm_active_0",44,44);
-    label(o.x,o.y-48,broken?"ROTO":requirementsMet(o.properties.requiresFlags)?"MISTY · "+hits+"/2":"OJO ACTIVO");
+    label(o.x,o.y-48,broken?"ROTO":requirementsMet(o.properties.requiresFlags)?"MISTY · "+hits+"/2":"CÁMARAS ACTIVAS");
   }
   for(const o of activeLevel.objects.permit||[]){
     if(requirementsMet(o.properties.sets))continue;
@@ -2239,6 +2260,11 @@ function setMenuOpen(open) {
 }
 
 let stopFlashback = () => {};
+// One original illustration, based on the existing portraits, for both scenes.
+function reunionMarkup({gift=false}={}){
+  return '<div class="reunion-scene" role="img" aria-label="Julián y Xamantha se abrazan junto a Copito, Misty, Suga, Algodón y Misky"><img class="reunion-family" src="./src/assets/cinematics/reunion_family.webp" alt="Todos abrazados">'+(gift?'<img class="reunion-nachito" src="./src/assets/items/nachito.webp" alt="Nachito">':"")+'</div>';
+}
+
 function renderDialogueEnsemble(config){
   stopFlashback();
   stopFlashback = () => {};
@@ -2275,10 +2301,7 @@ function renderDialogueEnsemble(config){
       },
     });
   }
-  if(config.vignette==="reunion"){
-    const sprites=[["julian_idle.png","Julián","juli"],["xamantha_lab_idle.png","Xamantha","xama"],["copito_idle.png","Copito","copito"],["misty_idle.png","Misty","misty"],["gata_idle.png","Suga","suga"],["algodon_idle.png","Algodón","algodon"],["misky_idle.png","Misky","misky"]];
-    dialogueVignette.innerHTML='<div class="reunion-scene" role="img" aria-label="Julián y Xamantha se abrazan junto a Copito, Misty, Suga, Algodón y Misky"><span class="reunion-heart">♥</span>'+sprites.map(([file,name,cls])=>'<img class="reunion-member reunion-'+cls+'" src="./src/assets/sprites/'+file+'" alt="'+name+'">').join("")+(config.gift?'<img class="reunion-nachito" src="./src/assets/items/nachito.webp" alt="Nachito">':"")+'</div>';
-  }
+  if(config.vignette==="reunion") dialogueVignette.innerHTML=reunionMarkup({gift:config.gift});
   dialogueMemory.hidden=true;dialogueMemory.innerHTML="";
   dialogueEnsemble.innerHTML=group?config.portraits.map(p=>'<figure><img src="'+p.src+'" alt="'+p.name+'"><figcaption>'+p.name+'</figcaption></figure>').join(""):"";
   return group;
@@ -2380,6 +2403,14 @@ function closeWorldMap() {
 }
 
 window.addEventListener("keydown", (event) => {
+  // Reload into the independent dev save; never modify the normal player's progress.
+  if(event.code==="F2"&&!event.repeat&&!DEV_ENABLED&&titleScreenActive){
+    event.preventDefault();
+    const url=new URL(window.location.href);
+    url.searchParams.set("dev","1");url.searchParams.set("devStart","1");
+    window.location.replace(url.href);
+    return;
+  }
   if (titleScreenActive || locked || devConsoleVisible || event.defaultPrevented || event.code === "F2") return;
   if (event.code === "Escape" && !activeDialogue) {
     if (!inventoryBox.hidden) { closeInventory(); return; }
@@ -2525,7 +2556,7 @@ function resetCurrentGame() {
   currentArea = "agora";
   saveCheckpointId = null; money = 0; collectedCoins.clear(); defeatedEnemies.clear();for(const id of Object.keys(objectHits))delete objectHits[id]; equippedGadget=equippedGadget2=null;shopMode=false;barrierTimer=barrierCooldown=pebbleCooldown=criticalTime=0;
   foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
-  professorFight=null;alcidesFight=null;levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
+  professorFight=null;alcidesFight=null;securityCameras=[];levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
   agoraFloor = 1; agoraControls.hidden = true;
   player.hurtTimer=player.knockback=0;
   Object.keys(progression).forEach((key) => {
@@ -2534,6 +2565,7 @@ function resetCurrentGame() {
 }
 
 function startTitleScreen() {
+  titleReunion.innerHTML = reunionMarkup();
   titleScreen.hidden = false;
   titleScreenActive = true;
   paused = true;
@@ -2546,6 +2578,7 @@ function startTitleScreen() {
 }
 
 async function enterGame(fromSave) {
+  if (locked || loadingLevel) return;
   titleScreen.hidden = true;
   titleScreenActive = false;
   paused = true;
@@ -2563,13 +2596,14 @@ async function enterGame(fromSave) {
 }
 
 newGameButton.addEventListener("click", () => {
+  if (locked || loadingLevel) return;
   localStorage.removeItem(ACTIVE_SAVE_KEY);
   resetCurrentGame();
   enterGame(false);
 });
 
 continueGameButton.addEventListener("click", () => {
-  if (!localStorage.getItem(ACTIVE_SAVE_KEY)) return;
+  if (locked || loadingLevel || !localStorage.getItem(ACTIVE_SAVE_KEY)) return;
   enterGame(true);
 });
 
@@ -2594,10 +2628,12 @@ soundVolume.addEventListener("input", () => {
 });
 
 titleResetButton.addEventListener("click", () => {
+  if (locked || loadingLevel) return;
   localStorage.removeItem(ACTIVE_SAVE_KEY);
   resetCurrentGame();
   startTitleScreen();
 });
+
 
 loadSave();
 introActive = true;
@@ -2609,7 +2645,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateCombatVisuals(dt);if(!activeDialogue)updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},
@@ -3038,10 +3074,11 @@ if (DEV_ENABLED) {
   }
 
   window.addEventListener("keydown",(event)=>{
-    if(event.code==="F2"){
+    if(event.code==="F2"&&!event.repeat){
       event.preventDefault();
       if(!devUi)return;
-      devEnableGame();
+      if(titleScreenActive&&!activeLevel)void enterGame(Boolean(localStorage.getItem(ACTIVE_SAVE_KEY)));
+      else devEnableGame();
       setDevConsoleVisible(!devConsoleVisible);
     }
   });
@@ -3055,3 +3092,6 @@ if (DEV_ENABLED) {
     state:()=>window.__copitoDebug?.state?.()||null,
   };
 }
+
+// The date-gate shortcut skips the title, but follows the usual game entry and narrative.
+if (DEV_START && titleScreenActive) void enterGame(Boolean(localStorage.getItem(ACTIVE_SAVE_KEY)));

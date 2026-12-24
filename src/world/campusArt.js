@@ -6,7 +6,7 @@ const THEMES = {
   bloque_20: { number:"20", name:"BLOQUE 20", ink:"#994d31", stone:"#c4ac91", shadow:"#8b6a52", sky:"#b9dfe3" },
   bloque_14: { number:"14", name:"BLOQUE 14", ink:"#465c76", stone:"#bcb2a1", shadow:"#73685d", sky:"#b5dbe5" },
   bloque_19: { number:"19", name:"BLOQUE 19", ink:"#406e48", stone:"#c9b7a1", shadow:"#7e8266", sky:"#b9e0de" },
-  bloque_16: { number:"16", name:"BLOQUE 16", ink:"#376c66", stone:"#bac4b7", shadow:"#667970", sky:"#b3dcd6" },
+  bloque_16: { number:"16", name:"BLOQUE 16", ink:"#3d566a", stone:"#aab4bd", shadow:"#596775", sky:"#b9cbd9" },
   intercampus: {number:"I",name:"INTERCAMPUS",ink:"#427d5f",stone:"#b5b3a0",shadow:"#657868",sky:"#b6dde4"},
   coliseo: { number:"C", name:"COLISEO", ink:"#426d42", stone:"#c4bba5", shadow:"#82765e", sky:"#b9dce5" }
 };
@@ -54,7 +54,7 @@ function roomStyle(area,room){
   }
   if(area==="bloque_19")return floor===5?{art:"corridor",label:"AZOTEA"}:floor===1?{art:"corridor",label:"VESTÍBULO"}:floor===2?{art:"workshop",label:"PROTOTIPOS"}:floor===3?{art:"biochem",label:"LABORATORIOS"}:{art:"electronics",label:"DECANATURA"};
   if(area==="bloque_16"){
-    if(floor===1)return {art:"corridor",label:"VESTÍBULO"};
+    if(floor===1)return {art:"corridor",label:"VESTÍBULO DE CRISTAL"};
     if(/archivo|expedientes/.test(id))return {art:"library",label:"ARCHIVO"};
     if(/control/.test(id))return {art:"electronics",label:"LABORATORIO"};
     return {art:"biochem",label:/microscop/.test(id)?"MICROSCOPÍA":/reactiv/.test(id)?"REACTIVOS":"BIOQUÍMICA"};
@@ -174,6 +174,72 @@ function plaque(ctx,theme,p){
   ctx.font="bold 10px system-ui";ctx.fillStyle="#e8c38a";
   ctx.fillText(p.label,x+42,y+25,Math.max(20,w-47));
 }
+// B16 is a modern glass laboratory: cool concrete slabs, steel mullions,
+// wide reflective panes and recognizable lab furniture instead of the garden atlas.
+function glassBay(ctx,x,y,w,h){
+  rect(ctx,"#778a99",x,y,w,h);
+  rect(ctx,"#adc1cc",x+5,y+5,w-10,h-10);
+  rect(ctx,"#bacdd6",x+8,y+8,w-16,h*.38);
+  rect(ctx,"#99aebc",x+8,y+h*.65,w-16,h*.28);
+  // Distant structures visible through tinted panes.
+  for(let i=0;i<w-12;i+=48){
+    const n=hash(Math.floor((x+i)/48),Math.floor(y/96));
+    const bh=12+n*.74;
+    rect(ctx,"#93a7b2",x+7+i,y+h*.84-bh,Math.min(40,w-14-i),bh);
+  }
+  ctx.save();ctx.beginPath();ctx.rect(x+7,y+7,w-14,h-14);ctx.clip();
+  ctx.fillStyle="#e3edf157";ctx.beginPath();ctx.moveTo(x+w*.1,y);ctx.lineTo(x+w*.28,y);ctx.lineTo(x+w*.95,y+h);ctx.lineTo(x+w*.77,y+h);ctx.closePath();ctx.fill();
+  rect(ctx,"#d5e2e96b",x+8,y+h*.47,w-16,3);ctx.restore();
+  rect(ctx,"#576a78",x,y,w,4);rect(ctx,"#dce5e9",x+3,y+4,w-6,2);
+  rect(ctx,"#637584",x,y,5,h);rect(ctx,"#d4dce1",x+5,y,2,h);
+  rect(ctx,"#596d7d",x+w-5,y,5,h);
+  rect(ctx,"#647784",x,y+h-6,w,6);
+}
+function drawGlassFacade(ctx,level,v){
+  const left=Math.max(0,Math.floor(v.x/192)*192),right=Math.min(level.width,v.x+v.w);
+  const top=Math.max(0,Math.floor(v.y/256)*256),bottom=Math.min(level.height,v.y+v.h);
+  for(let y=top;y<bottom;y+=256)for(let x=left;x<right;x+=192)
+    glassBay(ctx,x,y,Math.min(192,level.width-x),Math.min(256,level.height-y));
+}
+function labBench(ctx,x,feet,variant){
+  const y=feet-70;
+  rect(ctx,"#64737f",x,y+12,124,58);
+  rect(ctx,"#a2adb6",x+4,y+15,116,53);
+  for(let i=0;i<3;i++){rect(ctx,"#c3cdd3",x+6+i*39,y+20,35,42);rect(ctx,"#566675",x+18+i*39,y+25,12,3);}
+  rect(ctx,"#e1e7e9",x-3,y,130,7);rect(ctx,"#71818e",x-3,y+7,130,5);
+  rect(ctx,"#435563",x+5,feet-3,114,3);
+  if(variant===0){ // test tubes and glassware
+    rect(ctx,"#596875",x+7,y-20,46,3);rect(ctx,"#71818e",x+8,y-3,44,3);
+    for(let i=0;i<5;i++){const tx=x+11+i*8;rect(ctx,"#c5dfec",tx,y-26,6,23);rect(ctx,["#9cc8d3","#8ea8bb","#c3ad9b","#a6c6b5","#b9bddb"][i],tx+1,y-12,4,9);rect(ctx,"#edf3f5",tx,y-26,6,2);}
+    rect(ctx,"#b3d2e1",x+78,y-23,8,9);rect(ctx,"#b9dbe4",x+73,y-14,18,13);rect(ctx,"#81b7c7",x+75,y-8,14,6);
+  }else if(variant===1){ // microscope and slide tray
+    rect(ctx,"#586574",x+25,y-5,39,5);rect(ctx,"#647888",x+38,y-26,7,20);rect(ctx,"#e0e6e9",x+34,y-34,21,10);rect(ctx,"#526575",x+48,y-37,9,9);rect(ctx,"#4b5c6a",x+31,y-16,22,4);
+    rect(ctx,"#7b8c99",x+88,y-5,29,5);
+  }else{ // analyzer / control display
+    rect(ctx,"#667480",x+14,y-35,47,35);rect(ctx,"#c1cbd0",x+17,y-32,41,27);rect(ctx,"#344959",x+20,y-29,35,18);
+    rect(ctx,"#82c3cc",x+25,y-20,5,5);rect(ctx,"#a4d4df",x+31,y-23,21,2);rect(ctx,"#6e8190",x+82,y-24,29,24);rect(ctx,"#d4dfe3",x+86,y-20,21,5);
+  }
+}
+function drawGlassPanels(ctx,plan,theme,v){
+  for(const p of plan.panels){
+    if(!intersects(p.x,p.y,p.w,p.h,v))continue;
+    ctx.save();ctx.beginPath();ctx.rect(p.x,p.y,p.w,p.h);ctx.clip();
+    for(let x=p.x;x<p.x+p.w;x+=192)glassBay(ctx,x,p.y,Math.min(192,p.x+p.w-x),p.h);
+    // Ceiling lights and cool lab partitions, drawn in crisp pixel-size steps.
+    rect(ctx,"#697986",p.x,p.y,p.w,16);rect(ctx,"#d8e1e6",p.x,p.y+16,p.w,4);
+    for(let x=p.x+48;x<p.x+p.w-50;x+=192){rect(ctx,"#51626e",x,p.y+21,96,9);rect(ctx,"#e6edf0",x+3,p.y+24,90,4);}
+    if(p.floor>1){
+      for(let x=p.x+42;x<p.x+p.w-132;x+=208){
+        const k=p.art==="electronics"?2:/microscop/.test(p.room)?1:hash(Math.floor(x/48),p.floor)%3;
+        labBench(ctx,x,p.feet,k);
+      }
+    }else{
+      for(let x=p.x+90;x<p.x+p.w-64;x+=250){rect(ctx,"#596c7c",x,p.feet-94,70,94);rect(ctx,"#b9d1dd",x+5,p.feet-89,60,82);rect(ctx,"#e3edf0",x+7,p.feet-88,3,78);rect(ctx,"#586f80",x+53,p.feet-49,7,3);}
+    }
+    rect(ctx,theme.shadow,p.x,p.feet-5,p.w,5);
+    ctx.restore();plaque(ctx,theme,p);
+  }
+}
 function drawPanels(ctx,atlas,plan,theme,level,v){
   for(const p of plan.panels){
     if(!intersects(p.x,p.y,p.w,p.h,v))continue;
@@ -189,7 +255,7 @@ function drawPanels(ctx,atlas,plan,theme,level,v){
   }
 }
 
-function drawPlatforms(ctx,atlas,theme,level,v){
+function drawPlatforms(ctx,atlas,theme,level,v,glass=false){
   // Render only actual collision GIDs. The visible top is at exactly row * tile.
   const tile=level.tileSize;
   for(const l of level.tileLayers){
@@ -204,6 +270,14 @@ function drawPlatforms(ctx,atlas,theme,level,v){
       const h=one?19:tile;
       const n=hash(col,row);
       rect(ctx,theme.stone,x,y,tile,h);
+      if(glass){
+        rect(ctx,"#9eacb5",x,y,tile,h);
+        rect(ctx,"#83939e",x+1,y+4,2,h-5);
+        if(top){rect(ctx,"#e8edf0",x,y,tile,3);rect(ctx,"#647684",x,y+3,tile,3);}
+        if(bottom)rect(ctx,"#556775",x,y+h-3,tile,3);
+        if(n%3===0)rect(ctx,"#72818d",x+11,y+9,3,2);
+        continue;
+      }
       // Concrete grain sampled from a pillar in the generated asset.
       ctx.drawImage(atlas,6+(n%2),91+(n%4),18,22,x,y,tile,h);
       rect(ctx,"rgba(196,174,134,.20)",x,y,tile,h);
@@ -229,9 +303,12 @@ export function drawCampusArt(ctx,atlas,level,area,camera,w,h){
   if(v.x>=level.width||v.x+v.w<=0||v.y>=level.height||v.y+v.h<=0)return true;
   ctx.save();ctx.imageSmoothingEnabled=false;
   ctx.beginPath();ctx.rect(0,0,level.width,level.height);ctx.clip();
-  drawDistantFacade(ctx,atlas,theme,level,v);
   const plan=campusArtPlan(level,area);
-  drawPanels(ctx,atlas,plan,theme,level,v);
+  if(area==="bloque_16"){
+    drawGlassFacade(ctx,level,v);drawGlassPanels(ctx,plan,theme,v);
+  }else{
+    drawDistantFacade(ctx,atlas,theme,level,v);drawPanels(ctx,atlas,plan,theme,level,v);
+  }
   if(area==="bloque_19"&&v.y<384){
     // The rooftop opens onto the landscape, with the skyline and greenery.
     const sky=ctx.createLinearGradient(0,0,0,384);
@@ -245,6 +322,6 @@ export function drawCampusArt(ctx,atlas,level,area,camera,w,h){
       plaque(ctx,theme,{x,w:768,feet:384,floor:5,label:"AZOTEA"});
     }
   }
-  drawPlatforms(ctx,atlas,theme,level,v);
+  drawPlatforms(ctx,atlas,theme,level,v,area==="bloque_16");
   ctx.restore();return true;
 }

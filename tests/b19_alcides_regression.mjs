@@ -104,7 +104,7 @@ close();assert(state().progression.story_b19_reunion&&!state().progression.b19_n
 await resume({...after,progression:{...after.progression,intercampus_nachito:true}});
 d.go("b19_xamantha");step();assert.match(el("#dialogue-text").textContent,/Nachito/);
 el("#dialogue-button").events.click();assert.match(el("#dialogue-text").textContent,/quienes amo/);
-assert.match(el("#dialogue-vignette").innerHTML,/reunion-misky/);
+assert.match(el("#dialogue-vignette").innerHTML,/reunion_family\.webp/);
 close();assert(state().progression.story_b19_reunion&&state().progression.b19_nachito_delivered);
 const done=JSON.parse(localStorage.getItem(SAVE));
 await resume(done);d.go("b19_xamantha");step();assert(el("#dialogue-box").hidden);assert(!state().alcidesFight);

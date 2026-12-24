@@ -147,8 +147,8 @@ d.go("b16_permits_b19");step("KeyE");assert(!state().progression.b16_permit_b19)
 d.go("b16_alarmbot_1");hitHere(2);assert(!state().progression.b16_alarm_1_broken);
 for(const [n,cp,sunX,moonX,y] of [[1,"b16_checkpoint_puzzle_1",3888,4144,2432],[2,"b16_checkpoint_puzzle_2",1968,2320,1664],[3,"b16_checkpoint_puzzle_3",3824,4112,896]]){
  d.go(cp);step("KeyT");assert(state().mouseMode&&state().split);
- d.pos(sunX,y);d.partnerPos(moonX,y);for(let i=0;i<75;i++)step();assert(!state().progression["b16_eye_"+n+"_off"]);
- d.pos(moonX,y);d.partnerPos(sunX,y);for(let i=0;i<75;i++)step();assert(state().progression["b16_eye_"+n+"_off"]);
+ d.pos(sunX,y);d.partnerPos(moonX,y);for(let i=0;i<165;i++)step();assert(!state().progression["b16_eye_"+n+"_off"]);
+ d.pos(moonX,y);d.partnerPos(sunX,y);for(let i=0;i<165;i++)step();assert(state().progression["b16_eye_"+n+"_off"]);
  d.go("b16_alarmbot_"+n);hitHere(2);assert(!state().progression["b16_alarm_"+n+"_broken"],"mouse cannot use claw");
  d.go(cp);d.partnerPos(x(),feet());step("KeyV");assert(state().mistyMode&&!state().mouseMode);
  d.go("b16_alarmbot_"+n);hitHere(2);assert(state().progression["b16_alarm_"+n+"_broken"]);
