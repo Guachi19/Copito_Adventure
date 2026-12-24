@@ -1,6 +1,7 @@
 import {clipLaser,laserHitsActor} from "./laserEffects.js";
+import {rangedCandidates} from "./rangedTactics.js?v=2";
 
-export const LASER_BOT_RANGE=240;
+export const LASER_BOT_RANGE=480;
 export const LASER_BOT_CHARGE=.75;
 export const LASER_BOT_FIRE=.24;
 export const LASER_BOT_RECOVERY=.32;
@@ -23,13 +24,9 @@ export function cancelBotLaser(bot){
 
 export function startBotLaser(bot,actors,surfaces,distanceX,onCue=null){
   if(bot.laserAttack||bot.laserCooldown>0||bot.hurtTimer>0)return false;
-  const candidates=actors.map(actor=>{
-    const p=center(actor),dx=distanceX(p.x,center(bot).x);
-    return {actor,dx,distance:Math.abs(dx),y:p.y};
-  }).filter(c=>c.distance>=28&&c.distance<=LASER_BOT_RANGE&&Math.abs(c.actor.y+c.actor.height-bot.y-bot.height)<=36)
-    .sort((a,b)=>a.distance-b.distance);
+  const candidates=rangedCandidates(bot,actors,distanceX,LASER_BOT_RANGE).filter(c=>c.distance>=28);
   for(const c of candidates){
-    const direction=Math.sign(c.dx)||1,origin=botLaserOrigin(bot,direction);
+    const direction=Math.sign(c.dx)||bot.direction||1,origin=botLaserOrigin(bot,direction);
     // Preserve a single unwrapped segment across the seam of looping levels.
     const aim={x:center(bot).x+c.dx,y:c.y};
     const target=clipLaser(origin,aim,surfaces);

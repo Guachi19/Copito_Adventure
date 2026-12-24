@@ -51,13 +51,13 @@ console.log("B14: three wrap floors, top boundary and all four base-jump stairs"
 // Attack the actual arena robots with J. Persist the first half across a reload.
 d.go("b14_checkpoint_pre_arena");step();
 for(const e of state().enemies.filter(e=>e.persistent).slice(0,6)){
- d.pos(e.spawnX+12-28,e.spawnY+26);step("KeyD");hitHere(3);
+ d.pos(e.spawnX+12-28,e.spawnY+26);step("KeyD");hitHere(e.health);
  assert(!state().enemies.find(a=>a.id===e.id).alive,e.id);
 }
 await resume();assert.equal(state().enemies.filter(e=>e.persistent&&!e.alive).length,6);
 assert(!state().progression.b14_arena_clear);
 for(const e of state().enemies.filter(e=>e.persistent&&e.alive)){
- d.pos(e.spawnX+12-28,e.spawnY+26);step("KeyD");hitHere(3);
+ d.pos(e.spawnX+12-28,e.spawnY+26);step("KeyD");hitHere(e.health);
  assert(!state().enemies.find(a=>a.id===e.id).alive,e.id);
 }
 assert(state().progression.b14_arena_clear);

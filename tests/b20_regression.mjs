@@ -20,11 +20,12 @@ assert.match(el("#dialogue-portrait").src,/alcides_happy\.webp$/);
 el("#dialogue-button").events.click();assert(state().progression.story_b20_alcides);
 step();assert(el("#dialogue-box").hidden,"Alcides only speaks once");
 // The regeneration clock only affects B20 bots, and never creates duplicates.
-const regen=state().enemies[0];for(let i=0;i<3;i++)d.hitEnemy(regen.id);
+const regen=state().enemies[0];for(let i=0;i<regen.health;i++)d.hitEnemy(regen.id);
 assert(!state().enemies.find(e=>e.id===regen.id).alive);
 for(let i=0;i<17;i++)d.tick(1);
 assert(!state().enemies.find(e=>e.id===regen.id).alive);
 d.tick(1.1);assert(state().enemies.find(e=>e.id===regen.id).alive);
+assert.equal(state().enemies.find(e=>e.id===regen.id).health,6);
 assert.equal(state().enemies.length,14);
 step("KeyT");assert(state().mouseMode,"switching away from a checkpoint is forbidden");
 

@@ -36,14 +36,14 @@ assert(calls.some(c=>c[0]==="clip"));
 
 // Root extends slowly, remains active during recovery, hits each actor once.
 let b=bot();assert(startWhip(b,[target],[],dx));
-assert.equal(WHIP_DURATION,4);assert.equal(WHIP_RANGE,240);
+assert.equal(WHIP_DURATION,4);assert.equal(WHIP_RANGE,360);
 assert.deepEqual(stepWhip(b,1,[target],[],dx),[]);
 assert(whipFraction(1)<.5);
 assert.deepEqual(stepWhip(b,WHIP_EXTENSION-1,[target],[],dx),["misky"]);
 assert.deepEqual(stepWhip(b,.3,[target],[],dx),[]);
 assert(b.whipAttack.target.x<b.whipAttack.aim.x);
 stepWhip(b,WHIP_DURATION,[target],[],dx);assert.equal(b.whipAttack,null);
-assert(!startWhip(bot(),[actor(260)],[],dx));assert(!startWhip(bot(),[target],[wall],dx));
+assert(!startWhip(bot(),[actor(WHIP_RANGE+30)],[],dx));assert(!startWhip(bot(),[target],[wall],dx));
 b=bot();assert(startWhip(b,[target],[],dx));
 assert.deepEqual(stepWhip(b,WHIP_EXTENSION,[target],[wall],dx),[],"wall appearing during extension blocks root");
 cancelWhip(b);assert.equal(b.whipAttack,null);

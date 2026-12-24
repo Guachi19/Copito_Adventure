@@ -169,7 +169,7 @@ for(let i=0;i<200;i++)d.tick();
 d.step(["KeyF"]);assert.equal(count("suga_meow"),1,"Suga's cooldown rejects a second meow");
 
 await reload();d.go("cp_roof");d.hurtPlayer(2);
-for(let i=1;i<=5;i++)for(let n=0;n<3;n++)d.hitEnemy("enemy_"+i);
+for(let i=1;i<=5;i++){const hp=state().enemies.find(e=>e.id==="enemy_"+i).health;for(let n=0;n<hp;n++)d.hitEnemy("enemy_"+i);}
 assert.equal(state().foodKills,5);
 d.step(["KeyH"]);assert.equal(state().player.health,3);assert.equal(count("heal"),1);
 d.step(["KeyH"]);assert.equal(count("heal"),1,"empty food ration is silent");

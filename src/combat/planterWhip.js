@@ -1,8 +1,8 @@
 import {clipLaser} from "./laserEffects.js";
-import {LASER_BOT_RANGE} from "./alcidesbotLaser.js";
+import {rangedCandidates} from "./rangedTactics.js?v=2";
 
 export const PLANTER_KIND="alcidesbot_planter";
-export const WHIP_RANGE=LASER_BOT_RANGE;
+export const WHIP_RANGE=360;
 export const WHIP_DURATION=4;
 export const WHIP_EXTENSION=2.35;
 export const WHIP_COOLDOWN=1.6;
@@ -19,11 +19,9 @@ export function cancelWhip(bot){
 export function startWhip(bot,actors,surfaces,dx){
   if(bot.whipAttack||bot.whipCooldown>0||bot.hurtTimer>0)return false;
   const p=center(bot);
-  const targets=actors.map(a=>({a,x:dx(center(a).x,p.x)}))
-    .filter(({a,x})=>Math.abs(x)>=28&&Math.abs(x)<=WHIP_RANGE&&Math.abs(a.y+a.height-bot.y-bot.height)<=36)
-    .sort((a,b)=>Math.abs(a.x)-Math.abs(b.x));
-  for(const {a,x} of targets){
-    const direction=Math.sign(x)||1;
+  const targets=rangedCandidates(bot,actors,dx,WHIP_RANGE).filter(c=>c.distance>=28);
+  for(const {actor:a,dx:x} of targets){
+    const direction=Math.sign(x)||bot.direction||1;
     const origin=whipOrigin({...bot,direction});
     const aim={x:p.x+x,y:center(a).y};
     if(clipLaser(origin,aim,surfaces).blocked)continue;

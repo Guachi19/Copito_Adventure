@@ -17,7 +17,7 @@ console.log("Clickable backpack and map, pause/resume OK");
 assert.equal(state().foodKills,0);
 d.hurtPlayer(2);
 step("KeyH");assert.equal(state().player.health,2);
-for(let i=1;i<=5;i++)for(let n=0;n<3;n++)d.hitEnemy("enemy_"+i);
+for(let i=1;i<=5;i++){const hp=state().enemies.find(e=>e.id==="enemy_"+i).health;for(let n=0;n<hp;n++)d.hitEnemy("enemy_"+i);}
 assert.equal(state().foodKills,5);
 assert.equal(state().player.health,2);
 step("KeyH");

@@ -1,4 +1,5 @@
 import animation from "../data/alcidesAnimations.json" with {type:"json"};
+import {enemyHealth} from "./enemyHealth.js";
 export const CAPSULE_KIND="alcides_capsule";
 export const CAPSULE=animation.capsule;
 export function createCapsule(s){
@@ -19,7 +20,7 @@ export function advanceCapsule(e,dt){
   e.assemblyTimer=Math.max(0,e.assemblyTimer-dt);
   if(e.assemblyTimer===0){
     const x=e.x+e.width/2-12,y=e.y+e.height-26;
-    Object.assign(e,{kind:e.robotKind,health:3,width:24,height:26,x,y,spawnX:x,spawnY:y,mode:"patrol",grounded:true,vx:0,vy:0});
+    Object.assign(e,{kind:e.robotKind,health:enemyHealth(e.robotKind),width:24,height:26,x,y,spawnX:x,spawnY:y,mode:"patrol",grounded:true,vx:0,vy:0});
   }
 }
 export function destroyCapsule(e){

@@ -33,7 +33,7 @@ step("KeyU");assert.equal(enemy("enemy_1").health,hp-1,"independent attack coold
 // Misky can attack independently while Algodón remains stationary.
 d.partnerPos(4816,3424);
 e=enemy("enemy_2");d.pos(center(e)-30,feet(e));step("KeyJ");
-assert.equal(enemy("enemy_2").health,2);
+assert.equal(enemy("enemy_2").health,e.health-1);
 assert(at().attackTimer>0);
 
 // Algodón alone can attract an enemy on his platform. Damage/knockback affect

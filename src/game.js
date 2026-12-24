@@ -1,17 +1,18 @@
-import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js";
-import {rangedTactics} from "./combat/rangedTactics.js";
+import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js?v=2";
+import {rangedTactics,rangedCandidates} from "./combat/rangedTactics.js?v=2";
+import {enemyHealth} from "./combat/enemyHealth.js";
 import {createCampusAudio} from "./audio/campusAudio.js?v=3";
 import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./world/puzzleVisuals.js";
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=2";
 import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campusUpgrades.js";
 import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js";
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
-import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js";
-import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip} from "./combat/planterWhip.js?v=2";
+import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=2";
+import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=3";
 import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=2";
 import {CIRCUIT_HOLD,createSecurityCameras,cameraEnabled,cameraFiring,cancelSecurityShot,stepSecurityCameras,drawSecurityCamera} from "./combat/securityCameras.js?v=2";
 import {drawLaserBeam,clipLaser} from "./combat/laserEffects.js";
-import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase} from "./combat/alcidesbotLaser.js?v=3";
+import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase,botLaserOrigin} from "./combat/alcidesbotLaser.js?v=4";
 import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards, vialPosition } from "./combat/b16Professor.js?v=3";
 import {rectAttack,beamAttack,attackContact,attackOverlapsRect,shiftedAttack,attackCenter,enemyStrikeBox,meleePhase,stompedEnemy,deathCoinCost,POGO_DURATION,ENEMY_WINDUP,ENEMY_ACTIVE,ENEMY_RECOVERY,ENEMY_REACH,PARRY_RADIUS} from "./combat/parry.js?v=2";
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
@@ -427,12 +428,17 @@ function actorVisualMotion(a,dt){
 function rootPullVelocity(actor,dt){
   const pull=actor.rootPull;if(!pull)return null;
   const bot=levelEnemies.find(e=>e.id===pull.botId&&e.alive&&e.whipAttack&&!e.hurtTimer);
-  const distance=bot?deltaX(centerX(bot),centerX(actor),actor.y+actor.height):0;
   pull.remaining-=dt;
-  if(!bot||pull.remaining<=0||Math.abs(distance)<actor.width/2+bot.width/2+8){actor.rootPull=null;return null;}
+  if(!bot||pull.remaining<=0){actor.rootPull=null;return null;}
+  const dx=deltaX(centerX(bot),centerX(actor),bot.y+bot.height);
+  const dy=bot.y+bot.height-(actor.y+actor.height);
+  const distance=Math.hypot(dx,dy);
+  if(distance<actor.width/2+bot.width/2+8){actor.rootPull=null;return null;}
   const origin=bot.whipAttack.origin;
-  if(clipLaser(origin,{x:origin.x+deltaX(centerX(actor),origin.x,actor.y+actor.height),y:actor.y+actor.height/2},laserBotSurfaces(bot)).blocked){actor.rootPull=null;return null;}
-  return Math.sign(distance)*Math.min(220,Math.abs(distance)/Math.max(dt,.001));
+  if(clipLaser(origin,{x:origin.x+deltaX(centerX(actor),origin.x,bot.y+bot.height),y:actor.y+actor.height/2},laserBotSurfaces(bot)).blocked){actor.rootPull=null;return null;}
+  const speed=Math.min(220,distance/Math.max(dt,.001));
+  if(Math.abs(dy)>16)actor.vy=dy/distance*speed;
+  return dx/distance*speed;
 }
 function updateCombatVisuals(dt){
   for(const a of activeActors()){
@@ -793,7 +799,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     professorFight=null;alcidesFight=null;
     levelEnemies = (next.objects.enemy || []).map(item => ({
       x: item.x - 12, y: item.y - 26, width: 24, height: 26,
-      kind: item.properties.kind||item.properties.enemyType, vx: 45, vy:0, health: 3, alive: !defeatedEnemies.has(area+":"+item.id), persistent:!!item.properties.persistentDefeat, spawnX:item.x-12, spawnY:item.y-26,
+      kind: item.properties.kind||item.properties.enemyType, vx: 45, vy:0, health: enemyHealth(item.properties.kind||item.properties.enemyType), alive: !defeatedEnemies.has(area+":"+item.id), persistent:!!item.properties.persistentDefeat, spawnX:item.x-12, spawnY:item.y-26,
       id: item.id, respawnSeconds: Number(item.properties.respawnSeconds)||0, respawnTimer:0, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
     }));
     const professor=levelEnemies.find(e=>e.kind==="professor");
@@ -1174,14 +1180,15 @@ function damagePlayer(actor=player, source=null) {
 
 function laserBotSurfaces(bot) {
   let list=colliders(bot);
+  const radius=(bot.kind===LASER_BOT_KIND?LASER_BOT_RANGE:bot.kind===PLANTER_KIND?WHIP_RANGE:100)+40;
   if(wrapsActor(bot)){
-    const range=LASER_BOT_RANGE+32;
     const local=list.filter(c=>c.x>=0&&c.x<WORLD_WIDTH&&(currentArea!=="bloque_14"||c.y>=1344));
-    list=list.concat(local.filter(c=>c.x<range).map(c=>({...c,x:c.x+WORLD_WIDTH})),
-      local.filter(c=>c.x+c.width>WORLD_WIDTH-range).map(c=>({...c,x:c.x-WORLD_WIDTH})));
+    list=list.concat(local.filter(c=>c.x<radius).map(c=>({...c,x:c.x+WORLD_WIDTH})),
+      local.filter(c=>c.x+c.width>WORLD_WIDTH-radius).map(c=>({...c,x:c.x-WORLD_WIDTH})));
   }
-  const x=centerX(bot),y=bot.y;
-  return list.filter(c=>c.x<=x+LASER_BOT_RANGE+40&&c.x+c.width>=x-LASER_BOT_RANGE-40&&c.y<=y+80&&c.y+c.height>=y-80);
+  const x=centerX(bot),y=bot.y+bot.height/2;
+  // Diagonal attacks must check the entire circle, not only the old horizontal band.
+  return list.filter(c=>c.x<=x+radius&&c.x+c.width>=x-radius&&c.y<=y+radius&&c.y+c.height>=y-radius);
 }
 function updateLevelEnemies(dt) {
   const surfaces = colliders();
@@ -1204,7 +1211,7 @@ function updateLevelEnemies(dt) {
       if(e.respawnSeconds>0){
         e.respawnTimer=Math.max(0,e.respawnTimer-dt);
         const nearSpawn=activeActors().some(a=>Math.abs(centerX(a)-e.spawnX)<160&&Math.abs(a.y-e.spawnY)<100);
-        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0,whipAttack:null,whipCooldown:0,meleeAttack:null,meleeCooldown:0,parriedTimer:0,barkCooldown:0,audioAlerted:false,metalStepDistance:0,rangedRetreat:false});
+        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:enemyHealth(e.kind),x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0,whipAttack:null,whipCooldown:0,meleeAttack:null,meleeCooldown:0,parriedTimer:0,barkCooldown:0,audioAlerted:false,metalStepDistance:0,rangedRetreat:false});
       }
       continue;
     }
@@ -1227,13 +1234,15 @@ function updateLevelEnemies(dt) {
         }
       }
     }
-    // Acquire within the existing horizontal range. Give retreat priority
-    // over winding up a shot, but never interrupt a committed attack.
+    // Detect in a 2D circle, including targets above and below. Walls
+    // and solid floors still provide cover. Never move a committed attack.
     const ranged=laserBot||planter;
     const range=laserBot?LASER_BOT_RANGE:WHIP_RANGE;
-    const nearby=ranged?activeActors().filter(a=>Math.abs(distanceX(centerX(a),centerX(e)))<=range&&Math.abs(a.y+a.height-e.y-e.height)<=36):[];
+    const nearby=ranged?rangedCandidates(e,activeActors(),distanceX,range).map(c=>c.actor):[];
     const rangedSurfaces=nearby.length?laserBotSurfaces(e):[];
-    const tactics=nearby.length?rangedTactics(e,nearby,rangedSurfaces,distanceX,range):null;
+    const originFor=laserBot?botLaserOrigin:(bot,dir)=>whipOrigin({...bot,direction:dir});
+    const committed=e.laserAttack||e.whipAttack||e.hurtTimer>0;
+    const tactics=nearby.length&&!committed?rangedTactics(e,nearby,rangedSurfaces,distanceX,range,originFor):null;
     if(laserBot){
       e.laserCooldown=Math.max(0,(e.laserCooldown||0)-dt);
       if(!e.laserAttack&&e.laserCooldown===0&&e.hurtTimer<=0&&!tactics?.retreat){
@@ -1266,11 +1275,13 @@ function updateLevelEnemies(dt) {
       } else if(ranged&&tactics){
         // Walk backwards while looking at the player. At an edge or a wall,
         // hold position and fire if the line of sight is available.
-        const plan=rangedTactics(e,nearby,rangedSurfaces,distanceX,range);
-        e.rangedRetreat=!!plan?.retreat;
-        e.direction=plan?.direction||e.direction;
-        e.vx=plan?.vx||0;
-        e.mode=e.rangedRetreat?"retreat":"aim";
+        e.rangedRetreat=!!tactics.retreat;
+        e.direction=tactics.direction;
+        e.vx=tactics.vx;
+        e.mode=e.rangedRetreat?"retreat":tactics.seek?"seek":"aim";
+        // Recheck immediate terrain during each substep of a longer frame.
+        const ahead=e.x+e.width/2+Math.sign(e.vx)*(e.width/2+4);
+        if(e.vx&&!supportAt(rangedSurfaces,ahead,e.y+e.height))e.vx=0;
       } else {
         e.rangedRetreat=false;
         const support = actorSupport(e,surfaces);
@@ -1310,7 +1321,7 @@ function updateLevelEnemies(dt) {
         else if (e.mode==="patrol" && e.turnTimer<=0) { e.direction*=-1; e.turnTimer=.22; }
       }
     }
-    const moving=["patrol","chase","retreat"].includes(e.mode)&&e.grounded&&Math.abs(e.vx)>1;
+    const moving=["patrol","chase","retreat","seek"].includes(e.mode)&&e.grounded&&Math.abs(e.vx)>1;
     if(moving)e.walkTime=(e.walkTime||0)+dt;
     updateEnemyVoice(e,dt,moving);
     if (e.y > WORLD_HEIGHT-(wrapsActor(e)?0:96)) {
@@ -1990,7 +2001,11 @@ function drawWorld() {
       ctx.strokeRect(actor.x,actor.y,actor.width,actor.height);
     }
     ctx.strokeStyle="#ff6a6a";
-    for(const enemy of levelEnemies){if(enemy.alive)ctx.strokeRect(enemy.x,enemy.y,enemy.width,enemy.height);}
+    for(const enemy of levelEnemies){if(enemy.alive){
+      ctx.strokeRect(enemy.x,enemy.y,enemy.width,enemy.height);
+      const radius=enemy.kind===LASER_BOT_KIND?LASER_BOT_RANGE:enemy.kind===PLANTER_KIND?WHIP_RANGE:0;
+      if(radius){ctx.save();ctx.globalAlpha=.3;ctx.beginPath();ctx.arc(centerX(enemy),enemy.y+enemy.height/2,radius,0,Math.PI*2);ctx.stroke();ctx.restore();}
+    }}
   }
   if (devOverlay.collisions) {
     ctx.strokeStyle="#55ddff";ctx.lineWidth=1;
@@ -2266,8 +2281,8 @@ function drawSuga() {
 
 function drawEnemyWalk(e){
   const id=robotSprites[e.kind]?e.kind:"husky",image=enemyWalkSprites[id];
-  if(!image?.complete||image.naturalWidth!==384||image.naturalHeight!==80||!["patrol","chase","retreat"].includes(e.mode)||!e.grounded||Math.abs(e.vx)<1)return false;
-  const frame=Math.floor((e.walkTime||0)/(["chase","retreat"].includes(e.mode)?.09:.145))%4;
+  if(!image?.complete||image.naturalWidth!==384||image.naturalHeight!==80||!["patrol","chase","retreat","seek"].includes(e.mode)||!e.grounded||Math.abs(e.vx)<1)return false;
+  const frame=Math.floor((e.walkTime||0)/(["chase","retreat","seek"].includes(e.mode)?.09:.145))%4;
   const scale=e.height/80,w=96*scale,h=80*scale;
   ctx.save();ctx.translate(centerX(e),e.y+e.height);ctx.scale(e.direction,1);
   ctx.drawImage(image,frame*96,0,96,80,-w/2,-h*.9,w,h);ctx.restore();return true;

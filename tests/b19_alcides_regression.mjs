@@ -48,7 +48,7 @@ let capsule=createCapsule(summon);assert.equal(capsule.kind,CAPSULE_KIND);
 advanceCapsule(capsule,CAPSULE.flight);assert.equal(capsule.mode,"assembly");assert.equal(capsuleFrame(capsule),2);
 advanceCapsule(capsule,CAPSULE.assembly-.2);assert.equal(capsule.kind,CAPSULE_KIND);assert.equal(capsuleFrame(capsule),4);
 assert(destroyCapsule(capsule));advanceCapsule(capsule,30);assert(!capsule.alive&&capsule.kind===CAPSULE_KIND);
-capsule=createCapsule(summon);advanceCapsule(capsule,CAPSULE.flight);advanceCapsule(capsule,CAPSULE.assembly);assert.equal(capsule.kind,"alcidesbot_laser");assert.equal(capsule.health,3);assert.equal(capsule.y+capsule.height,200);
+capsule=createCapsule(summon);advanceCapsule(capsule,CAPSULE.flight);advanceCapsule(capsule,CAPSULE.assembly);assert.equal(capsule.kind,"alcidesbot_laser");assert.equal(capsule.health,6);assert.equal(capsule.y+capsule.height,200);
 console.log("Three-second animation, ascent and fall/landing poses, attackable capsule stages and cancelled deployment");
 
 // The existing complete B16 regression arrives through the real professor
