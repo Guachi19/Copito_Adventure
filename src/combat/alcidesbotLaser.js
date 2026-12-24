@@ -21,7 +21,7 @@ export function cancelBotLaser(bot){
   bot.laserCooldown=LASER_BOT_COOLDOWN;
 }
 
-export function startBotLaser(bot,actors,surfaces,distanceX){
+export function startBotLaser(bot,actors,surfaces,distanceX,onCue=null){
   if(bot.laserAttack||bot.laserCooldown>0||bot.hurtTimer>0)return false;
   const candidates=actors.map(actor=>{
     const p=center(actor),dx=distanceX(p.x,center(bot).x);
@@ -36,6 +36,7 @@ export function startBotLaser(bot,actors,surfaces,distanceX){
     if(target.blocked)continue;
     bot.direction=direction;
     bot.laserAttack={origin,aim,target,time:0,hitIds:[]};
+    onCue?.("laser_charge",bot.laserAttack);
     return true;
   }
   return false;
@@ -54,7 +55,7 @@ export function botLaserFrame(attack){
   return phase==="charge"?(attack.time<.34?0:1):phase==="fire"?2:phase==="recovery"?3:null;
 }
 
-export function stepBotLaser(bot,dt,actors,surfaces,distanceX,parry=null){
+export function stepBotLaser(bot,dt,actors,surfaces,distanceX,parry=null,onCue=null){
   const shot=bot.laserAttack;
   if(!shot)return [];
   const origin=botLaserOrigin(bot);
@@ -67,6 +68,7 @@ export function stepBotLaser(bot,dt,actors,surfaces,distanceX,parry=null){
   shot.target=clipLaser(shot.origin,shot.aim,surfaces);
   const hits=[];
   if(previous<LASER_BOT_CHARGE+LASER_BOT_FIRE&&shot.time>=LASER_BOT_CHARGE){
+    if(previous<LASER_BOT_CHARGE)onCue?.("laser_fire",shot);
     if(parry?.(shot)){cancelBotLaser(bot);return [];}
     for(const actor of actors){
       if(shot.hitIds.includes(actor.id))continue;

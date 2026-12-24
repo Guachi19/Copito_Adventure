@@ -34,10 +34,10 @@ export function vialPosition(vial,time){
 
 // Returns hit records so the game keeps its existing shared-heart, barrier and
 // knockback system. History is independent for Misty and each mouse.
-export function stepProfessorFight(fight, dt, boss, actors, parry=null) {
+export function stepProfessorFight(fight, dt, boss, actors, parry=null, onCue=null) {
   if(!actors.length)return [];
   if(fight.time===0)remember(fight,actors);
-  fight.time+=Math.max(0,dt);remember(fight,actors);
+  const previous=fight.time;fight.time+=Math.max(0,dt);remember(fight,actors);
   const t=fight.time, hits=[];
   if(t>=fight.nextShot-LASER_WARNING){
     const fireAt=fight.nextShot;
@@ -45,10 +45,12 @@ export function stepProfessorFight(fight, dt, boss, actors, parry=null) {
     const camera=fight.cameras[fight.shotIndex%fight.cameras.length];
     const target=historyPosition(fight.history[actor.id],fireAt-LASER_DELAY);
     fight.lasers.push({origin:{x:camera.x,y:camera.y},target,targetId:actor.id,fireAt,end:fireAt+LASER_DURATION,hitIds:[]});
+    onCue?.("laser_charge",fight.lasers.at(-1));
     fight.shotIndex++;fight.nextShot+=2.8;
   }
   for(const laser of fight.lasers){
     if(!laser.cancelled&&t>=laser.fireAt&&t<=laser.end){
+      if(previous<laser.fireAt)onCue?.("laser_fire",laser);
       if(parry?.({kind:"laser",attack:laser})){laser.cancelled=true;continue;}
       for(const actor of actors)if(!laser.hitIds.includes(actor.id)&&laserHitsActor(laser,actor)){
         laser.hitIds.push(actor.id);hits.push({actorId:actor.id,source:laser.origin,kind:"laser"});

@@ -13,7 +13,7 @@ try{
   const status=()=>page.evaluate(()=>window.__copitoDebug.audio());
   assert.equal((await status()).context,"locked");
   await page.locator("#new-game-button").click();
-  await page.waitForFunction(()=>Object.values(window.__copitoDebug.audio().tracks).every(t=>t.status==="ready"));
+  await page.waitForFunction(()=>[...Object.values(window.__copitoDebug.audio().tracks),...Object.values(window.__copitoDebug.audio().effects)].every(t=>t.status==="ready"));
   assert.equal((await status()).context,"running");
   await page.locator("#dialogue-box").waitFor({state:"visible"});
   for(let i=0;i<15&&await page.locator("#dialogue-box").isVisible();i++){
@@ -21,6 +21,8 @@ try{
   }
   await page.waitForFunction(()=>!window.__copitoDebug.state().paused);
   await page.waitForFunction(()=>window.__copitoDebug.audio().tracks.nature.target>.5);
+  await page.keyboard.press("KeyJ");
+  await page.waitForFunction(()=>window.__copitoDebug.audio().effects.slash.played>0);
   const walk=await status();
   await page.evaluate(()=>window.__copitoDebug.hurtPlayer(1));
   await page.waitForFunction(()=>window.__copitoDebug.audio().tracks.danger.target>.4);
@@ -39,5 +41,5 @@ try{
   await page.waitForFunction(()=>Boolean(window.__copitoDebug));
   assert.equal(await page.locator("#title-sound-volume").inputValue(),"0");
   assert.deepEqual(errors,[]);
-  console.log("Chromium: real MP3 fetch/decode, first click autoplay, low-health transition, pause, healing, mute and persisted slider OK");
+  console.log("Chromium: real MP3 fetch/decode, first click autoplay, slash cue, low-health transition, pause, healing, mute and persisted slider OK");
 }finally{await browser.close();}

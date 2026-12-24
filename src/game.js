@@ -1,16 +1,16 @@
-import {createCampusAudio} from "./audio/campusAudio.js";
+import {createCampusAudio} from "./audio/campusAudio.js?v=2";
 import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./world/puzzleVisuals.js";
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=2";
 import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campusUpgrades.js";
 import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js";
-import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=4";
+import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
 import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip} from "./combat/planterWhip.js?v=2";
 import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=2";
-import {CIRCUIT_HOLD,createSecurityCameras,cameraEnabled,cameraFiring,cancelSecurityShot,stepSecurityCameras,drawSecurityCamera} from "./combat/securityCameras.js";
+import {CIRCUIT_HOLD,createSecurityCameras,cameraEnabled,cameraFiring,cancelSecurityShot,stepSecurityCameras,drawSecurityCamera} from "./combat/securityCameras.js?v=2";
 import {drawLaserBeam,clipLaser} from "./combat/laserEffects.js";
-import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase} from "./combat/alcidesbotLaser.js?v=2";
-import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards, vialPosition } from "./combat/b16Professor.js?v=2";
+import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase} from "./combat/alcidesbotLaser.js?v=3";
+import { PROFESSOR_HP, createProfessorFight, stepProfessorFight, arenaWalls, drawProfessorHazards, vialPosition } from "./combat/b16Professor.js?v=3";
 import {rectAttack,beamAttack,attackContact,attackOverlapsRect,shiftedAttack,attackCenter,enemyStrikeBox,meleePhase,stompedEnemy,deathCoinCost,POGO_DURATION,ENEMY_WINDUP,ENEMY_ACTIVE,ENEMY_RECOVERY,ENEMY_REACH,PARRY_RADIUS} from "./combat/parry.js?v=2";
 import { createCopitoAnimator } from "./entities/copitoAnimation.js";
 import { loadTiledMap } from "./world/tiledLoader.js?v=15";
@@ -311,6 +311,7 @@ let sugaCooldown = 0;
 let sugaCast = null;
 let currentArea = "agora";
 let combatEffects=[],pebbles=[],strikeSerial=0,securityCameras=[];
+let wallSoundContacts=new WeakSet();
 const actorStrike=a=>a.strike&&a.strike.remaining>0&&a.attackTimer>0&&!a.hurtTimer?a.strike:null;
 function cancelActorStrike(a){
   if(a.strike)combatEffects=combatEffects.filter(f=>f.strikeId!==a.strike.id);
@@ -368,6 +369,7 @@ function finishParry(h,x,y,feet){
   h.cancel();
   if(h.owner){h.owner.parriedTimer=.30;h.owner.vx=0;}
   combatEffects.push({type:"parry",x:wrapAt(feet)?mod(x,WORLD_WIDTH):x,y,feet,age:0,duration:.34});
+  playGameSound("parry");
   showMessage("¡PARRY!",1.1);
 }
 function parryWithStrike(a,h){
@@ -396,6 +398,7 @@ function resolvePlayerStrike(a){
   }
 }
 function clearCombatVisuals(){
+  campusAudio.stopEffects();wallSoundContacts=new WeakSet();
   combatEffects=[];pebbles=[];
   for(const c of securityCameras)if(c.shot)cancelSecurityShot(c);
   for(const a of activeActors()){a.throwTimer=0;a.rootPull=null;a.trailTimer=0;a.wallEffectTimer=0;a.pogoTimer=0;a.manualPogo=false;a.manualPogoAge=0;a.pogoEnemyId=null;a.strike=null;a.attackTimer=0;a.attackCooldown=0;}
@@ -412,9 +415,11 @@ function actorVisualMotion(a,dt){
   if(a.dashTimer>0&&Math.abs(a.vx)>10&&!a.trailTimer){
     emitEffect("dash",a,{duration:.22,long:equipped("long_dash")});a.trailTimer=.035;
   }
-  if(!a.grounded&&a.vy>0&&touchingWall(a,Math.sign(a.vx)||a.facing)&&!a.wallEffectTimer){
-    emitEffect("wall",a,{x:centerX(a)+a.facing*a.width/2,duration:.26});a.wallEffectTimer=.10;
-  }
+  const onWall=!a.grounded&&a.vy>0&&touchingWall(a,Math.sign(a.vx)||a.facing);
+  if(onWall){
+    if(!wallSoundContacts.has(a)){wallSoundContacts.add(a);playGameSound("wall_grip",[],.65);}
+    if(!a.wallEffectTimer){emitEffect("wall",a,{x:centerX(a)+a.facing*a.width/2,duration:.26});a.wallEffectTimer=.10;}
+  }else wallSoundContacts.delete(a);
 }
 function rootPullVelocity(actor,dt){
   const pull=actor.rootPull;if(!pull)return null;
@@ -441,7 +446,9 @@ function updateCombatVisuals(dt){
       (()=>{const support=actorSupport(e,surfaces);return support&&support.y===p.support.y&&
         (Math.abs(deltaX(support.x,p.support.x,p.feet))<2&&support.width===p.support.width);})())).map(e=>({...project(e),enemy:e}));
     const hazards=currentHazards().map(h=>projectHazard(h,p.origin.x,p.feet));
+    const before=p.age;
     const hit=stepPebble(p,dt,candidates,projectileSurfaces(p),hazards);
+    if(before<=THROW_WINDUP&&p.age>THROW_WINDUP)playGameSound("pebble");
     if(hit?.parry){finishParry(hit.parry,p.x,p.y,p.feet);continue;}
     if(p.done){
       combatEffects.push({type:"impact",x:p.x,y:p.y,feet:p.feet,age:0,duration:.25});
@@ -676,6 +683,7 @@ function beginActorDash(actor,requested){
   actor.dashTimer=((actor===partner||mouseMode) ? .30 : .42)+(equipped("long_dash")?.16:0);
   actor.dashReady=false;actor.grounded=false;actor.vy=0;actor.rootPull=null;actor.manualPogo=false;
   emitEffect("dash",actor,{duration:.25,long:equipped("long_dash")});
+  playGameSound("dash",[],1,equipped("long_dash")?.88:1.15);
   return true;
 }
 function updateActorDash(actor,wasDashing,dt){
@@ -809,19 +817,19 @@ function jumpActor(actor, jump, direction, speed){
   if(actor.grounded){actor.extraJump=false;}
   if(!jump||actor.hurtTimer)return;
   if(actor.grounded){actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;}
-  else if(touchingWall(actor,direction)){actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;emitEffect("wall",actor,{x:centerX(actor)+direction*actor.width/2,direction,duration:.36});}
-  else if(equipped("double_jump")&&!actor.extraJump){actor.extraJump=true;actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;emitEffect("double_jump",actor,{y:actor.y+actor.height,duration:.40});}
+  else if(touchingWall(actor,direction)){actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;emitEffect("wall",actor,{x:centerX(actor)+direction*actor.width/2,direction,duration:.36});playGameSound("wall_grip");}
+  else if(equipped("double_jump")&&!actor.extraJump){actor.extraJump=true;actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;emitEffect("double_jump",actor,{y:actor.y+actor.height,duration:.40});playGameSound("double_jump");}
 }
 function beginManualPogo(actor){
   if(actor.hurtTimer)return;
   if(actor===player)dropTimer=.24;else actor.dropTimer=.24;
-  if(!actor.manualPogo){actor.manualPogo=true;actor.manualPogoAge=0;actor.pogoTimer=0;actor.pogoEnemyId=null;cancelActorStrike(actor);actor.throwTimer=0;}
+  if(!actor.manualPogo){playGameSound("slash",[],.85,1.12);actor.manualPogo=true;actor.manualPogoAge=0;actor.pogoTimer=0;actor.pogoEnemyId=null;cancelActorStrike(actor);actor.throwTimer=0;}
   actor.grounded=false;actor.dashTimer=0;actor.vy=Math.max(actor.vy,280);
 }
 function activateBarrier(){
   if(!equipped("barrier"))return;
   if(barrierCooldown>0){showMessage("Barrera recargando");return;}
-  barrierTimer=2;barrierCooldown=15;for(const a of activeActors())emitEffect("barrier",a,{duration:.4});showMessage("Barrera activa");saveGame();
+  barrierTimer=2;barrierCooldown=15;playGameSound("barrier");for(const a of activeActors())emitEffect("barrier",a,{duration:.4});showMessage("Barrera activa");saveGame();
 }
 function moveAndCollide(entity, dt) {
   if (entity === player && entity.dashTimer > 0 && entity.vx > 0 && entity.hasDash) {
@@ -934,6 +942,7 @@ function hurtEnemy(e, amount, direction) {
 }
 function bounceOnEnemy(actor,e){
   // Only a downward foot crossing triggers this; side contact stays dangerous.
+  if(!actor.manualPogo)playGameSound("slash",[],.9,1.12);
   actor.y=e.y-actor.height-.5;actor.vy=-380;actor.grounded=false;actor.dashTimer=0;
   actor.manualPogo=false;actor.pogoEnemyId=e.id;actor.pogoTimer=POGO_DURATION;actor.throwTimer=0;
   cancelActorStrike(actor);actor.attackTimer=MELEE_DURATION;
@@ -965,6 +974,7 @@ function playerAttack(actor=player) {
   const box=meleeHitbox(actor,mouseMode),id=++strikeSerial;
   actor.strike={id,box,direction:actor.facing,feet:actor.y+actor.height,remaining:MELEE_DURATION,hitIds:[]};
   emitEffect("slash",actor,{box,id:actorId(actor),duration:MELEE_DURATION,strikeId:id});
+  playGameSound("slash",[],1,actor===partner||mouseMode?1.12:1);
   // Clashes take priority over damage; the claw puzzle remains a melee action.
   for(const h of currentHazards())if(parryWithStrike(actor,h))return;
   if(clawObject(actor)){actor.strike=null;return;}
@@ -1069,7 +1079,7 @@ function updateSupport(dt) {
       cast.feet=e.y-84*(1-Math.min(1,cast.time/fall));
       if(cast.time>=fall){
         cast.applied=true;cast.impactFeet=e.y;cast.stage="rebound";cast.stageTime=0;
-        hurtEnemy(e,damage(3),cast.direction);emitEffect("pogo",e,{x:cast.x,y:cast.impactFeet,feet:cast.impactFeet,duration:.30});
+        playGameSound("slash",[],1,.9);hurtEnemy(e,damage(3),cast.direction);emitEffect("pogo",e,{x:cast.x,y:cast.impactFeet,feet:cast.impactFeet,duration:.30});
       }
     }else cast.feet=cast.impactFeet-30*Math.sin(Math.min(1,cast.stageTime/rebound)*Math.PI/2);
     if(cast.time>=fall+rebound)sugaCast=null;
@@ -1086,7 +1096,7 @@ function updateSupport(dt) {
     return;
   }
   if(!cast.applied&&cast.stageTime>=.12){
-    cast.applied=true;
+    cast.applied=true;playGameSound("slash");
     if(reachable&&Math.abs(deltaX(centerX(e),cast.x,cast.feet))<=52&&Math.abs(e.y+e.height-cast.feet)<=16)hurtEnemy(e,damage(1),cast.direction);
   }
   if(cast.stageTime>=.58)sugaCast=null;
@@ -1096,7 +1106,7 @@ function damagePlayer(actor=player, source=null) {
   // One pool and one immunity timer: simultaneous contacts cost only one heart.
   if (devOverlay.invincible) return false;
   if (player.invulnerable > 0) return false;
-  if(barrierTimer>0){barrierTimer=0;player.invulnerable=.8;emitEffect("barrier",actor,{duration:.4});showMessage("¡Barrera bloqueó el golpe!");return false;}
+  if(barrierTimer>0){barrierTimer=0;player.invulnerable=.8;playGameSound("barrier",[],.7,1.22);emitEffect("barrier",actor,{duration:.4});showMessage("¡Barrera bloqueó el golpe!");return false;}
   player.health -= 1;
   player.invulnerable = 1.2;
   const direction=source ? Math.sign(deltaX(centerX(actor),centerX(source),actor.y+actor.height))||-actor.facing : -actor.facing;
@@ -1132,7 +1142,7 @@ function laserBotSurfaces(bot) {
 function updateLevelEnemies(dt) {
   const surfaces = colliders();
   if(securityCameras.length){
-    const hits=stepSecurityCameras(securityCameras,dt,activeActors().map(a=>({...a,id:actorId(a)})),surfaces,progression,c=>tryParryHazard(securityHazard(c)));
+    const hits=stepSecurityCameras(securityCameras,dt,activeActors().map(a=>({...a,id:actorId(a)})),surfaces,progression,c=>tryParryHazard(securityHazard(c)),playLaserSound);
     for(const hit of hits){
       const a=activeActors().find(a=>actorId(a)===hit.actorId);
       if(a)damagePlayer(a,{...hit.source,width:0,height:0});
@@ -1174,7 +1184,7 @@ function updateLevelEnemies(dt) {
       if(!e.laserAttack&&e.laserCooldown===0&&e.hurtTimer<=0){
         const nearby=activeActors().filter(a=>Math.abs(distanceX(centerX(a),centerX(e)))<=LASER_BOT_RANGE&&Math.abs(a.y+a.height-e.y-e.height)<=36);
         if(nearby.length&&actorSupport(e,colliders(e))){
-          startBotLaser(e,nearby.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX);
+          startBotLaser(e,nearby.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX,playLaserSound);
         }
       }
     }
@@ -1252,6 +1262,7 @@ function updateLevelEnemies(dt) {
     }
     if(e.meleeAttack){
       const swing=e.meleeAttack,old=swing.time;swing.time+=dt;
+      if(old<ENEMY_WINDUP&&swing.time>=ENEMY_WINDUP)playGameSound("slash",[{x:centerX(e),y:e.y+e.height/2}],.45,.9);
       if(old<ENEMY_WINDUP+ENEMY_ACTIVE&&swing.time>=ENEMY_WINDUP){
         const box=enemyMeleeHitbox(e);
         if(box.width>0&&!tryParryHazard(enemyHazard(e,rectAttack(box),()=>cancelEnemyMelee(e,true)))){
@@ -1265,7 +1276,7 @@ function updateLevelEnemies(dt) {
     if(laserBot&&e.laserAttack){
       const shot=e.laserAttack;
       const actors=activeActors();
-      const hitIds=stepBotLaser(e,dt,actors.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX,shot=>tryParryHazard(enemyHazard(e,beamAttack(shot.origin,shot.target,5),()=>cancelBotLaser(e))));
+      const hitIds=stepBotLaser(e,dt,actors.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX,shot=>tryParryHazard(enemyHazard(e,beamAttack(shot.origin,shot.target,5),()=>cancelBotLaser(e))),playLaserSound);
       if(e.laserAttack)e.mode=botLaserPhase(e.laserAttack);
       for(const id of hitIds){
         const actor=activeActors().find(a=>actorName(a)===id);
@@ -1473,7 +1484,7 @@ function updateProfessor(dt,boss){
     boss.mode="walk";
     boss.x=Math.max(fight.arena.x+4,Math.min(fight.arena.x+fight.arena.width-boss.width-4,boss.x+boss.direction*52*dt));
   }else boss.mode="idle";
-  const hits=stepProfessorFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})),record=>tryParryHazard(bossHazard(record,fight.arena.y+fight.arena.height)));
+  const hits=stepProfessorFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})),record=>tryParryHazard(bossHazard(record,fight.arena.y+fight.arena.height)),playLaserSound);
   for(const hit of hits){
     if(professorFight!==fight)break;
     const actor=actors.find(a=>actorName(a)===hit.actorId);
@@ -1510,7 +1521,7 @@ function spawnAlcidesBot(s){
 function updateAlcides(dt,boss){
   if(!alcidesFight||!boss.alive||activeDialogue)return;
   const fight=alcidesFight,actors=activeActors();
-  const {hits,summons}=stepAlcidesFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})),levelEnemies.filter(e=>e.summoned&&e.alive).length,record=>tryParryHazard(bossHazard(record,fight.arena.y+fight.arena.height)));
+  const {hits,summons}=stepAlcidesFight(fight,dt,boss,actors.map(a=>({...a,id:actorName(a)})),levelEnemies.filter(e=>e.summoned&&e.alive).length,record=>tryParryHazard(bossHazard(record,fight.arena.y+fight.arena.height)),playLaserSound);
   for(const s of summons)spawnAlcidesBot(s);
   for(const hit of hits){
     if(alcidesFight!==fight)break;
@@ -2337,6 +2348,21 @@ function render() {
   drawHud();
 }
 
+// Play cues at simulation transitions, never from a render or particle loop.
+function playGameSound(name,points=[],strength=1,rate=1){
+  if(points.length){
+    const actors=activeActors();
+    const distance=Math.min(...points.flatMap(p=>actors.map(a=>Math.hypot(deltaX(p.x,centerX(a),a.y+a.height),p.y-(a.y+a.height/2)))));
+    if(distance>640)return false;
+    strength*=Math.max(.18,1-Math.max(0,distance-90)/650);
+  }
+  updateAudio();
+  return campusAudio.playEffect(name,{strength,rate});
+}
+function playLaserSound(name,shot){
+  playGameSound(name,[shot.origin,shot.target].filter(Boolean));
+}
+
 function updateAudio(){
   const inGame=!titleScreenActive&&(Boolean(activeLevel)||loadingLevel);
   campusAudio.update({
@@ -2344,6 +2370,7 @@ function updateAudio(){
     inGame,
     quiet:paused||Boolean(activeDialogue)||introActive||loadingLevel||devConsoleVisible,
     critical:player.health===1,
+    allowTail:Boolean(activeDialogue)&&!loadingLevel&&!devConsoleVisible,
   });
 }
 

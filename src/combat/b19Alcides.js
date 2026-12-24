@@ -1,6 +1,6 @@
 import animation from "../data/alcidesAnimations.json" with {type:"json"};
 import {drawPuzzleSprite} from "../world/puzzleVisuals.js";
-import {arenaWalls, historyPosition} from "./b16Professor.js";
+import {arenaWalls, historyPosition} from "./b16Professor.js?v=3";
 import {laserHitsActor, drawLaserBeam} from "./laserEffects.js";
 
 export const ALCIDES_HP=30;
@@ -25,10 +25,10 @@ export function rootHeight(root,time){
 }
 // Simulation only: movement, attack warnings, then hit/spawn records.
 // Reuse the professor's exact delayed-position interpolation and laser renderer.
-export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0,parry=null){
+export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0,parry=null,onCue=null){
   if(!actors.length)return {hits:[],summons:[]};
   if(!f.time)remember(f,actors);
-  f.time+=Math.max(0,dt);remember(f,actors);
+  const previous=f.time;f.time+=Math.max(0,dt);remember(f,actors);
   const t=f.time, y=floor(f),hits=[],summons=[];
   f.phase=boss.health<=10?3:boss.health<=20?2:1;
   boss.hurtTimer=Math.max(0,boss.hurtTimer-dt);
@@ -51,9 +51,11 @@ export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0,parry=null){
   if(f.cameras.length&&t>=f.nextLaser-.85){
     const a=actors[f.shotIndex%actors.length],c=f.cameras[f.shotIndex%f.cameras.length],fireAt=f.nextLaser;
     f.lasers.push({origin:{x:c.x,y:c.y},target:historyPosition(f.history[a.id],fireAt-2),targetId:a.id,fireAt,end:fireAt+.25,hitIds:[]});
+    onCue?.("laser_charge",f.lasers.at(-1));
     f.shotIndex++;f.nextLaser+=f.phase===3?2.6:3.3;
   }
   for(const l of f.lasers)if(!l.cancelled&&t>=l.fireAt&&t<=l.end){
+    if(previous<l.fireAt)onCue?.("laser_fire",l);
     if(parry?.({kind:"laser",attack:l})){l.cancelled=true;continue;}
     for(const a of actors)if(!l.hitIds.includes(a.id)&&laserHitsActor(l,a)){l.hitIds.push(a.id);hits.push({actorId:a.id,source:l.origin,kind:"laser"});}
   }

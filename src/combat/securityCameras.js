@@ -15,7 +15,7 @@ export const cameraFiring=c=>c.shot&&c.shot.time>=CAMERA_WARNING&&c.shot.time<CA
 export function cancelSecurityShot(c){
   c.shot=null;c.cooldown=CAMERA_RECOVERY;
 }
-export function stepSecurityCameras(cameras,dt,actors,surfaces,progression,parry=null){
+export function stepSecurityCameras(cameras,dt,actors,surfaces,progression,parry=null,onCue=null){
   const hits=[];
   for(const c of cameras){
     if(!cameraEnabled(c,progression)){
@@ -28,13 +28,14 @@ export function stepSecurityCameras(cameras,dt,actors,surfaces,progression,parry
       c.cooldown=Math.max(0,c.cooldown-dt);
       if(c.cooldown===0){
         const origin={x:c.x,y:c.y},aim=center(local[0]),target=clipLaser(origin,aim,surfaces);
-        if(!target.blocked)c.shot={origin,aim,target,time:0,hitIds:[]};
+        if(!target.blocked){c.shot={origin,aim,target,time:0,hitIds:[]};onCue?.("laser_charge",c.shot);}
       }
     }
     if(!c.shot)continue;
     const s=c.shot,old=s.time;
     s.time+=dt;s.target=clipLaser(s.origin,s.aim,surfaces);
     if(old<CAMERA_WARNING+CAMERA_FIRE&&s.time>=CAMERA_WARNING){
+      if(old<CAMERA_WARNING)onCue?.("laser_fire",s);
       if(parry?.(c)){cancelSecurityShot(c);continue;}
       for(const a of local){
         if(s.hitIds.includes(a.id)||!laserHitsActor(s,a)||clipLaser(s.origin,center(a),surfaces).blocked)continue;
