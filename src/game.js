@@ -1,3 +1,5 @@
+import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js";
+import {rangedTactics} from "./combat/rangedTactics.js";
 import {createCampusAudio} from "./audio/campusAudio.js?v=3";
 import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./world/puzzleVisuals.js";
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=2";
@@ -77,6 +79,7 @@ const dialogueButton = document.querySelector("#dialogue-button");
 const agoraControls = document.querySelector("#agora-controls");
 const portraitPresenter=createPortraitPresenter(dialoguePortrait,dialogueBox);
 
+const furnitureSprites=loadFurnitureSprites();
 const spriteCopito = new Image();
 spriteCopito.src = new URL("./assets/sprites/copito_idle.png", import.meta.url).href;
 const spriteJulian = new Image();
@@ -782,6 +785,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     }
     clearCombatVisuals();
     next.objects.upgrade=upgradesFor(area);
+    next.furniture=furnitureFor(area);
     activeLevel = next;
     securityCameras=createSecurityCameras(next.objects.securityCamera);
     currentArea = area;
@@ -831,7 +835,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
 }
 function colliders(actor=focusMouse&&partner?partner:player) {
   if (!activeLevel) return [];
-  const base = activeLevel.solid.concat(activeLevel.oneway,
+  const base = activeLevel.solid.concat(activeLevel.oneway,activeLevel.furniture||[],
     (activeLevel.objects.abilityGate || []).filter(g => !isGateOpen(g)),
     professorFight ? arenaWalls(professorFight.arena) : [], alcidesFight ? arenaWalls(alcidesFight.arena) : []);
   if(!wrapsActor(actor)) return base;
@@ -863,6 +867,7 @@ function activateBarrier(){
   barrierTimer=2;barrierCooldown=15;playGameSound("barrier");for(const a of activeActors())emitEffect("barrier",a,{duration:.4});showMessage("Barrera activa");saveGame();
 }
 function moveAndCollide(entity, dt) {
+  const penetrates=c=>entity.x+entity.width>c.x+1e-7&&entity.x<c.x+c.width-1e-7&&entity.y+entity.height>c.y+1e-7&&entity.y<c.y+c.height-1e-7;
   if (entity === player && entity.dashTimer > 0 && entity.vx > 0 && entity.hasDash) {
     const gate = activeLevel?.objects.abilityGate?.find(g => g.id === "gate_dash");
     if (gate && !isGateOpen(gate) && entity.x + entity.width <= gate.x + 1 &&
@@ -875,13 +880,16 @@ function moveAndCollide(entity, dt) {
   entity.x += entity.vx * dt;
   for (const collider of colliders(entity)) {
     if (collider.kind === "oneway") continue;
-    if (!rectsOverlap(entity, collider)) continue;
+    if (!penetrates(collider)) continue;
     if (entity.vx > 0) entity.x = collider.x - entity.width;
     else if (entity.vx < 0) entity.x = collider.x + collider.width;
     entity.vx = 0;
   }
 
-  if(wrapsActor(entity)) entity.x = mod(entity.x+entity.width/2,WORLD_WIDTH)-entity.width/2;
+  if(wrapsActor(entity)){
+    const center=entity.x+entity.width/2;
+    if(center<0||center>=WORLD_WIDTH)entity.x=mod(center,WORLD_WIDTH)-entity.width/2;
+  }
   const previousBottom = entity.y + entity.height, descending=entity.vy>0;
   entity.y += entity.vy * dt;
   entity.grounded = false;
@@ -891,7 +899,7 @@ function moveAndCollide(entity, dt) {
       previousBottom > collider.y + 2 ||
       entity.y + entity.height < collider.y
     )) continue;
-    if (!rectsOverlap(entity, collider)) continue;
+    if (!penetrates(collider)) continue;
     if (entity.vy > 0) {
       entity.y = collider.y - entity.height;
       entity.grounded = true;
@@ -1196,7 +1204,7 @@ function updateLevelEnemies(dt) {
       if(e.respawnSeconds>0){
         e.respawnTimer=Math.max(0,e.respawnTimer-dt);
         const nearSpawn=activeActors().some(a=>Math.abs(centerX(a)-e.spawnX)<160&&Math.abs(a.y-e.spawnY)<100);
-        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0,whipAttack:null,whipCooldown:0,meleeAttack:null,meleeCooldown:0,parriedTimer:0,barkCooldown:0,audioAlerted:false,metalStepDistance:0});
+        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0,whipAttack:null,whipCooldown:0,meleeAttack:null,meleeCooldown:0,parriedTimer:0,barkCooldown:0,audioAlerted:false,metalStepDistance:0,rangedRetreat:false});
       }
       continue;
     }
@@ -1219,20 +1227,25 @@ function updateLevelEnemies(dt) {
         }
       }
     }
+    // Acquire within the existing horizontal range. Give retreat priority
+    // over winding up a shot, but never interrupt a committed attack.
+    const ranged=laserBot||planter;
+    const range=laserBot?LASER_BOT_RANGE:WHIP_RANGE;
+    const nearby=ranged?activeActors().filter(a=>Math.abs(distanceX(centerX(a),centerX(e)))<=range&&Math.abs(a.y+a.height-e.y-e.height)<=36):[];
+    const rangedSurfaces=nearby.length?laserBotSurfaces(e):[];
+    const tactics=nearby.length?rangedTactics(e,nearby,rangedSurfaces,distanceX,range):null;
     if(laserBot){
       e.laserCooldown=Math.max(0,(e.laserCooldown||0)-dt);
-      if(!e.laserAttack&&e.laserCooldown===0&&e.hurtTimer<=0){
-        const nearby=activeActors().filter(a=>Math.abs(distanceX(centerX(a),centerX(e)))<=LASER_BOT_RANGE&&Math.abs(a.y+a.height-e.y-e.height)<=36);
-        if(nearby.length&&actorSupport(e,colliders(e))){
-          startBotLaser(e,nearby.map(a=>({...a,id:actorName(a)})),laserBotSurfaces(e),distanceX,playLaserSound);
+      if(!e.laserAttack&&e.laserCooldown===0&&e.hurtTimer<=0&&!tactics?.retreat){
+        if(nearby.length&&actorSupport(e,rangedSurfaces)){
+          startBotLaser(e,nearby.map(a=>({...a,id:actorName(a)})),rangedSurfaces,distanceX,playLaserSound);
         }
       }
     }
     if(planter){
       e.whipCooldown=Math.max(0,(e.whipCooldown||0)-dt);
-      if(!e.whipAttack&&!e.whipCooldown&&e.hurtTimer<=0&&actorSupport(e,colliders(e))){
-        const nearby=activeActors().filter(a=>Math.abs(distanceX(centerX(a),centerX(e)))<=WHIP_RANGE&&Math.abs(a.y+a.height-e.y-e.height)<=36);
-        if(nearby.length&&startWhip(e,nearby.map(a=>({...a,id:actorId(a)})),laserBotSurfaces(e),distanceX))playGameSound("robot_clank",[soundPoint(e)],.55,.9);
+      if(!e.whipAttack&&!e.whipCooldown&&e.hurtTimer<=0&&!tactics?.retreat&&actorSupport(e,rangedSurfaces)){
+        if(nearby.length&&startWhip(e,nearby.map(a=>({...a,id:actorId(a)})),rangedSurfaces,distanceX))playGameSound("robot_clank",[soundPoint(e)],.55,.9);
       }
     }
     const steps = Math.max(1, Math.ceil(dt*120));
@@ -1250,23 +1263,27 @@ function updateLevelEnemies(dt) {
         e.mode=botLaserPhase(e.laserAttack);
       } else if(planter&&e.whipAttack){e.vx=0;e.mode="whip";
       } else if(e.meleeAttack){e.vx=0;e.mode="melee";
+      } else if(ranged&&tactics){
+        // Walk backwards while looking at the player. At an edge or a wall,
+        // hold position and fire if the line of sight is available.
+        const plan=rangedTactics(e,nearby,rangedSurfaces,distanceX,range);
+        e.rangedRetreat=!!plan?.retreat;
+        e.direction=plan?.direction||e.direction;
+        e.vx=plan?.vx||0;
+        e.mode=e.rangedRetreat?"retreat":"aim";
       } else {
+        e.rangedRetreat=false;
         const support = actorSupport(e,surfaces);
-        const target = activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&!(currentArea==="bloque_19"&&!e.summoned&&(activeLevel.objects.checkpoint||[]).some(cp=>actorNear(a,cp,100)))&&(!["bloque_14","bloque_20","intercampus","bloque_19","bloque_16"].includes(currentArea)||actorDistance(e,a)<=260))
+        const target = ranged?null:activeActors().filter(a=>sharedPlatform(e,a,surfaces)&&!(currentArea==="bloque_19"&&!e.summoned&&(activeLevel.objects.checkpoint||[]).some(cp=>actorNear(a,cp,100)))&&(!["bloque_14","bloque_20","intercampus","bloque_19","bloque_16"].includes(currentArea)||actorDistance(e,a)<=260))
           .sort((a,b)=>actorDistance(e,a)-actorDistance(e,b))[0];
         const chase = Boolean(target);
         e.mode = chase ? "chase" : "patrol";
         const delta = target ? deltaX(centerX(target),centerX(e),e.y+e.height) : 0;
         if (chase) {
-          if (!laserBot&&!planter) {
-            const engagement=(e.width+(target?.width||e.width))/2+10;
-            const distance=Math.abs(delta);
-            if(distance>engagement) e.direction=Math.sign(delta);
-            e.vx=distance>engagement?e.direction*90:0;
-          } else {
-            if (Math.abs(delta)>3) e.direction = Math.sign(delta);
-            e.vx = Math.abs(delta)>4 ? e.direction*90 : 0;
-          }
+          const engagement=(e.width+(target?.width||e.width))/2+10;
+          const distance=Math.abs(delta);
+          if(distance>engagement) e.direction=Math.sign(delta);
+          e.vx=distance>engagement?e.direction*90:0;
         } else {
           if (e.turnTimer<=0 && e.x < e.patrolMin && e.direction<0) e.direction=1;
           else if (e.turnTimer<=0 && e.x > e.patrolMax && e.direction>0) e.direction=-1;
@@ -1293,7 +1310,7 @@ function updateLevelEnemies(dt) {
         else if (e.mode==="patrol" && e.turnTimer<=0) { e.direction*=-1; e.turnTimer=.22; }
       }
     }
-    const moving=["patrol","chase"].includes(e.mode)&&e.grounded&&Math.abs(e.vx)>1;
+    const moving=["patrol","chase","retreat"].includes(e.mode)&&e.grounded&&Math.abs(e.vx)>1;
     if(moving)e.walkTime=(e.walkTime||0)+dt;
     updateEnemyVoice(e,dt,moving);
     if (e.y > WORLD_HEIGHT-(wrapsActor(e)?0:96)) {
@@ -1918,6 +1935,7 @@ function drawWorld() {
     // Parked shuttles are scenery; their pixels never change collision geometry.
     for(const x of [384,1680,3008])if(x+350>camera.x&&x<camera.x+camW)ctx.drawImage(spriteIntercampusBus,x,414,350,174);
   }
+  drawFurniture(ctx,furnitureSprites,activeLevel.furniture||[],camera,camW,camH);
   // A gate is an object: opening it never erases the solid/decor layers.
   for(const gate of activeLevel.objects.abilityGate||[]) {
     if(isGateOpen(gate)) continue;
@@ -2248,8 +2266,8 @@ function drawSuga() {
 
 function drawEnemyWalk(e){
   const id=robotSprites[e.kind]?e.kind:"husky",image=enemyWalkSprites[id];
-  if(!image?.complete||image.naturalWidth!==384||image.naturalHeight!==80||!["patrol","chase"].includes(e.mode)||!e.grounded||Math.abs(e.vx)<1)return false;
-  const frame=Math.floor((e.walkTime||0)/(e.mode==="chase"?.09:.145))%4;
+  if(!image?.complete||image.naturalWidth!==384||image.naturalHeight!==80||!["patrol","chase","retreat"].includes(e.mode)||!e.grounded||Math.abs(e.vx)<1)return false;
+  const frame=Math.floor((e.walkTime||0)/(["chase","retreat"].includes(e.mode)?.09:.145))%4;
   const scale=e.height/80,w=96*scale,h=80*scale;
   ctx.save();ctx.translate(centerX(e),e.y+e.height);ctx.scale(e.direction,1);
   ctx.drawImage(image,frame*96,0,96,80,-w/2,-h*.9,w,h);ctx.restore();return true;
@@ -2937,7 +2955,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scoutZoom,scoutZoomTarget,scentMarkers:currentScentMarkers(),upgrades:[...collectedUpgrades],upgradeStats:stats(),scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scoutZoom,scoutZoomTarget,scentMarkers:currentScentMarkers(),upgrades:[...collectedUpgrades],upgradeStats:stats(),scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,furniture:(activeLevel?.furniture||[]).map(f=>({...f})),progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateCombatVisuals(dt);if(!activeDialogue)updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     audio:()=>campusAudio.snapshot(),
