@@ -1,4 +1,4 @@
-import {createCampusAudio} from "./audio/campusAudio.js?v=2";
+import {createCampusAudio} from "./audio/campusAudio.js?v=3";
 import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./world/puzzleVisuals.js";
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=2";
 import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campusUpgrades.js";
@@ -512,6 +512,7 @@ let messageTimer = 0;
 let shake = 0;
 let introActive = true;
 let titleScreenActive = true;
+let initialPetAnnouncement=false;
 let activeDialogue = null;
 let flashbackRunning = false, devConsoleVisible = false, devMistyManual = false;
 let dialogueLineIndex = 0;
@@ -655,6 +656,36 @@ function actorId(actor) {
 function actorName(actor) { return ACTOR_NAMES[actorId(actor)]; }
 function mouseActor(id) { return mouseMode?(id===PRIMARY_MOUSE?player:id===CLONE_MOUSE?partner:null):null; }
 function centerX(actor) { return actor.x + actor.width / 2; }
+function soundPoint(actor){return {x:centerX(actor),y:actor.y+actor.height/2};}
+const isHusky=e=>e.kind==="husky"||e.kind==="husky_puppy";
+const isAlcidesBot=e=>typeof e.kind==="string"&&e.kind.startsWith("alcidesbot_");
+function announcePet(){
+  const id=actorId(player);
+  playGameSound(id==="copito"?"copito_bark":id==="misty"?"misty_meow":"mouse_squeak");
+}
+function barkHusky(e){
+  if(e.barkCooldown>0)return;
+  e.barkCooldown=1.3;
+  playGameSound("husky_bark",[soundPoint(e)],.9,e.kind==="husky_puppy"?1.25:1);
+}
+function updateEnemyVoice(e,dt,moving){
+  if(isHusky(e)){
+    e.barkCooldown=Math.max(0,(e.barkCooldown||0)-dt);
+    const near=activeActors().some(a=>actorDistance(e,a)<=220&&Math.abs(a.y+a.height-e.y-e.height)<=65);
+    if(!near){e.audioAlerted=false;return;}
+    if(!e.audioAlerted&&(e.mode==="chase"||e.meleeAttack)){
+      e.audioAlerted=true;barkHusky(e);
+    }
+  }else if(moving&&isAlcidesBot(e)){
+    // One subdued clink per walking cycle, never on every simulation frame.
+    e.metalStepDistance=(e.metalStepDistance||0)+Math.abs(e.vx)*dt;
+    if(e.metalStepDistance>=30){
+      e.metalStepDistance%=30;
+      const near=activeActors().some(a=>actorDistance(e,a)<=160&&Math.abs(a.y+a.height-e.y-e.height)<=48);
+      if(near)playGameSound("robot_step",[soundPoint(e)],.7,e.mode==="chase"?1.12:.94);
+    }
+  }
+}
 function actorDistance(a,b) { return Math.abs(deltaX(centerX(a),centerX(b),a.y+a.height)); }
 function actorOverlap(a,b) {
   if(!wrapsActor(a)||!wrapsActor(b))return rectsOverlap(a,b);
@@ -892,6 +923,7 @@ function hurtEnemy(e, amount, direction) {
   if (!e.alive) return false;
   if(e.kind===CAPSULE_KIND){
     if(!destroyCapsule(e))return false;
+    playGameSound("robot_clank",[soundPoint(e)],.85,.86);
     emitEffect("capsuleBreak",e,{x:centerX(e),feet:e.y+e.height,duration:CAPSULE.break});return true;
   }
   if(e.kind==="alcides"){
@@ -917,6 +949,7 @@ function hurtEnemy(e, amount, direction) {
   if(e.kind===LASER_BOT_KIND)cancelBotLaser(e);
   if(e.kind===PLANTER_KIND)cancelWhip(e);
   if(e.meleeAttack)cancelEnemyMelee(e);
+  if(isAlcidesBot(e))playGameSound("robot_clank",[soundPoint(e)],.95,e.health<=amount?.84:1.06);
   e.health = Math.max(0, e.health - amount);
   e.hurtTimer = .48;
   e.knockback = direction * 145;
@@ -999,6 +1032,7 @@ function consumeFood() {
   if (foodKills < FOOD_KILLS) { showMessage("Comida: "+foodKills+"/"+FOOD_KILLS+" enemigos"); return; }
   if (player.health >= player.maxHealth) { showMessage("Ya tienes toda la vida"); return; }
   player.health = Math.min(player.maxHealth, player.health + 1);
+  playGameSound("heal");
   foodKills = 0;
   showMessage("¡Ñam! +1 corazón");
   saveGame();
@@ -1028,6 +1062,7 @@ function summonSuga(actor=player) {
     if (player.health >= player.maxHealth) { showMessage("Suga: ¡ya estás bien!"); return; }
     sugaCast = { type:"heal", time:0, x:centerX(actor)+22*actor.facing,
       feet:actor.y+actor.height, direction:-actor.facing, actor, actorName:actorName(actor), applied:false };
+    playGameSound("suga_meow");
     showMessage("Suga está curando a "+actorName(actor));
     return;
   }
@@ -1050,6 +1085,7 @@ function summonSuga(actor=player) {
     feet:airborne?target.y-84:target.y+target.height,direction:airborne?(actor.facing||1):Math.sign(center-x)||1,
     target,support,rear,actorName:actorName(actor),applied:false};
   sugaCooldown=stats().sugaCooldown;
+  playGameSound("suga_meow");
   saveGame();
 }
 function updateSupport(dt) {
@@ -1062,7 +1098,7 @@ function updateSupport(dt) {
   if(cast.type==="heal"){
     if(!cast.applied&&cast.time>=.36){
       cast.applied=true;
-      if(nearHealingCheckpoint(cast.actor)){player.health=player.maxHealth;showMessage(mouseMode?"¡Suga recuperó toda la vida compartida!":"¡Suga te recuperó toda la vida!");saveGame();}
+      if(nearHealingCheckpoint(cast.actor)){const restored=player.health<player.maxHealth;player.health=player.maxHealth;if(restored)playGameSound("heal");showMessage(mouseMode?"¡Suga recuperó toda la vida compartida!":"¡Suga te recuperó toda la vida!");saveGame();}
       else showMessage("La curación se canceló: vuelve al checkpoint");
     }
     if(cast.time>=1.44)sugaCast=null;
@@ -1151,12 +1187,16 @@ function updateLevelEnemies(dt) {
   for (const e of levelEnemies) {
     if(e.kind==="professor"){updateProfessor(dt,e);continue;}
     if(e.kind==="alcides"){updateAlcides(dt,e);continue;}
-    if(e.kind===CAPSULE_KIND){advanceCapsule(e,dt);continue;}
+    if(e.kind===CAPSULE_KIND){
+      const mode=e.mode;advanceCapsule(e,dt);
+      if(e.alive&&mode!==e.mode&&(e.mode==="assembly"||isAlcidesBot(e)))playGameSound("robot_clank",[soundPoint(e)],.75,e.mode==="assembly"?.85:1.16);
+      continue;
+    }
     if (!e.alive) {
       if(e.respawnSeconds>0){
         e.respawnTimer=Math.max(0,e.respawnTimer-dt);
         const nearSpawn=activeActors().some(a=>Math.abs(centerX(a)-e.spawnX)<160&&Math.abs(a.y-e.spawnY)<100);
-        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0,whipAttack:null,whipCooldown:0,meleeAttack:null,meleeCooldown:0,parriedTimer:0});
+        if(!e.respawnTimer&&!nearSpawn)Object.assign(e,{alive:true,health:3,x:e.spawnX,y:e.spawnY,vx:45,vy:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,laserAttack:null,laserCooldown:0,whipAttack:null,whipCooldown:0,meleeAttack:null,meleeCooldown:0,parriedTimer:0,barkCooldown:0,audioAlerted:false,metalStepDistance:0});
       }
       continue;
     }
@@ -1192,7 +1232,7 @@ function updateLevelEnemies(dt) {
       e.whipCooldown=Math.max(0,(e.whipCooldown||0)-dt);
       if(!e.whipAttack&&!e.whipCooldown&&e.hurtTimer<=0&&actorSupport(e,colliders(e))){
         const nearby=activeActors().filter(a=>Math.abs(distanceX(centerX(a),centerX(e)))<=WHIP_RANGE&&Math.abs(a.y+a.height-e.y-e.height)<=36);
-        if(nearby.length)startWhip(e,nearby.map(a=>({...a,id:actorId(a)})),laserBotSurfaces(e),distanceX);
+        if(nearby.length&&startWhip(e,nearby.map(a=>({...a,id:actorId(a)})),laserBotSurfaces(e),distanceX))playGameSound("robot_clank",[soundPoint(e)],.55,.9);
       }
     }
     const steps = Math.max(1, Math.ceil(dt*120));
@@ -1253,7 +1293,9 @@ function updateLevelEnemies(dt) {
         else if (e.mode==="patrol" && e.turnTimer<=0) { e.direction*=-1; e.turnTimer=.22; }
       }
     }
-    if(["patrol","chase"].includes(e.mode)&&e.grounded&&Math.abs(e.vx)>1)e.walkTime=(e.walkTime||0)+dt;
+    const moving=["patrol","chase"].includes(e.mode)&&e.grounded&&Math.abs(e.vx)>1;
+    if(moving)e.walkTime=(e.walkTime||0)+dt;
+    updateEnemyVoice(e,dt,moving);
     if (e.y > WORLD_HEIGHT-(wrapsActor(e)?0:96)) {
       if(laserBot)cancelBotLaser(e);
       if(planter)cancelWhip(e);
@@ -1262,7 +1304,13 @@ function updateLevelEnemies(dt) {
     }
     if(e.meleeAttack){
       const swing=e.meleeAttack,old=swing.time;swing.time+=dt;
-      if(old<ENEMY_WINDUP&&swing.time>=ENEMY_WINDUP)playGameSound("slash",[{x:centerX(e),y:e.y+e.height/2}],.45,.9);
+      if(old<ENEMY_WINDUP&&swing.time>=ENEMY_WINDUP){
+        if(isAlcidesBot(e))playGameSound("robot_clank",[soundPoint(e)],.65,.97);
+        else{
+          playGameSound("slash",[soundPoint(e)],.45,.9);
+          if(isHusky(e))barkHusky(e);
+        }
+      }
       if(old<ENEMY_WINDUP+ENEMY_ACTIVE&&swing.time>=ENEMY_WINDUP){
         const box=enemyMeleeHitbox(e);
         if(box.width>0&&!tryParryHazard(enemyHazard(e,rectAttack(box),()=>cancelEnemyMelee(e,true)))){
@@ -1329,9 +1377,11 @@ function selectCharacter(character,force=false){
     showMessage("Cambia de personaje junto a un checkpoint");return;
   }
   if(partner && !actorNear(partner,{x:centerX(player),y:player.y+player.height},48)){showMessage("Reúne a los ratones primero");return;}
+  const previous=actorId(player);
   clearCombatVisuals();mouseMode=character==="mice";mistyMode=character==="misty";split=mouseMode;
   setBody(mouseMode);resetActorDash(player);partner=null;if(split)createPartner();
   scout=false;scentGuideTime=0;scentGuide=null;focusMouse=false;puzzleHold={};sugaCast=null;saveGame();
+  if(previous!==actorId(player)){initialPetAnnouncement=false;announcePet();}
   showMessage(mouseMode?"Misky: WASD/K · Algodón: flechas/L · R: reunir":mistyMode?"Misty activa · J: garra · K: dash":"Copito activo · Q: olfato",4);
 }
 function toggleMice(force=false){
@@ -1348,7 +1398,7 @@ function toggleSplit(){
     showMessage("Acerca a ambos ratones para reunirlos");return;
   }
   split=!split; partner=null; focusMouse=false; puzzleHold={};
-  if(split)createPartner();
+  if(split){createPartner();playGameSound("mouse_squeak",[],.9,1.18);}
   saveGame();showMessage(split?"Misky (WASD) · Algodón (flechas)":"Misky reunida con Algodón");
 }
 const scentActor=()=>focusMouse&&partner?partner:player;
@@ -1632,6 +1682,7 @@ function interactMap() {
       grantFlags(cp.properties.grants);
       if (cp.id === "cp_dash") showMessage("Orbe adquirido: dash con K o Shift", 4);
       else if (cp.id === "cp_suga") {
+        playGameSound("suga_meow");
         openDialogue({...agoraDialogues.suga, onClose: () => showMessage("F: invoca a Suga · cura en los checkpoints", 4)});
       } else showMessage("Checkpoint activado");
     } else if (changed) showMessage("Checkpoint guardado");
@@ -1690,6 +1741,7 @@ function interactMap() {
     const old=stats();collectedUpgrades.add(u.id);const next=stats();
     if(u.kind==="heart"){
       player.maxHealth=next.maxHealth;player.health=Math.min(player.maxHealth,player.health+1);
+      playGameSound("heal");
       showMessage("¡Corazón permanente! Vida máxima "+player.maxHealth+"/9",5);
     }else{
       // Preserve the completed fraction when an already-running recharge is shortened.
@@ -1782,8 +1834,10 @@ function updatePlayer(dt) {
   if (currentArea === "agora" && !mouseMode && !progression.backpack && !progression.story_agora_husky_encounter) {
     const husky = levelEnemies.find(e => e.id === "enemy_1" && e.alive);
     if (husky && actorDistance(player, husky) <= 175 &&
-        Math.abs(player.y + player.height - husky.y - husky.height) <= 100 &&
-        playAgoraStory("firstHusky", "story_agora_husky_encounter")) return;
+        Math.abs(player.y + player.height - husky.y - husky.height) <= 100){
+      husky.audioAlerted=true;barkHusky(husky);
+      if(playAgoraStory("firstHusky", "story_agora_husky_encounter"))return;
+    }
   }
   if (pressed.has("KeyJ"))playerAttack();
   if (pressed.has("KeyX"))throwPebble(player);
@@ -1804,6 +1858,7 @@ function update(dt) {
     pressed.clear();
     return;
   }
+  if(initialPetAnnouncement){initialPetAnnouncement=false;announcePet();}
   updatePlayer(dt);
   if(activeDialogue){syncQuickActions();pressed.clear();return;}
   if(scout){syncQuickActions();messageTimer=Math.max(0,messageTimer-dt);pressed.clear();return;}
@@ -2787,6 +2842,7 @@ function resetCurrentGame() {
 }
 
 function startTitleScreen() {
+  initialPetAnnouncement=false;
   titleReunion.innerHTML = reunionMarkup();
   titleScreen.hidden = false;
   titleScreenActive = true;
@@ -2825,6 +2881,7 @@ async function enterGame(fromSave) {
   pauseButton.disabled = false;
   const loaded = await switchLevel(currentArea, null, fromSave);
   if (!loaded) { introActive = false; paused = false; return; }
+  initialPetAnnouncement=true;
   if(currentArea==="agora"&&!progression.story_agora_intro&&playStory("farewell","story_farewell",()=>playAgoraStory("intro","story_agora_intro")))return;
   if (playAgoraStory("intro", "story_agora_intro")) return;
   if(currentArea==="intercampus"&&progression.intercampus_nachito&&!progression.story_nachito_letter&&playStory("nachito","story_nachito_letter"))return;

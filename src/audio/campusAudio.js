@@ -14,6 +14,14 @@ export const EFFECTS=Object.freeze({
   laser_charge:["laser-charge.mp3",.36],
   laser_fire:["laser-fire.mp3",.58],
   parry:["parry.mp3",.64],
+  heal:["heal.mp3",.65],
+  copito_bark:["copito-bark.mp3",.66],
+  husky_bark:["husky-bark.mp3",.58],
+  suga_meow:["suga-meow.mp3",.66],
+  misty_meow:["misty-meow.mp3",.66],
+  mouse_squeak:["mouse-squeak.mp3",.58],
+  robot_clank:["robot-clank.mp3",.58],
+  robot_step:["robot-step.mp3",.34],
 });
 export const VOLUME_KEY="copito-adventure-volume-v1";
 const clampVolume=value=>Math.max(0,Math.min(100,Number.isFinite(Number(value))?Number(value):70));
@@ -69,7 +77,7 @@ export function createCampusAudio({
     if(!gainValue)return false;
     // Closely staggered effects can overlap, but cameras cannot flood the mix.
     const same=[...voices].filter(v=>v.name===name);
-    if(same.length>=3)stopVoice(same[0]);
+    if(same.length>=(name==="robot_step"?2:3))stopVoice(same[0]);
     if(voices.size>=10)stopVoice(voices.values().next().value);
     try{
       const source=context.createBufferSource(),gain=context.createGain();

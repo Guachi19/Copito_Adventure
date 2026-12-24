@@ -133,3 +133,58 @@ d.step(["KeyJ"]);for(let i=0;i<12;i++)d.tick();
 assert(state().combatEffects.some(f=>f.type==="parry"));
 assert.equal(count("parry"),1,"real clash plays parry sound");
 console.log("Combat sounds: nine recordings, all four pets, launch/attack cooldowns, wall, shield, dash, real laser and parry; both bosses and security cameras emit single charge/fire cues OK");
+
+// Pet selections and recovery cues: only successful gameplay actions play.
+await reload();d.go("cp_roof");d.frame([]);
+assert.equal(count("copito_bark"),1,"starting to play announces Copito once");
+d.frame([]);assert.equal(count("copito_bark"),1);
+d.step(["KeyV"]);assert.equal(state().playerId,"misty");assert.equal(count("misty_meow"),1);
+d.step(["KeyV"]);assert.equal(state().playerId,"copito");assert.equal(count("copito_bark"),2);
+d.step(["KeyT"]);assert.equal(state().playerId,"misky");assert.equal(count("mouse_squeak"),1);
+d.step(["KeyR"]);assert(!state().split);assert.equal(count("mouse_squeak"),1);
+d.step(["KeyR"]);assert(state().split);assert.equal(count("mouse_squeak"),2,"Algodón appears with a squeak");
+d.step(["KeyT"]);assert.equal(state().playerId,"copito");assert.equal(count("copito_bark"),3);
+
+await reload();d.go("cp_roof");
+d.step(["KeyF"]);assert.equal(count("suga_meow"),0,"full hearts do not invoke Suga");
+d.hurtPlayer(1);d.step(["KeyF"]);
+assert.equal(count("suga_meow"),1);assert.equal(count("heal"),0);
+for(let i=0;i<30;i++)d.tick();assert.equal(count("heal"),0,"healing does not sound before its effect frame");
+for(let i=0;i<20;i++)d.tick();
+assert.equal(state().player.health,5);assert.equal(count("heal"),1);
+for(let i=0;i<170;i++)d.tick();assert.equal(count("heal"),1);
+d.step(["KeyF"]);assert.equal(count("suga_meow"),1);
+
+await reload();d.go("cp_roof");d.hurtPlayer(2);d.step(["KeyF"]);
+assert.equal(count("suga_meow"),1);
+d.pos(2000,384);
+for(let i=0;i<50;i++)d.tick();
+assert.equal(count("heal"),0,"cancelled checkpoint cast has no recovery sound");
+assert.equal(state().player.health,2);
+
+await reload();e=state().enemies.find(e=>e.id==="enemy_6");
+d.pos(center(e)+70,feet(e));d.step(["KeyF"]);
+assert.equal(state().cast,"attack");assert.equal(count("suga_meow"),1);
+for(let i=0;i<200;i++)d.tick();
+d.step(["KeyF"]);assert.equal(count("suga_meow"),1,"Suga's cooldown rejects a second meow");
+
+await reload();d.go("cp_roof");d.hurtPlayer(2);
+for(let i=1;i<=5;i++)for(let n=0;n<3;n++)d.hitEnemy("enemy_"+i);
+assert.equal(state().foodKills,5);
+d.step(["KeyH"]);assert.equal(state().player.health,3);assert.equal(count("heal"),1);
+d.step(["KeyH"]);assert.equal(count("heal"),1,"empty food ration is silent");
+d.go("heart_agora");d.step([]);assert.equal(state().player.maxHealth,6);assert.equal(count("heal"),2);
+d.step([]);assert.equal(count("heal"),2,"permanent heart cannot sound again");
+
+await reload();e=state().enemies.find(e=>e.id==="enemy_1");d.pos(center(e)+110,feet(e));
+d.tick();assert.equal(count("husky_bark"),1,"husky notices approaching player");
+for(let i=0;i<35;i++)d.tick();
+assert.equal(count("husky_bark"),1,"repeated chase frames don't spam barking");
+await reload();e=state().enemies.find(e=>e.id==="enemy_3");
+d.pos(center(e)+145,feet(e));
+for(let i=0;i<60;i++)d.tick();
+assert(count("robot_step")>0,"nearby moving Alcidesbot makes metal footsteps");
+assert(count("robot_step")<5,"steps are paced rather than emitted every frame");
+const clanks=count("robot_clank");d.hitEnemy("enemy_3");
+assert.equal(count("robot_clank"),clanks+1,"robot struck by attack produces metal impact");
+console.log("Pet audio: initial/selected Copito, Misty, both mice, Suga appear/restore, cancelled healing, food and permanent heart, husky alert, robot footstep and hit cues OK");
