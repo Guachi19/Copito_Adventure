@@ -962,7 +962,7 @@ button.inventory-slot:hover { border-color:#477a66; background:#e6edd2; }
 .recharge::after{content:"";position:absolute;bottom:2px;left:4px;right:4px;height:4px;background:linear-gradient(to right,#91edb1 var(--ready,100%),#142820 var(--ready,100%));border:1px solid #b3a67c;pointer-events:none}
 .tutorial-walk{--art:url('./src/assets/sprites/copito_walk.png');--art-size:400% 100%;--art-position:33.333% 0%}
 .tutorial-jump{--art:url('./src/assets/sprites/copito_jump.png');--art-size:200% 100%}
-.tutorial-fall{--art:url('./src/assets/sprites/copito_fall.png');--art-size:200% 100%}
+.tutorial-fall{--art:url('./src/assets/sprites/copito_pogo.png');--art-size:300% 100%;--art-position:50% 0%}
 .tutorial-hit{--art:url('./src/assets/sprites/copito_attack.png');--art-size:300% 100%;--art-position:50% 0%}
 .tutorial-dash{--art:url('./src/assets/sprites/copito_dash.png');--art-size:300% 100%;--art-position:50% 0%}
 .tutorial-throw{--art:url('./src/assets/sprites/copito_throw.png');--art-size:400% 100%;--art-position:66.667% 0%}

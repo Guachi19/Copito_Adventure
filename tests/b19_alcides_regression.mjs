@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import {createCapsule,advanceCapsule,destroyCapsule,CAPSULE_KIND,CAPSULE,capsuleFrame} from "../src/combat/alcidesCapsule.js";
+import fs from "node:fs";
 import {pathToFileURL} from "node:url";
-import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,rootHeight} from "../src/combat/b19Alcides.js";
+import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,rootHeight,alcidesFrame,drawAlcidesCombat} from "../src/combat/b19Alcides.js";
 
 // Pure combat simulation: a moving target, exact delayed aim, each attack,
 // phase escalation, and bounded summons.
@@ -27,6 +29,27 @@ assert(Math.abs(first.target.x-(1450+(first.fireAt-2-.01)*15+7))<.3);
 assert(Math.abs(second.target.x-(2050-(second.fireAt-2-.01)*12+7))<.3);
 assert(rootWarning&&rootActive&&highest>90&&lowPhase&&tosses===3);
 console.log("B19 attack simulation: delayed cameras, warning and rising roots, jumps, three phases and summon cap");
+
+const poses=createAlcidesFight(arena,[]);
+const animationBoss={x:1756,y:320,width:40,height:64,health:30,hurtTimer:0,direction:1};
+stepAlcidesFight(poses,1.01,animationBoss,actors);
+assert.equal(poses.hop.start-poses.hop.prepareStart,3);
+assert.equal(alcidesFrame(poses,animationBoss),1);
+stepAlcidesFight(poses,2,animationBoss,actors);assert.equal(alcidesFrame(poses,animationBoss),2);assert.equal(animationBoss.y,320);
+stepAlcidesFight(poses,1.15,animationBoss,actors);assert.equal(alcidesFrame(poses,animationBoss),3);
+stepAlcidesFight(poses,.66,animationBoss,actors);assert.equal(alcidesFrame(poses,animationBoss),5);
+stepAlcidesFight(poses,.4,animationBoss,actors);assert.equal(alcidesFrame(poses,animationBoss),6);
+const sheet=fs.readFileSync("src/assets/sprites/alcides_combat.png");assert.equal(sheet.readUInt32BE(16),768);assert.equal(sheet.readUInt32BE(20),128);
+const calls=[],ctx=new Proxy({drawImage:(...args)=>calls.push(args)},{get:(o,k)=>o[k]??(()=>{})});
+assert(drawAlcidesCombat(ctx,{complete:true,naturalWidth:768,naturalHeight:128},poses,animationBoss));
+assert.equal(calls[0][1],6*96);
+const summon={kind:"alcidesbot_laser",index:0,from:{x:140,y:80},to:{x:250,y:200}};
+let capsule=createCapsule(summon);assert.equal(capsule.kind,CAPSULE_KIND);
+advanceCapsule(capsule,CAPSULE.flight);assert.equal(capsule.mode,"assembly");assert.equal(capsuleFrame(capsule),2);
+advanceCapsule(capsule,CAPSULE.assembly-.2);assert.equal(capsule.kind,CAPSULE_KIND);assert.equal(capsuleFrame(capsule),4);
+assert(destroyCapsule(capsule));advanceCapsule(capsule,30);assert(!capsule.alive&&capsule.kind===CAPSULE_KIND);
+capsule=createCapsule(summon);advanceCapsule(capsule,CAPSULE.flight);advanceCapsule(capsule,CAPSULE.assembly);assert.equal(capsule.kind,"alcidesbot_laser");assert.equal(capsule.health,3);assert.equal(capsule.y+capsule.height,200);
+console.log("Three-second animation, ascent and fall/landing poses, attackable capsule stages and cancelled deployment");
 
 // The existing complete B16 regression arrives through the real professor
 // permit exit and visits B19, then returns to Coliseo for its legacy check.
@@ -70,10 +93,28 @@ d.pos(2280,2176);for(let i=0;i<90;i++)step("KeyD");assert(center()>2250,"B19 rig
 d.go("b19_checkpoint_roof");step();assert.equal(state().checkpoint,"b19_checkpoint_roof");
 d.pos(1430,384);step();assert(state().alcidesFight);assert.equal(state().enemies.find(e=>e.kind==="alcides").health,30);
 close();
-// A live summon becomes a regular enemy (may hit, but health is restored for test).
-let sawAssembly=false;for(let i=0;i<1200;i++){d.hurtPlayer(5);d.tick(1/120);sawAssembly ||= state().enemies.some(e=>e.summoned&&e.assemblyTimer>0&&e.mode==="assembly");}
-assert(sawAssembly,"summoned robot has an assembly animation before patrol");
-assert(state().enemies.some(e=>e.summoned&&e.alive&&!e.summonFlight&&!e.assemblyTimer));
+// Break the first capsule with a real attack while it assembles.
+let firstCapsule;
+for(let i=0;i<1800&&!firstCapsule;i++){
+  d.hurtPlayer(5);d.frame([],1/120);
+  firstCapsule=state().enemies.find(e=>e.kind===CAPSULE_KIND&&e.assemblyTimer>0&&e.alive);
+}
+assert(firstCapsule,"capsule lands before assembly");
+const oldMoney=state().money;
+for(let i=0;i<30&&state().player.hurtTimer>0;i++){d.pos(1355,384);d.hurtPlayer(5);d.frame([],1/120);}
+d.pos(firstCapsule.x-8,firstCapsule.y+firstCapsule.height);step("KeyD","KeyJ");
+assert.equal(state().enemies.find(e=>e.id===firstCapsule.id)?.alive,false,"a real slash destroys a closed capsule");
+assert.equal(state().money,oldMoney,"no free kill reward for capsule");
+assert(state().combatEffects.some(e=>e.type==="capsuleBreak"));
+let sawAssembly=false;
+for(let i=0;i<2200;i++){
+  d.hurtPlayer(5);d.frame([],1/120);
+  sawAssembly ||= state().enemies.some(e=>e.kind===CAPSULE_KIND&&e.assemblyTimer>0&&e.alive);
+  assert(!state().enemies.some(e=>e.id===firstCapsule.id&&e.alive),"broken capsule never deploys");
+  if(state().enemies.some(e=>e.summoned&&e.alive&&e.kind!==CAPSULE_KIND))break;
+}
+assert(sawAssembly,"a later capsule starts assembling");
+assert(state().enemies.some(e=>e.summoned&&e.alive&&e.kind!==CAPSULE_KIND),"undamaged capsule deploys normally");
 d.pos(100,99999);step();assert(!state().alcidesFight);assert(!state().enemies.some(e=>e.summoned));
 assert.equal(state().checkpoint,"b19_checkpoint_roof");
 d.pos(1430,384);step();close();

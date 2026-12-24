@@ -61,7 +61,7 @@ export function meleePhase(e){
 }
 export function stompedEnemy(actor,previousFeet,feet,enemies,distanceX){
   if(feet<=previousFeet+1e-6)return null;
-  return enemies.filter(e=>e.alive&&!e.summonFlight&&previousFeet<=e.y+1&&feet>=e.y&&
+  return enemies.filter(e=>e.alive&&(!e.summonFlight||e.kind==="alcides_capsule")&&previousFeet<=e.y+1&&feet>=e.y&&
     Math.abs(distanceX(actor.x+actor.width/2,e.x+e.width/2))<(actor.width+e.width)/2-1)
     .sort((a,b)=>a.y-b.y)[0]||null;
 }

@@ -1,3 +1,4 @@
+import animation from "../data/alcidesAnimations.json" with {type:"json"};
 import {drawPuzzleSprite} from "../world/puzzleVisuals.js";
 import {arenaWalls, historyPosition} from "./b16Professor.js";
 import {laserHitsActor, drawLaserBeam} from "./laserEffects.js";
@@ -9,7 +10,7 @@ const floor=f=>f.arena.y+f.arena.height;
 
 export function createAlcidesFight(arena,cameras){
   return {arena,cameras,time:0,history:{},lasers:[],roots:[],nextLaser:3.2,nextRoot:4.5,nextToss:6.2,nextHop:1,
-    shotIndex:0,rootIndex:0,tossIndex:0,hop:null,toss:null,phase:1};
+    shotIndex:0,rootIndex:0,tossIndex:0,hop:null,landing:null,toss:null,tossPoseUntil:0,phase:1};
 }
 function remember(f,actors){
   for(const a of actors){
@@ -32,19 +33,20 @@ export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0,parry=null){
   f.phase=boss.health<=10?3:boss.health<=20?2:1;
   boss.hurtTimer=Math.max(0,boss.hurtTimer-dt);
   const nearest=actors.slice().sort((a,b)=>Math.abs(center(a).x-center(boss).x)-Math.abs(center(b).x-center(boss).x))[0];
-  if(!f.hop&&!f.toss&&t>=f.nextHop){
+  if(f.landing&&t>=f.landing.until){f.landing=null;boss.mode="idle";}
+  if(!f.hop&&!f.toss&&!f.landing&&t>=f.nextHop&&!(t>=f.nextToss&&liveSummons<3)){
     const x=center(boss).x;
     let target=clamp(center(nearest).x+(center(nearest).x<x? -70:70),f.arena.x+45,f.arena.x+f.arena.width-45);
     if(Math.abs(target-x)<90)target=clamp(x+(x<f.arena.x+f.arena.width/2?170:-170),f.arena.x+45,f.arena.x+f.arena.width-45);
-    f.hop={from:x,to:target,start:t+.35,end:t+1.21};
+    f.hop={from:x,to:target,prepareStart:t,start:t+animation.jump.prepare,end:t+animation.jump.prepare+animation.jump.airborne};
     boss.direction=Math.sign(target-x)||boss.direction;
   }
   if(f.hop){
     const h=f.hop,k=clamp((t-h.start)/(h.end-h.start),0,1);
     boss.x=h.from+(h.to-h.from)*k-boss.width/2;
-    boss.y=y-boss.height-Math.sin(k*Math.PI)*112;
-    boss.mode=t<h.start?"crouch":"hop";
-    if(t>=h.end){boss.y=y-boss.height;f.hop=null;f.nextHop=t+(f.phase===3?1.5:2.05);boss.mode="idle";}
+    boss.y=y-boss.height-Math.sin(k*Math.PI)*animation.jump.height;
+    boss.mode=t<h.start?"prepare":k<.43?"rise":k<.57?"apex":"fall";
+    if(t>=h.end){boss.y=y-boss.height;f.hop=null;f.landing={until:t+animation.jump.landing,parried:h.parried};f.nextHop=t+(f.phase===3?1.5:2.05);boss.mode="land";}
   }
   if(f.cameras.length&&t>=f.nextLaser-.85){
     const a=actors[f.shotIndex%actors.length],c=f.cameras[f.shotIndex%f.cameras.length],fireAt=f.nextLaser;
@@ -71,14 +73,15 @@ export function stepAlcidesFight(f,dt,boss,actors,liveSummons=0,parry=null){
     }
   }
   f.roots=f.roots.filter(r=>!r.cancelled&&t<=r.end);
-  if(!f.toss&&!f.hop&&t>=f.nextToss&&liveSummons<3){
+  if(!f.toss&&!f.hop&&!f.landing&&t>=f.nextToss&&liveSummons<3){
     const a=actors[f.tossIndex%actors.length];
-    f.toss={release:t+.6,targetX:clamp(center(a).x,f.arena.x+40,f.arena.x+f.arena.width-40),index:f.tossIndex++};
+    f.toss={release:t+animation.toss.prepare,targetX:clamp(center(a).x,f.arena.x+40,f.arena.x+f.arena.width-40),index:f.tossIndex++};
+    boss.direction=Math.sign(f.toss.targetX-center(boss).x)||boss.direction;
   }
   if(f.toss&&t>=f.toss.release){
     const s=f.toss;
     summons.push({kind:["alcidesbot_melee","alcidesbot_laser","alcidesbot_planter"][s.index%3],from:{x:center(boss).x,y:boss.y+18},to:{x:s.targetX,y},index:s.index});
-    f.toss=null;f.nextToss=t+(f.phase===3?4.2:5.5);
+    f.toss=null;f.tossPoseUntil=t+animation.toss.releasePose;f.nextToss=t+(f.phase===3?4.2:5.5);
   }
   return {hits,summons};
 }
@@ -99,6 +102,9 @@ export function drawAlcidesHazards(ctx,f,atlas){
     drawLaserBeam(ctx,l,t>=l.fireAt);
     if(t<l.fireAt)drawPuzzleSprite(ctx,atlas,"target",Math.floor(t*12)%6,l.target.x,l.target.y+16,32,32);
   }
+  if(f.hop&&t<f.hop.start){
+    if(!drawPuzzleSprite(ctx,atlas,"warning",Math.floor(t*12)%6,f.hop.to,floor(f),64,48)){ctx.fillStyle="#f3ba56";ctx.fillRect(f.hop.to-24,floor(f)-5,48,5);}
+  }
   for(const r of f.roots){
     if(r.cancelled)continue;
     if(t<r.fireAt){
@@ -110,4 +116,25 @@ export function drawAlcidesHazards(ctx,f,atlas){
     if(!drawPuzzleSprite(ctx,atlas,"root",0,r.x,r.y,36,h)){ctx.fillStyle="#896b43";ctx.fillRect(r.x-18,r.y-h,36,h);}
   }
   ctx.restore();
+}
+
+export function alcidesFrame(f,boss){
+  const p=animation.poses;
+  if(f?.toss)return f.toss.release-f.time>.18?p.anticipate:p.toss;
+  if(f?.time<f?.tossPoseUntil)return p.toss;
+  if(f?.hop&&f.time<f.hop.start){
+    const progress=(f.time-f.hop.prepareStart)/animation.jump.prepare;
+    return progress<.18?p.anticipate:p.crouch;
+  }
+  return p[boss.mode]??p.idle;
+}
+export function drawAlcidesCombat(ctx,image,f,boss){
+  const {frameWidth:w,frameHeight:h,anchor,frameCount}=animation;
+  if(!image?.complete||image.naturalWidth!==w*frameCount||image.naturalHeight!==h)return false;
+  const scale=.68;
+  ctx.save();ctx.translate(boss.x+boss.width/2,boss.y+boss.height);
+  ctx.scale(boss.direction,1);ctx.imageSmoothingEnabled=false;
+  if(boss.hurtTimer>0)ctx.globalAlpha=.66;
+  ctx.drawImage(image,alcidesFrame(f,boss)*w,0,w,h,-anchor[0]*scale,-anchor[1]*scale,w*scale,h*scale);
+  ctx.restore();return true;
 }

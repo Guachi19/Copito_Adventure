@@ -84,6 +84,39 @@ for(const id of ["copito","misty","misky","algodon"]){
 }
 console.log("All four animals automatically pogo on actual enemies");
 
+// A deliberate drop starts the pose before reaching an enemy, for every actor.
+for(const id of ["copito","misty","misky","algodon"]){
+ await reload(id);
+ const e=enemy("enemy_1"), hp=e.health, clone=id==="algodon";
+ if(clone){d.go("cp_roof");d.partnerPos(center(e),e.y-58);}
+ else {d.pos(center(e),e.y-58);if(id==="misky")d.partnerPos(center(e)-250,feet(e));}
+ d.step([clone?"ArrowDown":"KeyS"]);
+ let a=clone?state().partner:state().player;
+ assert(a.manualPogo&&a.vy>240,id+" immediately begins downward strike");
+ assert.equal(enemy("enemy_1").health,hp);
+ d.render();
+ let hit=false;
+ for(let i=0;i<40;i++){
+   d.frame([],1/120);a=clone?state().partner:state().player;
+   if(a.pogoTimer>0){assert(!a.manualPogo&&a.vy<0);hit=true;break;}
+ }
+ assert(hit,id+" manual strike bounces on the enemy");
+ assert.equal(enemy("enemy_1").health,hp-1);assert.equal(state().player.health,5);
+}
+console.log("S/ArrowDown: all four pets show the diving pose before contact and rebound safely");
+
+await reload();
+let sugaEnemy=enemy("enemy_1");
+d.pos(center(sugaEnemy)-55,feet(sugaEnemy));d.step(["KeyW"]);
+d.step(["KeyF"]);
+assert.equal(state().cast,"pogo");assert.equal(state().castStage,"pogo");assert.equal(state().castTarget,"enemy_1");
+assert.equal(enemy("enemy_1").health,3,"the aerial hit must not be instantaneous");
+frames(20);assert.equal(enemy("enemy_1").health,3);d.render();
+frames(48);assert.equal(enemy("enemy_1").health,0,"Suga aerial pogo applies three damage once");
+assert(state().sugaCooldown>0);
+frames(50);assert.equal(state().cast,null);
+console.log("Airborne Suga: animated descent, triple damage, shared cooldown and recovery");
+
 // Real enemy windup; wait at a position where only the two attack rectangles touch.
 async function prepareClash(gadget){
  await reload("copito",gadget);

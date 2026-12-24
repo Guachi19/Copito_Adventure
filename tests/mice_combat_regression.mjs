@@ -63,7 +63,7 @@ step("KeyO");
 assert.equal(state().cast,"attack");
 assert.equal(state().castActor,"Algodón");
 assert.equal(state().castTarget,"enemy_4");
-tick(16);assert.equal(enemy("enemy_4").health,hp4-1);
+assert.equal(state().castStage,"walk");tick(100);assert.equal(enemy("enemy_4").health,hp4-1);
 tick(180);assert.equal(state().cast,null);
 e=enemy("enemy_5");d.pos(center(e)-65,feet(e));step("KeyF");
 assert.equal(state().cast,null,"Suga cooldown is shared");

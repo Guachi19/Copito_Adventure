@@ -52,7 +52,7 @@ console.log("Enemy chase, knockback collision and recovery OK");
 e=enemy("enemy_6");d.pos(e.x+e.width/2+70,e.y+e.height);step();
 let hp=enemy("enemy_6").health;
 step("KeyF");assert.equal(state().cast,"attack");assert.equal(state().sugaCooldown,10);
-tick(16);assert.equal(enemy("enemy_6").health,hp-1);
+assert.equal(state().castStage,"walk");const initialX=state().castX;tick(10);assert.notEqual(state().castX,initialX);assert.equal(enemy("enemy_6").health,hp);tick(90);assert.equal(enemy("enemy_6").health,hp-1);
 tick(180);step("KeyF");assert.equal(state().cast,null);assert(state().sugaCooldown>0);
 console.log("Suga rear attack and cooldown OK");
 

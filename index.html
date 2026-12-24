@@ -9,7 +9,7 @@
     />
     <title>Copito Adventure</title>
     <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/ui/xamantha_butterfly.png" />
-    <link rel="stylesheet" href="./styles.css?v=32" />
+    <link rel="stylesheet" href="./styles.css?v=33" />
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
     <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
   </head>
@@ -33,7 +33,7 @@
         <aside id="agora-controls" class="agora-controls" aria-label="Controles básicos" hidden>
           <span class="action-icon tutorial-walk"><kbd>A D</kbd> Mover</span>
           <span class="action-icon tutorial-jump"><kbd>W</kbd> Saltar</span>
-          <span class="action-icon tutorial-fall"><kbd>S</kbd> Bajar</span>
+          <span class="action-icon tutorial-fall"><kbd>S</kbd> Pogo</span>
           <span class="action-icon tutorial-hit"><kbd>J</kbd> Atacar</span>
         </aside>
         <nav id="quick-actions" class="quick-actions" aria-label="Objetos y habilidades" hidden>
@@ -65,7 +65,7 @@
         <nav id="action-guide" class="action-guide" aria-label="Acciones de la mascota" hidden>
           <button id="guide-move" class="action-icon" title="Mover (A/D)" aria-label="Mover (A/D)" type="button" disabled><kbd>A D</kbd></button>
           <button id="guide-jump" class="action-icon" title="Saltar (W)" type="button" data-key="KeyW"><kbd>W</kbd></button>
-          <button id="guide-drop" class="action-icon" title="Bajar (S)" type="button" data-key="KeyS"><kbd>S</kbd></button>
+          <button id="guide-drop" class="action-icon" title="Bajar / pogo (S)" type="button" data-key="KeyS"><kbd>S</kbd></button>
           <button id="guide-melee" class="action-icon recharge" title="Ataque (J)" type="button" data-key="KeyJ"><kbd>J</kbd></button>
           <button id="guide-dash" class="action-icon recharge" title="Dash (K)" type="button" data-key="KeyK"><kbd>K</kbd></button>
           <button id="guide-clone-melee" class="action-icon recharge" title="Ataque de Algodón (U)" type="button" data-key="KeyU" hidden><kbd>U</kbd></button>
@@ -193,13 +193,13 @@
           <div class="help-actions">
             <span class="action-icon tutorial-walk"><kbd>A D</kbd> Mover</span>
             <span class="action-icon tutorial-jump"><kbd>W</kbd> Saltar</span>
-            <span class="action-icon tutorial-fall"><kbd>S</kbd> Bajar</span>
+            <span class="action-icon tutorial-fall"><kbd>S</kbd> Pogo</span>
             <span class="action-icon tutorial-hit"><kbd>J</kbd> Golpe</span>
             <span class="action-icon tutorial-dash"><kbd>K</kbd> Dash</span>
             <span class="action-icon tutorial-throw"><kbd>X</kbd> Pedrada</span>
           </div>
           <p><kbd>Q</kbd> Olfato · <kbd>I</kbd> Mochila · <kbd>M</kbd> Mapa · <kbd>P</kbd> Menú</p>
-          <p>Ratones separados: WASD (Misky), flechas (Algodón). U: ataque · L: dash · Y: pedrada · O: Suga de Algodón. Cae sobre enemigos para hacer pogo; cruza golpes para hacer parry.</p>
+          <p>Ratones separados: WASD (Misky), flechas (Algodón). U: ataque · L: dash · Y: pedrada · O: Suga de Algodón. S / flecha abajo: pogo hacia abajo; cae sobre enemigos para rebotar; cruza golpes para hacer parry.</p>
         </div>
         <div>
           <h2>La aventura</h2>
@@ -208,6 +208,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=36"></script>
+    <script type="module" src="./src/game.js?v=37"></script>
   </body>
 </html>

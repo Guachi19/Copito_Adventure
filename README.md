@@ -196,14 +196,14 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 ### Bloque 19 · final de la aventura
 - Desde el vestíbulo del B16, después de derrotar al profesor y recoger los permisos, pulsa E en la salida a B19. El equipo retoma el control de Copito; se puede cambiar a Misty o los ratones en los checkpoints.
 - Mapa finito sin wrap: cuatro plantas con ocho Alcidesbots cada una, tres guardias en la azotea, una escalera por extremo alterno y cinco checkpoints (uno en cada piso y otro antes del jefe).
-- En la azotea reúne al equipo y entra en la arena de Alcides. Tiene 30 PV, salta, invoca raíces con aviso, lanza robots combatibles (máximo tres vivos) y usa cámaras láser con memoria de dos segundos. A 20 y 10 PV aumenta la presión. Al morir el equipo reinicia el jefe en el checkpoint.
+- En la azotea reúne al equipo y entra en la arena de Alcides. Tiene 30 PV, prepara cada salto durante 3 s con aviso en el destino, despega, cae y aterriza con poses distintas; invoca raíces con aviso y lanza cápsulas de robots (máximo tres cápsulas/robots vivos). Las cápsulas se pueden destruir de un golpe antes de que terminen de ensamblarse (1,35 s en el suelo), sin recompensa por matar robots inexistentes. También usa cámaras láser con memoria de dos segundos. A 20 y 10 PV aumenta la presión. Al morir el equipo reinicia el jefe en el checkpoint.
 - Al vencerlo se guarda la victoria, aparecen Xamantha y Alcides, y se reproduce el diálogo de las cajas Petri. Acércate a Xamantha para el reencuentro: si conseguiste a Nachito, se lo entregas; en caso contrario, se reproduce el regaño a Julián. Los dos desenlaces incluyen la reunión animada de todos los personajes y se guardan al finalizar.
 - Prueba automática: `node tests/b19_alcides_regression.mjs` (incluye los saltos reales de todas las escaleras y la ruta de permiso del B16).
 
 
 ### Pogo, parry y corazones
 
-- Las cuatro mascotas rebotan automáticamente al caer sobre la cabeza de un enemigo. El golpe descendente quita un punto de vida al rival; el contacto lateral sigue siendo peligroso.
+- Las cuatro mascotas rebotan automáticamente al caer sobre la cabeza de un enemigo. El golpe descendente quita un punto de vida al rival; el contacto lateral sigue siendo peligroso. S (flecha abajo para Algodón o en solitario) inicia voluntariamente el pogo y la pose de caída, atravesando plataformas unidireccionales. Suga camina hasta la espalda del objetivo en tierra y golpea por 1 PV; al invocarla desde el aire, hace un pogo sobre un enemigo de la plataforma inferior por 3 PV. Ambos ataques mantienen los 10 s compartidos de recarga; la curación no cambia.
 - Los huskies y robots cuerpo a cuerpo avisan antes de golpear. Un choque entre zonas activas de ataque cancela ambos golpes sin quitar vida. También se pueden interceptar rayos activos, látigos, raíces y reactivos lanzados; la pedrada puede hacer parry en vuelo. No se pueden parar las zonas de reactivo ya derramado ni el simple contacto lateral.
 - El último corazón activa una viñeta roja pulsante (estática si se prefiere movimiento reducido). Al perder los cinco corazones, se vuelve al checkpoint con vida llena y se descuentan `ceil(monedas / 10)` monedas. Caer fuera del mapa conserva el comportamiento anterior.
 - La pedrada ocupa X (Y para Algodón); W, Espacio o flecha arriba siguen siendo salto cuando corresponda.

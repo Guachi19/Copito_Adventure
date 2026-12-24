@@ -1,0 +1,12 @@
+{
+  "sheet": "alcides_combat.png",
+  "frameWidth": 96,
+  "frameHeight": 128,
+  "anchor": [48, 120],
+  "facing": "right",
+  "frameCount": 8,
+  "jump": {"prepare": 3, "airborne": 1.12, "height": 112, "landing": 0.28},
+  "toss": {"prepare": 0.6, "releasePose": 0.22},
+  "poses": {"idle": 0, "anticipate": 1, "crouch": 2, "rise": 3, "apex": 4, "fall": 5, "land": 6, "toss": 7},
+  "capsule": {"sheet": "alcides_capsule.png", "frameSize": 48, "frameCount": 6, "flight": 0.9, "assembly": 1.35, "break": 0.42}
+}

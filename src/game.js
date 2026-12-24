@@ -1,7 +1,8 @@
 import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./world/puzzleVisuals.js";
 import {scentTarget,drawScentArrow} from "./world/scentGuide.js";
 import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js";
-import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight} from "./combat/b19Alcides.js?v=3";
+import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=4";
+import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip} from "./combat/planterWhip.js?v=2";
 import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=2";
 import {CIRCUIT_HOLD,createSecurityCameras,cameraEnabled,cameraFiring,cancelSecurityShot,stepSecurityCameras,drawSecurityCamera} from "./combat/securityCameras.js";
@@ -94,6 +95,7 @@ campusArtImage.src = new URL("./assets/maps/campus_art.webp", import.meta.url).h
 let campusArtLoaded=false;
 const campusArtReady=campusArtImage.decode().then(()=>{campusArtLoaded=true;}).catch(()=>{});
 const spriteAlcides = spriteAsset("alcides_idle.png");
+const spriteAlcidesCombat=spriteAsset("alcides_combat.png"), spriteAlcidesCapsule=spriteAsset("alcides_capsule.png");
 const puzzleAtlas = spriteAsset("puzzle_atlas.png","effects");
 const MELEE_COOLDOWN=.5;
 let scentGuideTime=0,scentGuide=null;
@@ -117,6 +119,7 @@ const spriteIntercampusBus = spriteAsset("bus_intercampus.webp", "maps/intercamp
 const backpackOverlay = spriteAsset("backpack_dog_overlay_right.png", "items");
 const sugaAttackSprite = spriteAsset("gata_attack.png");
 const sugaHealSprite = spriteAsset("suga_heal.png");
+const sugaWalkSprite=spriteAsset("suga_walk.png"),sugaPogoSprite=spriteAsset("suga_pogo.png");
 const huskyHurtSprite = spriteAsset("husky_hurt.png");
 
 const copitoAnimator = createCopitoAnimator({ idleImage: spriteCopito });
@@ -308,8 +311,8 @@ function bossHazard(record,feet){
   return packHazard(shape,feet,()=>{a.cancelled=true;});
 }
 function alcidesLandingHazard(fight,boss){
-  const hop=fight?.hop;
-  if(!hop||hop.parried||fight.time<=(hop.start+hop.end)/2)return null;
+  const hop=fight?.hop||fight?.landing;
+  if(!hop||hop.parried||(fight.hop&&fight.time<=(hop.start+hop.end)/2))return null;
   return enemyHazard(boss,rectAttack({x:boss.x,y:boss.y,width:boss.width,height:boss.height}),()=>{hop.parried=true;});
 }
 function securityHazard(c){return packHazard(beamAttack(c.shot.origin,c.shot.target,5),c.properties.floorY,()=>cancelSecurityShot(c));}
@@ -370,7 +373,7 @@ function resolvePlayerStrike(a){
 function clearCombatVisuals(){
   combatEffects=[];pebbles=[];
   for(const c of securityCameras)if(c.shot)cancelSecurityShot(c);
-  for(const a of activeActors()){a.throwTimer=0;a.rootPull=null;a.trailTimer=0;a.wallEffectTimer=0;a.pogoTimer=0;a.pogoEnemyId=null;a.strike=null;a.attackTimer=0;a.attackCooldown=0;}
+  for(const a of activeActors()){a.throwTimer=0;a.rootPull=null;a.trailTimer=0;a.wallEffectTimer=0;a.pogoTimer=0;a.manualPogo=false;a.manualPogoAge=0;a.pogoEnemyId=null;a.strike=null;a.attackTimer=0;a.attackCooldown=0;}
 }
 function emitEffect(type,actor,extra={}){
   combatEffects.push({type,x:centerX(actor),y:actor.y+actor.height/2,feet:actor.y+actor.height,direction:actor.facing,age:0,duration:.32,...extra});
@@ -378,6 +381,7 @@ function emitEffect(type,actor,extra={}){
 function actorVisualMotion(a,dt){
   a.throwTimer=Math.max(0,(a.throwTimer||0)-dt);
   a.pogoTimer=Math.max(0,(a.pogoTimer||0)-dt);
+  if(a.manualPogo){if(a.grounded)a.manualPogo=false;else a.manualPogoAge+=dt;}
   a.trailTimer=Math.max(0,(a.trailTimer||0)-dt);
   a.wallEffectTimer=Math.max(0,(a.wallEffectTimer||0)-dt);
   if(a.dashTimer>0&&Math.abs(a.vx)>10&&!a.trailTimer){
@@ -408,9 +412,9 @@ function updateCombatVisuals(dt){
     if(p.done)continue;
     const project=a=>({...a,x:p.origin.x+deltaX(centerX(a),p.origin.x,p.feet)-a.width/2});
     const surfaces=colliders({y:p.feet-1,height:1});
-    const candidates=levelEnemies.filter(e=>e.alive&&Math.abs(e.y+e.height-p.feet)<=2&&
+    const candidates=levelEnemies.filter(e=>e.alive&&(e.kind===CAPSULE_KIND||Math.abs(e.y+e.height-p.feet)<=2&&
       (()=>{const support=actorSupport(e,surfaces);return support&&support.y===p.support.y&&
-        (Math.abs(deltaX(support.x,p.support.x,p.feet))<2&&support.width===p.support.width);})()).map(e=>({...project(e),enemy:e}));
+        (Math.abs(deltaX(support.x,p.support.x,p.feet))<2&&support.width===p.support.width);})())).map(e=>({...project(e),enemy:e}));
     const hazards=currentHazards().map(h=>projectHazard(h,p.origin.x,p.feet));
     const hit=stepPebble(p,dt,candidates,projectileSurfaces(p),hazards);
     if(hit?.parry){finishParry(hit.parry,p.x,p.y,p.feet);continue;}
@@ -641,7 +645,7 @@ function resetActorDash(actor){
 function beginActorDash(actor,requested){
   if(!requested||actor.hurtTimer>0||actor.dashTimer>0||!actor.dashReady||!canActorDash(actor))return false;
   actor.dashTimer=((actor===partner||mouseMode) ? .30 : .42)+(equipped("long_dash")?.16:0);
-  actor.dashReady=false;actor.grounded=false;actor.vy=0;actor.rootPull=null;
+  actor.dashReady=false;actor.grounded=false;actor.vy=0;actor.rootPull=null;actor.manualPogo=false;
   emitEffect("dash",actor,{duration:.25,long:equipped("long_dash")});
   return true;
 }
@@ -679,7 +683,7 @@ function placeAt(point) {
   player.x = point.x - player.width / 2;
   player.y = point.y - player.height;
   player.vx = player.vy = player.dashTimer = 0;
-  player.grounded = true; player.extraJump=false; resetActorDash(player); dropTimer = 0;
+  player.grounded = true; player.manualPogo=false; player.extraJump=false; resetActorDash(player); dropTimer = 0;
 }
 async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
   if (!LEVEL_PATHS[area] || loadingLevel) return false;
@@ -774,9 +778,15 @@ function touchingWall(actor,dir){
 function jumpActor(actor, jump, direction, speed){
   if(actor.grounded){actor.extraJump=false;}
   if(!jump||actor.hurtTimer)return;
-  if(actor.grounded){actor.vy=-speed;actor.grounded=false;}
-  else if(touchingWall(actor,direction)){actor.vy=-speed;actor.grounded=false;emitEffect("wall",actor,{x:centerX(actor)+direction*actor.width/2,direction,duration:.36});}
-  else if(equipped("double_jump")&&!actor.extraJump){actor.extraJump=true;actor.vy=-speed;actor.grounded=false;emitEffect("double_jump",actor,{y:actor.y+actor.height,duration:.40});}
+  if(actor.grounded){actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;}
+  else if(touchingWall(actor,direction)){actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;emitEffect("wall",actor,{x:centerX(actor)+direction*actor.width/2,direction,duration:.36});}
+  else if(equipped("double_jump")&&!actor.extraJump){actor.extraJump=true;actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;emitEffect("double_jump",actor,{y:actor.y+actor.height,duration:.40});}
+}
+function beginManualPogo(actor){
+  if(actor.hurtTimer)return;
+  if(actor===player)dropTimer=.24;else actor.dropTimer=.24;
+  if(!actor.manualPogo){actor.manualPogo=true;actor.manualPogoAge=0;actor.pogoTimer=0;actor.pogoEnemyId=null;cancelActorStrike(actor);actor.throwTimer=0;}
+  actor.grounded=false;actor.dashTimer=0;actor.vy=Math.max(actor.vy,280);
 }
 function activateBarrier(){
   if(!equipped("barrier"))return;
@@ -842,6 +852,10 @@ function checkArena(){
 }
 function hurtEnemy(e, amount, direction) {
   if (!e.alive) return false;
+  if(e.kind===CAPSULE_KIND){
+    if(!destroyCapsule(e))return false;
+    emitEffect("capsuleBreak",e,{x:centerX(e),feet:e.y+e.height,duration:CAPSULE.break});return true;
+  }
   if(e.kind==="alcides"){
     if(!alcidesFight||e.hurtTimer>0)return false;
     e.health=Math.max(0,e.health-amount);e.hurtTimer=.18;
@@ -891,7 +905,7 @@ function hurtEnemy(e, amount, direction) {
 function bounceOnEnemy(actor,e){
   // Only a downward foot crossing triggers this; side contact stays dangerous.
   actor.y=e.y-actor.height-.5;actor.vy=-380;actor.grounded=false;actor.dashTimer=0;
-  actor.pogoEnemyId=e.id;actor.pogoTimer=POGO_DURATION;actor.throwTimer=0;
+  actor.manualPogo=false;actor.pogoEnemyId=e.id;actor.pogoTimer=POGO_DURATION;actor.throwTimer=0;
   cancelActorStrike(actor);actor.attackTimer=MELEE_DURATION;
   actor.dashReady=true;actor.extraJump=false;
   hurtEnemy(e,1,actor.facing);
@@ -978,17 +992,24 @@ function summonSuga(actor=player) {
     return;
   }
   if (sugaCooldown > 0) { showMessage("Suga descansa"); return; }
-  const surfaces = colliders();
-  const target = levelEnemies.filter(e=>e.alive && sharedPlatform(actor,e,surfaces) &&
-    actorDistance(actor,e)<=200)
+  const surfaces = colliders(actor), airborne=!actor.grounded;
+  const actorFeet=actor.y+actor.height;
+  const below=airborne?surfaces.filter(c=>c.y>=actorFeet-2&&c.y-actorFeet<=240&&centerX(actor)>=c.x&&centerX(actor)<c.x+c.width)
+    .sort((a,b)=>a.y-b.y)[0]:null;
+  const target=levelEnemies.filter(e=>e.alive&&e.kind!==CAPSULE_KIND&&actorDistance(actor,e)<=200&&
+    (airborne?below&&actorSupport(e,surfaces)===below&&e.y>=actor.y:sharedPlatform(actor,e,surfaces)))
     .sort((a,b)=>actorDistance(actor,a)-actorDistance(actor,b))[0];
-  if (!target) { showMessage("Suga: no hay enemigo en esta plataforma"); return; }
-  const support = actorSupport(target, surfaces);
-  const center=target.x+target.width/2;
-  const x=Math.max(support.x+8,Math.min(support.x+support.width-8,center-target.direction*26));
-  if (Math.abs(x-center)<12) { showMessage("Suga no tiene espacio detrás del enemigo"); return; }
-  sugaCast = {type:"attack",time:0,x,feet:target.y+target.height,direction:Math.sign(center-x)||1,target,actorName:actorName(actor),applied:false};
-  sugaCooldown = SUGA_COOLDOWN;
+  if(!target){showMessage(airborne?"Suga: no hay enemigo debajo":"Suga: no hay enemigo en esta plataforma");return;}
+  const support=actorSupport(target,surfaces), center=centerX(target);
+  const rear=-target.direction||-1;
+  const bound=x=>Math.max(support.x+8,Math.min(support.x+support.width-8,x));
+  const attackX=bound(center+rear*26);
+  if(!airborne&&Math.abs(attackX-center)<12){showMessage("Suga no tiene espacio detrás del enemigo");return;}
+  const x=airborne?center:bound(center+rear*88);
+  sugaCast={type:airborne?"pogo":"attack",stage:airborne?"pogo":"walk",time:0,stageTime:0,x,
+    feet:airborne?target.y-84:target.y+target.height,direction:airborne?(actor.facing||1):Math.sign(center-x)||1,
+    target,support,rear,actorName:actorName(actor),applied:false};
+  sugaCooldown=SUGA_COOLDOWN;
   saveGame();
 }
 function updateSupport(dt) {
@@ -996,20 +1017,49 @@ function updateSupport(dt) {
   barrierTimer=Math.max(0,barrierTimer-dt);barrierCooldown=Math.max(0,barrierCooldown-dt);
   const wasPebbleCooldown=pebbleCooldown;pebbleCooldown=Math.max(0,pebbleCooldown-dt);
   if(wasPebbleCooldown>0&&!pebbleCooldown)saveGame();
-  if (!sugaCast) return;
-  const cast=sugaCast; cast.time += dt;
-  const effectAt=cast.type==="heal"?.36:.10, duration=cast.type==="heal" ? 1.44:1.50;
-  if (!cast.applied && cast.time>=effectAt) {
-    cast.applied=true;
-    if (cast.type==="heal") {
-      if (nearHealingCheckpoint(cast.actor)) { player.health=player.maxHealth; showMessage(mouseMode?"¡Suga recuperó toda la vida compartida!":"¡Suga te recuperó toda la vida!"); saveGame(); }
+  if(!sugaCast)return;
+  const cast=sugaCast;cast.time+=dt;cast.stageTime=(cast.stageTime||0)+dt;
+  if(cast.type==="heal"){
+    if(!cast.applied&&cast.time>=.36){
+      cast.applied=true;
+      if(nearHealingCheckpoint(cast.actor)){player.health=player.maxHealth;showMessage(mouseMode?"¡Suga recuperó toda la vida compartida!":"¡Suga te recuperó toda la vida!");saveGame();}
       else showMessage("La curación se canceló: vuelve al checkpoint");
-    } else if (cast.target.alive && Math.abs(deltaX(centerX(cast.target),cast.x,cast.feet))<=52 &&
-               Math.abs(cast.target.y+cast.target.height-cast.feet)<=16) {
-      hurtEnemy(cast.target,1,cast.direction);
     }
+    if(cast.time>=1.44)sugaCast=null;
+    return;
   }
-  if (cast.time>=duration) sugaCast=null;
+  const e=cast.target,s=cast.support;
+  const support=actorSupport(e,colliders(e));
+  const reachable=e.alive&&support&&support.y===s.y&&Math.abs(deltaX(support.x,s.x,s.y))<2&&support.width===s.width;
+  if(!cast.applied&&!reachable){sugaCast=null;return;}
+  if(cast.type==="pogo"){
+    const fall=.44, rebound=.30;
+    if(!cast.applied){
+      cast.x=centerX(e);
+      cast.feet=e.y-84*(1-Math.min(1,cast.time/fall));
+      if(cast.time>=fall){
+        cast.applied=true;cast.impactFeet=e.y;cast.stage="rebound";cast.stageTime=0;
+        hurtEnemy(e,3,cast.direction);emitEffect("pogo",e,{x:cast.x,y:cast.impactFeet,feet:cast.impactFeet,duration:.30});
+      }
+    }else cast.feet=cast.impactFeet-30*Math.sin(Math.min(1,cast.stageTime/rebound)*Math.PI/2);
+    if(cast.time>=fall+rebound)sugaCast=null;
+    return;
+  }
+  if(cast.stage==="walk"){
+    const dest=Math.max(s.x+8,Math.min(s.x+s.width-8,centerX(e)+cast.rear*26));
+    const dx=dest-cast.x;
+    cast.x+=Math.sign(dx)*Math.min(Math.abs(dx),260*dt);
+    cast.direction=Math.sign(dx)||cast.direction;
+    if(Math.abs(dest-cast.x)<=2){
+      cast.stage="attack";cast.stageTime=0;cast.direction=Math.sign(centerX(e)-cast.x)||1;
+    }else if(cast.time>1.35){sugaCast=null;}
+    return;
+  }
+  if(!cast.applied&&cast.stageTime>=.12){
+    cast.applied=true;
+    if(reachable&&Math.abs(deltaX(centerX(e),cast.x,cast.feet))<=52&&Math.abs(e.y+e.height-cast.feet)<=16)hurtEnemy(e,1,cast.direction);
+  }
+  if(cast.stageTime>=.58)sugaCast=null;
 }
 
 function damagePlayer(actor=player, source=null) {
@@ -1024,7 +1074,7 @@ function damagePlayer(actor=player, source=null) {
   actor.knockback = actor.vx = direction * 250;
   actor.vy = -350;
   actor.grounded = false;
-  actor.dashTimer = actor.attackTimer = actor.throwTimer = actor.pogoTimer = 0;
+  actor.dashTimer = actor.attackTimer = actor.throwTimer = actor.pogoTimer = 0;actor.manualPogo=false;
   cancelActorStrike(actor);
   shake = 12;
 
@@ -1061,8 +1111,7 @@ function updateLevelEnemies(dt) {
   for (const e of levelEnemies) {
     if(e.kind==="professor"){updateProfessor(dt,e);continue;}
     if(e.kind==="alcides"){updateAlcides(dt,e);continue;}
-    if(e.summonFlight&&e.alive){updateSummonedBot(dt,e);continue;}
-    if(e.assemblyTimer>0&&e.alive){e.assemblyTimer=Math.max(0,e.assemblyTimer-dt);if(!e.assemblyTimer)e.mode="patrol";continue;}
+    if(e.kind===CAPSULE_KIND){advanceCapsule(e,dt);continue;}
     if (!e.alive) {
       if(e.respawnSeconds>0){
         e.respawnTimer=Math.max(0,e.respawnTimer-dt);
@@ -1328,7 +1377,7 @@ function updatePartner(dt){
   const a=partner, move=Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft"));
   if(move && !a.dashTimer && !a.hurtTimer)a.facing=move;
   jumpActor(a,pressed.has("ArrowUp"),move,416);
-  if(!a.hurtTimer && pressed.has("ArrowDown")){a.dropTimer=.24;a.vy=Math.max(a.vy,64);}
+  if(pressed.has("ArrowDown"))beginManualPogo(a);
   beginActorDash(a,pressed.has("KeyL"));
   for(let i=0,n=Math.max(1,Math.ceil(dt*120));i<n;i++){
     const h=dt/n; a.dropTimer=Math.max(0,a.dropTimer-h);
@@ -1407,18 +1456,9 @@ function startAlcidesFight(){
   return true;
 }
 function spawnAlcidesBot(s){
-  // Prune expired summons: at most three living bots, no unbounded list.
+  // The projectile is a one-hit capsule, not a functioning robot.
   levelEnemies=levelEnemies.filter(e=>!e.summoned||e.alive);
-  levelEnemies.push({id:"b19_summon_"+s.index,kind:s.kind,summoned:true,alive:true,health:3,width:24,height:26,spawnX:s.to.x-12,spawnY:s.to.y-26,
-    x:s.from.x-12,y:s.from.y-26,vx:0,vy:0,direction:s.to.x<s.from.x?-1:1,mode:"thrown",hurtTimer:0,turnTimer:0,knockback:0,reward:0,respawnSeconds:0,
-    patrolMin:s.to.x-48,patrolMax:s.to.x+48,summonFlight:{from:s.from,to:s.to,time:0,duration:.9}});
-}
-function updateSummonedBot(dt,e){
-  const s=e.summonFlight;s.time=Math.min(s.duration,s.time+dt);
-  const k=s.time/s.duration;
-  e.x=s.from.x+(s.to.x-s.from.x)*k-e.width/2;
-  e.y=s.from.y+(s.to.y-s.from.y)*k-Math.sin(k*Math.PI)*76-e.height;
-  if(k>=1){e.summonFlight=null;e.mode="assembly";e.assemblyTimer=.55;e.vx=e.vy=0;}
+  levelEnemies.push(createCapsule(s));
 }
 function updateAlcides(dt,boss){
   if(!alcidesFight||!boss.alive||activeDialogue)return;
@@ -1459,7 +1499,7 @@ function respawn() {
   sugaCast = null;barrierTimer=0;
   player.x = player.checkpointX; player.y = player.checkpointY;
   player.vx = player.vy = player.dashTimer = player.hurtTimer = player.knockback = player.attackTimer = 0;
-  player.grounded = true; player.extraJump=false; resetActorDash(player); dropTimer = 0;
+  player.grounded = true; player.manualPogo=false; player.extraJump=false; resetActorDash(player); dropTimer = 0;
   scout=false;scentGuideTime=0;scentGuide=null;focusMouse=false;puzzleHold={};checkpointContacts.clear();if(split)createPartner();
   snapCamera();
 }
@@ -1640,7 +1680,7 @@ function updatePlayer(dt) {
   if (move && player.dashTimer <= 0 && !player.hurtTimer) player.facing = move;
   jumpActor(player,jump,move,player.jumpSpeed);
   if (!player.hurtTimer && ((!split && pressed.has("ArrowDown")) || pressed.has("KeyS"))) {
-    dropTimer = .24; player.grounded = false; player.vy = Math.max(player.vy,64);
+    beginManualPogo(player);
   }
   beginActorDash(player,dash);
   player.attackTimer = Math.max(0, player.attackTimer - dt);
@@ -1763,6 +1803,7 @@ function drawWorld() {
   if(!scout&&!mouseMode&&!mistyMode)drawScentArrow(ctx,player,scentGuide,deltaX,scentGuideTime);
   for(const f of combatEffects.filter(f=>f.type!=="dash")){
     const x=wrapAt(f.feet)?mod(f.x,WORLD_WIDTH):f.x;
+    if(f.type==="capsuleBreak"){drawCapsule(ctx,spriteAlcidesCapsule,5,x,f.feet);continue;}
     drawCombatEffect(ctx,{...f,x,box:f.box?{...f.box,x:f.box.x+x-f.x}:undefined});
   }
   for(const p of pebbles){
@@ -1997,9 +2038,9 @@ function drawThrow(a){
   ctx.restore();return true;
 }
 function drawPogo(a){
-  if(!(a.pogoTimer>0))return false;
+  if(!(a.pogoTimer>0)&&!a.manualPogo)return false;
   const id=actorId(a),im=pogoSprites[id],mouse=id==="misky"||id==="algodon";
-  const fw=mouse?56:96,fh=mouse?40:80,frame=Math.min(2,Math.floor((POGO_DURATION-a.pogoTimer)/(.1)));
+  const fw=mouse?56:96,fh=mouse?40:80,frame=a.manualPogo?Math.min(1,Math.floor(a.manualPogoAge/.10)):Math.min(2,Math.floor((POGO_DURATION-a.pogoTimer)/(.1)));
   if(!im?.complete||im.naturalWidth!==fw*3||im.naturalHeight!==fh)return false;
   const w=mouse?36:id==="misty"?60:44,h=w*fh/fw;
   ctx.save();ctx.translate(centerX(a),a.y+a.height);ctx.scale(a.facing,1);
@@ -2063,17 +2104,13 @@ function drawPlayer() {
 
 function drawSuga() {
   if (!sugaCast) return;
-  const cast=sugaCast, heal=cast.type==="heal", image=heal?sugaHealSprite:sugaAttackSprite;
-  let frame;
-  if (heal) {
-    frame=Math.min(3,Math.floor(cast.time/.36));
-  } else if (cast.time<.24) {
-    frame=Math.floor(cast.time/.12);
-  } else {
-    frame=2;
-  }
-  const count=heal?4:3;
-  if (!image.complete || image.naturalWidth!==96*count) return;
+  const cast=sugaCast;
+  let image,frame,count;
+  if(cast.type==="heal"){image=sugaHealSprite;count=4;frame=Math.min(3,Math.floor(cast.time/.36));}
+  else if(cast.stage==="walk"){image=sugaWalkSprite;count=4;frame=Math.floor(cast.stageTime/.10)%4;}
+  else if(cast.type==="pogo"){image=sugaPogoSprite;count=4;frame=cast.applied?3:Math.min(2,Math.floor(cast.time/.145));}
+  else{image=sugaAttackSprite;count=3;frame=Math.min(2,Math.floor(cast.stageTime/.12));}
+  if(!image.complete||image.naturalWidth!==96*count)return;
   ctx.save();
   ctx.translate(cast.x,cast.feet);
   ctx.scale(-cast.direction,1); // Suga's sheet faces left.
@@ -2095,12 +2132,11 @@ function drawLevelEnemies() {
     if(currentEnemy.kind==="alcides"){
       const feet=currentEnemy.y+currentEnemy.height, floor=alcidesFight?alcidesFight.arena.y+alcidesFight.arena.height:feet;
       ctx.save();ctx.globalAlpha=.25;ctx.fillStyle="#1c2928";ctx.beginPath();ctx.ellipse(centerX(currentEnemy),floor-2,24,3,0,0,Math.PI*2);ctx.fill();ctx.restore();
-      drawAlcidesPose(ctx,spriteAlcides,centerX(currentEnemy),feet,currentEnemy.direction,currentEnemy.mode,currentEnemy.hurtTimer>0,Boolean(alcidesFight?.toss),alcidesFight?.time||0);
+      if(!drawAlcidesCombat(ctx,spriteAlcidesCombat,alcidesFight,currentEnemy))drawAlcidesPose(ctx,spriteAlcides,centerX(currentEnemy),feet,currentEnemy.direction,["prepare","land"].includes(currentEnemy.mode)?"crouch":["rise","fall","apex"].includes(currentEnemy.mode)?"hop":currentEnemy.mode,currentEnemy.hurtTimer>0,Boolean(alcidesFight?.toss),alcidesFight?.time||0);
       continue;
     }
-    if(currentEnemy.summonFlight||currentEnemy.assemblyTimer>0){
-      const f=currentEnemy.summonFlight?Math.floor(currentEnemy.summonFlight.time/currentEnemy.summonFlight.duration*3):3+Math.floor((.55-currentEnemy.assemblyTimer)/.55*3);
-      drawPuzzleSprite(ctx,puzzleAtlas,"assembly",f,centerX(currentEnemy),currentEnemy.y+currentEnemy.height,45,45);
+    if(currentEnemy.kind===CAPSULE_KIND){
+      drawCapsule(ctx,spriteAlcidesCapsule,capsuleFrame(currentEnemy),centerX(currentEnemy),currentEnemy.y+currentEnemy.height);
       continue;
     }
     if(currentEnemy.kind==="professor"){
@@ -2246,7 +2282,7 @@ function loop(now) {
 
 const guideArtCache=new WeakMap();
 function actionArt(el,id,state,frame=0){
-  const mouse=id==="misky"||id==="algodon",counts={walk:4,jump:mouse||id==="misty"?1:2,fall:mouse||id==="misty"?1:2,attack:id==="copito"?3:4,dash:3,throw:4};
+  const mouse=id==="misky"||id==="algodon",counts={walk:4,jump:mouse||id==="misty"?1:2,fall:mouse||id==="misty"?1:2,attack:id==="copito"?3:4,dash:3,throw:4,pogo:3};
   // Use actual gameplay sprite sheets, cropped to the action pose.
   const count=counts[state]||1,key=id+":"+state+":"+frame;
   if(guideArtCache.get(el)===key)return;guideArtCache.set(el,key);
@@ -2263,7 +2299,7 @@ function syncActionGuide(available){
   fullscreenPause.hidden=!available;
   if(actionGuide.hidden)return;
   const id=actorId(player);
-  for(const [name,state,frame] of [["move","walk",1],["jump","jump",0],["drop","fall",0],["melee","attack",1],["dash","dash",1]])actionArt(guideButtons[name],id,state,frame);
+  for(const [name,state,frame] of [["move","walk",1],["jump","jump",0],["drop","pogo",1],["melee","attack",1],["dash","dash",1]])actionArt(guideButtons[name],id,state,frame);
   guideButtons.dash.hidden=!canActorDash(player);
   guideButtons["clone-melee"].hidden=guideButtons["clone-dash"].hidden=!partner;
   setRecharge(guideButtons.melee,player.attackCooldown,MELEE_COOLDOWN);
@@ -2711,7 +2747,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateCombatVisuals(dt);if(!activeDialogue)updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     hitEnemy(id){const e=levelEnemies.find(e=>e.id===id);if(!e)throw Error(id);hurtEnemy(e,1,player.facing);},
