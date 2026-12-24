@@ -16,7 +16,7 @@ import { loadTiledMap } from "./world/tiledLoader.js?v=15";
 import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js";
 import { storyScenes } from "./data/storyScenes.js?v=6";
 import { playXamanthaFlashback, preloadXamanthaFlashback, xamanthaAnimation } from "./cinematics/xamanthaFlashback.js";
-import { drawCampusArt } from "./world/campusArt.js?v=4";
+import { drawCampusArt } from "./world/campusArt.js?v=9";
 import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
 
 const canvas = document.querySelector("#game");
@@ -33,6 +33,7 @@ const continueButton = document.querySelector("#continue-button");
 const saveButton = document.querySelector("#save-button");
 const fullscreenButton = document.querySelector("#fullscreen-button");
 const resetButton = document.querySelector("#reset-button");
+const titleMenuButton = document.querySelector("#title-menu-button");
 const saveStatus = document.querySelector("#save-status");
 const soundVolume = document.querySelector("#sound-volume");
 const titleScreen = document.querySelector("#title-screen");
@@ -94,7 +95,18 @@ function spriteAsset(file, directory = "sprites") {
 const campusArtImage = new Image();
 campusArtImage.src = new URL("./assets/maps/campus_art.webp", import.meta.url).href;
 let campusArtLoaded=false;
-const campusArtReady=campusArtImage.decode().then(()=>{campusArtLoaded=true;}).catch(()=>{});
+const campusPanoramas = {
+  agora: new Image(),
+  b21b14: new Image(),
+  b16b19: new Image(),
+};
+campusPanoramas.agora.src = new URL("./world/Agora.jpg", import.meta.url).href;
+campusPanoramas.b21b14.src = new URL("./world/B21B14.jpg", import.meta.url).href;
+campusPanoramas.b16b19.src = new URL("./world/B16B19.jpg", import.meta.url).href;
+const campusArtReady=Promise.all([
+  campusArtImage.decode(),
+  ...Object.values(campusPanoramas).map(image=>image.decode()),
+]).then(()=>{campusArtLoaded=true;}).catch(()=>{});
 const spriteAlcides = spriteAsset("alcides_idle.png");
 const spriteAlcidesCombat=spriteAsset("alcides_combat.png"), spriteAlcidesCapsule=spriteAsset("alcides_capsule.png");
 const puzzleAtlas = spriteAsset("puzzle_atlas.png","effects");
@@ -145,6 +157,7 @@ const CAM_W = VIEW_WIDTH / ZOOM, CAM_H = VIEW_HEIGHT / ZOOM;
 let scoutZoom=ZOOM,scoutZoomTarget=ZOOM;
 const viewZoom=()=>scout?scoutZoom:ZOOM;
 const viewWidth=()=>VIEW_WIDTH/viewZoom(),viewHeight=()=>VIEW_HEIGHT/viewZoom();
+const SCOUT_MIN_ZOOM=ZOOM*.45;
 const SAVE_KEY = "copito-adventure-save-v1";
 const DEV_SAVE_KEY = "copito-adventure-dev-save-v1";
 const ACTIVE_SAVE_KEY = DEV_ENABLED ? DEV_SAVE_KEY : SAVE_KEY;
@@ -1347,7 +1360,7 @@ function updateScout(dt){
   const dx=Number(keys.has("ArrowRight")||keys.has("KeyD"))-Number(keys.has("ArrowLeft")||keys.has("KeyA"));
   const dy=Number(keys.has("ArrowDown")||keys.has("KeyS"))-Number(keys.has("ArrowUp")||keys.has("KeyW"));
   const out=["Minus","NumpadSubtract"],inn=["Equal","NumpadAdd"];
-  const minZoom=Math.min(ZOOM,VIEW_WIDTH/WORLD_WIDTH,VIEW_HEIGHT/WORLD_HEIGHT);
+  const minZoom=SCOUT_MIN_ZOOM;
   if(out.some(k=>pressed.has(k)))scoutZoomTarget*=.84;
   if(out.some(k=>keys.has(k)))scoutZoomTarget*=Math.exp(-1.65*dt);
   if(inn.some(k=>keys.has(k)||pressed.has(k)))scoutZoomTarget=ZOOM;
@@ -1822,7 +1835,7 @@ function drawWorld() {
   if(baseCameraX+camW<offset || baseCameraX>offset+WORLD_WIDTH)continue;
   ctx.save();ctx.translate(offset,0);camera.x=baseCameraX-offset;
   if(currentArea==="bloque_14"&&offset){ctx.beginPath();ctx.rect(0,1344,WORLD_WIDTH,WORLD_HEIGHT-1344);ctx.clip();}
-  if(!campusArtLoaded||!drawCampusArt(ctx,campusArtImage,activeLevel,currentArea,camera,camW,camH)) for (const layer of activeLevel.tileLayers) {
+  if(!campusArtLoaded||!drawCampusArt(ctx,campusArtImage,campusPanoramas,activeLevel,currentArea,camera,camW,camH,offset)) for (const layer of activeLevel.tileLayers) {
     const x0=Math.max(0,Math.floor(camera.x/tile)), x1=Math.min(layer.width,Math.ceil((camera.x+camW)/tile)+1);
     const y0=Math.max(0,Math.floor(camera.y/tile)), y1=Math.min(layer.height,Math.ceil((camera.y+camH)/tile)+1);
     for(let row=y0;row<y1;row++) for(let col=x0;col<x1;col++) {
@@ -2628,6 +2641,7 @@ window.addEventListener("blur", () => {
 pauseButton.addEventListener("click", togglePause);
 fullscreenPause.addEventListener("click",togglePause);
 continueButton.addEventListener("click", () => setMenuOpen(false));
+titleMenuButton.addEventListener("click", returnToTitleScreen);
 openWorldMapButton.addEventListener("click", openWorldMap);
 closeWorldMapButton.addEventListener("click", closeWorldMap);
 inventoryButton.addEventListener("click", openInventory);
@@ -2740,6 +2754,23 @@ function startTitleScreen() {
   continueGameButton.textContent = hasSave
     ? "Jugar partida anterior"
     : "No hay partida anterior";
+}
+
+function returnToTitleScreen() {
+  saveGame();
+  devConsoleVisible = false;
+  const devConsole=document.querySelector("#dev-console");
+  if(devConsole)devConsole.hidden=true;
+  gameMenu.hidden=true;
+  worldMapBox.hidden=true;
+  inventoryBox.hidden=true;
+  shopMode=false;
+  scout=false;
+  scentGuideTime=0;
+  scentGuide=null;
+  paused=true;
+  keys.clear();pressed.clear();
+  startTitleScreen();
 }
 
 async function enterGame(fromSave) {

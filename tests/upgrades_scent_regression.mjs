@@ -95,7 +95,7 @@ tick(60);assert.equal(state().enemies.find(e=>e.kind==="alcides").health,25,"Sug
 await resume("bloque_21","checkpoint_entry",[],5,{mouseMode:true,split:true});
 step("KeyQ");assert(state().scout);const original=state().player,partner0=state().partner,normal=state().scoutZoom;
 for(let i=0;i<330;i++)frame("Minus");
-assert(state().scoutZoom<normal*.15);assert(Math.abs(state().scoutZoom-Math.min(960/7168,540/3840))<.002);
+assert(Math.abs(state().scoutZoom-normal*.45)<.002);
 assert.deepEqual(actor(),original);assert.deepEqual(state().partner,partner0);
 d.render();
 frame("Equal");tick(120);assert(Math.abs(state().scoutZoom-normal)<.002);

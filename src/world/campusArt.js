@@ -127,7 +127,7 @@ function intersects(x,y,w,h,v){return x+w>v.x&&x<v.x+v.w&&y+h>v.y&&y<v.y+v.h;}
 function hash(x,y){return ((Math.imul(x+1,374761393)^Math.imul(y+1,668265263))>>>0)%97;}
 function rect(ctx,color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
 
-function drawDistantFacade(ctx,atlas,theme,level,v){
+function drawDistantFacade(ctx,atlas,theme,level,v,hasPanorama=false){
   // Large, desaturated architectural openings implicitly separate background
   // architecture from the sharp collision geometry in the foreground.
   const bay=level.width/Math.max(1,Math.round(level.width/384));
@@ -135,20 +135,29 @@ function drawDistantFacade(ctx,atlas,theme,level,v){
   const top=Math.max(0,Math.floor(v.y/320)*320),bottom=Math.min(level.height,v.y+v.h);
   const sky=ctx.createLinearGradient(0,Math.max(0,v.y),0,Math.max(0,v.y)+Math.max(1,v.h));
   sky.addColorStop(0,theme.sky);sky.addColorStop(1,"#d7c6a4");
-  rect(ctx,sky,Math.max(0,v.x),Math.max(0,v.y),Math.min(level.width,v.x+v.w)-Math.max(0,v.x),Math.min(level.height,v.y+v.h)-Math.max(0,v.y));
+  if(!hasPanorama)rect(ctx,sky,Math.max(0,v.x),Math.max(0,v.y),Math.min(level.width,v.x+v.w)-Math.max(0,v.x),Math.min(level.height,v.y+v.h)-Math.max(0,v.y));
   for(let y=top;y<bottom;y+=320){
     for(let x=left;x<right;x+=bay){
       const w=Math.min(bay,level.width-x), h=Math.min(320,level.height-y);
       if(w<=0||h<=0)continue;
       ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
       ctx.translate(x,y);ctx.scale(bay/384,1);
-      rect(ctx,theme.stone,0,0,384,320);
-      ctx.drawImage(atlas,8,90,17,20,0,0,384,320);
-      rect(ctx,"rgba(187,173,148,.68)",0,0,384,320);
+      if(!hasPanorama)rect(ctx,theme.stone,0,0,384,320);
+      else rect(ctx,"rgba(172,164,145,.12)",0,0,384,320);
+      if(!hasPanorama){
+        ctx.drawImage(atlas,8,90,17,20,0,0,384,320);
+        rect(ctx,"rgba(187,173,148,.68)",0,0,384,320);
+      }else{
+        rect(ctx,"rgba(187,173,148,.06)",0,0,384,320);
+      }
       // An actual landscape detail sampled from the open-air atlas panel.
-      ctx.drawImage(atlas,788,310,274,96,24,20,336,180);
-      ctx.drawImage(atlas,783,375,261,33,24,200,336,90);
-      rect(ctx,"rgba(207,209,189,.43)",24,20,336,270);
+      if(!hasPanorama){
+        ctx.drawImage(atlas,788,310,274,96,24,20,336,180);
+        ctx.drawImage(atlas,783,375,261,33,24,200,336,90);
+        rect(ctx,"rgba(207,209,189,.43)",24,20,336,270);
+      }else{
+        rect(ctx,"rgba(220,229,220,.18)",24,20,336,270);
+      }
       rect(ctx,"#8f846e",16,12,8,286);rect(ctx,"#8f846e",360,12,8,286);
       rect(ctx,"rgba(89,82,69,.45)",188,20,5,270);
       rect(ctx,"rgba(89,82,69,.45)",24,155,336,4);
@@ -177,15 +186,15 @@ function plaque(ctx,theme,p){
 // B16 is a modern glass laboratory: cool concrete slabs, steel mullions,
 // wide reflective panes and recognizable lab furniture instead of the garden atlas.
 function glassBay(ctx,x,y,w,h){
-  rect(ctx,"#778a99",x,y,w,h);
-  rect(ctx,"#adc1cc",x+5,y+5,w-10,h-10);
-  rect(ctx,"#bacdd6",x+8,y+8,w-16,h*.38);
-  rect(ctx,"#99aebc",x+8,y+h*.65,w-16,h*.28);
+  rect(ctx,"rgba(119,138,153,.62)",x,y,w,h);
+  rect(ctx,"rgba(173,193,204,.38)",x+5,y+5,w-10,h-10);
+  rect(ctx,"rgba(186,205,214,.28)",x+8,y+8,w-16,h*.38);
+  rect(ctx,"rgba(153,174,188,.32)",x+8,y+h*.65,w-16,h*.28);
   // Distant structures visible through tinted panes.
   for(let i=0;i<w-12;i+=48){
     const n=hash(Math.floor((x+i)/48),Math.floor(y/96));
     const bh=12+n*.74;
-    rect(ctx,"#93a7b2",x+7+i,y+h*.84-bh,Math.min(40,w-14-i),bh);
+    rect(ctx,"rgba(147,167,178,.48)",x+7+i,y+h*.84-bh,Math.min(40,w-14-i),bh);
   }
   ctx.save();ctx.beginPath();ctx.rect(x+7,y+7,w-14,h-14);ctx.clip();
   ctx.fillStyle="#e3edf157";ctx.beginPath();ctx.moveTo(x+w*.1,y);ctx.lineTo(x+w*.28,y);ctx.lineTo(x+w*.95,y+h);ctx.lineTo(x+w*.77,y+h);ctx.closePath();ctx.fill();
@@ -240,14 +249,21 @@ function drawGlassPanels(ctx,plan,theme,v){
     ctx.restore();plaque(ctx,theme,p);
   }
 }
-function drawPanels(ctx,atlas,plan,theme,level,v){
+function drawPanels(ctx,atlas,plan,theme,level,v,hasPanorama=false){
   for(const p of plan.panels){
     if(!intersects(p.x,p.y,p.w,p.h,v))continue;
     const source=panelSource(p.art);
     ctx.save();ctx.beginPath();ctx.rect(p.x,p.y,p.w,p.h);ctx.clip();
-    ctx.drawImage(atlas,...source,p.x,p.y,p.w,p.h);
-    // Deliberately lower background contrast so small characters remain readable.
-    rect(ctx,"rgba(65,48,34,.10)",p.x,p.y,p.w,p.h);
+    if(!hasPanorama){
+      ctx.drawImage(atlas,...source,p.x,p.y,p.w,p.h);
+      // Deliberately lower background contrast so small characters remain readable.
+      rect(ctx,"rgba(65,48,34,.10)",p.x,p.y,p.w,p.h);
+    }else{
+      rect(ctx,"rgba(184,174,154,.10)",p.x,p.y,p.w,p.h);
+      rect(ctx,"rgba(80,70,58,.38)",p.x,p.y,5,p.h);
+      rect(ctx,"rgba(80,70,58,.38)",p.x+p.w-5,p.y,5,p.h);
+      rect(ctx,"rgba(80,70,58,.24)",p.x+p.w*.5,p.y,4,p.h);
+    }
     // Baseboard anchors the backdrop to, but never alters, the physical floor.
     rect(ctx,theme.shadow,p.x,p.feet-5,p.w,5);
     ctx.restore();
@@ -295,8 +311,33 @@ function drawPlatforms(ctx,atlas,theme,level,v,glass=false){
   }
 }
 
+function panoramaForArea(panoramas,area){
+  if(area==="agora")return panoramas?.agora;
+  if(area==="bloque_21"||area==="bloque_14")return panoramas?.b21b14;
+  if(area==="bloque_16"||area==="bloque_19")return panoramas?.b16b19;
+  return null;
+}
+
+function drawPanorama(ctx,image,level,area,camera,w,h){
+  if(!image||image.naturalWidth<1||image.naturalHeight<1)return;
+  // Uniform cover of the visible viewport: a small overscan prevents seams and
+  // allows a subtle camera-linked crop without repetition or stretching.
+  const scale=Math.max(w/image.naturalWidth,h/image.naturalHeight)*1.12;
+  const drawWidth=image.naturalWidth*scale,drawHeight=image.naturalHeight*scale;
+  const horizontalCrop=Math.max(0,drawWidth-w);
+  const verticalCrop=Math.max(0,drawHeight-h);
+  const x=camera.x-(horizontalCrop*.5)-camera.x*.04;
+  const y=camera.y-(verticalCrop*.5)-camera.y*.02;
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,level.width,level.height);ctx.clip();
+  ctx.globalAlpha=.96;
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(image,x,y,drawWidth,drawHeight);
+  ctx.restore();
+}
+
 /** Draw the art behind gameplay objects. Return false for the original tileset fallback. */
-export function drawCampusArt(ctx,atlas,level,area,camera,w,h){
+export function drawCampusArt(ctx,atlas,panoramas,level,area,camera,w,h,offset=0){
   const theme=THEMES[area];
   if(!theme||!atlas?.complete||atlas.naturalWidth<2160||atlas.naturalHeight<720)return false;
   const v={x:camera.x,y:camera.y,w,h};
@@ -304,12 +345,17 @@ export function drawCampusArt(ctx,atlas,level,area,camera,w,h){
   ctx.save();ctx.imageSmoothingEnabled=false;
   ctx.beginPath();ctx.rect(0,0,level.width,level.height);ctx.clip();
   const plan=campusArtPlan(level,area);
+  let hasPanorama=false;
+  if(offset===0){
+    const panorama=panoramaForArea(panoramas,area);
+    if(panorama){drawPanorama(ctx,panorama,level,area,camera,w,h);hasPanorama=true;}
+  }
   if(area==="bloque_16"){
     drawGlassFacade(ctx,level,v);drawGlassPanels(ctx,plan,theme,v);
   }else{
-    drawDistantFacade(ctx,atlas,theme,level,v);drawPanels(ctx,atlas,plan,theme,level,v);
+    drawDistantFacade(ctx,atlas,theme,level,v,hasPanorama);drawPanels(ctx,atlas,plan,theme,level,v,hasPanorama);
   }
-  if(area==="bloque_19"&&v.y<384){
+  if(area==="bloque_19"&&v.y<384&&!hasPanorama){
     // The rooftop opens onto the landscape, with the skyline and greenery.
     const sky=ctx.createLinearGradient(0,0,0,384);
     sky.addColorStop(0,"#8fc7dd");sky.addColorStop(1,"#f4deb1");
