@@ -1049,7 +1049,12 @@ function updateLevelEnemies(dt) {
     e.parriedTimer=Math.max(0,(e.parriedTimer||0)-dt);
     e.meleeCooldown=Math.max(0,(e.meleeCooldown||0)-dt);
     if(!laserBot&&!planter&&!e.meleeAttack&&!e.meleeCooldown&&!e.hurtTimer&&actorSupport(e,surfaces)){
-      const target=activeActors().filter(a=>!actorOverlap(a,e)&&sharedPlatform(e,a,surfaces)&&actorDistance(e,a)<=e.width/2+a.width/2+ENEMY_REACH+9)
+      const target=activeActors().filter(a=>{
+        if(actorOverlap(a,e)||!sharedPlatform(e,a,surfaces))return false;
+        const direction=Math.sign(distanceX(centerX(a),centerX(e)))||e.direction;
+        const box=enemyMeleeHitbox({...e,direction});
+        return box.width>0&&actorOverlap(box,a);
+      })
         .sort((a,b)=>actorDistance(e,a)-actorDistance(e,b))[0];
       if(target){
         const direction=Math.sign(distanceX(centerX(target),centerX(e)))||e.direction;
@@ -1097,8 +1102,15 @@ function updateLevelEnemies(dt) {
         e.mode = chase ? "chase" : "patrol";
         const delta = target ? deltaX(centerX(target),centerX(e),e.y+e.height) : 0;
         if (chase) {
-          if (Math.abs(delta)>3) e.direction = Math.sign(delta);
-          e.vx = Math.abs(delta)>4 ? e.direction*90 : 0;
+          if (!laserBot&&!planter) {
+            const engagement=(e.width+(target?.width||e.width))/2+10;
+            const distance=Math.abs(delta);
+            if(distance>engagement) e.direction=Math.sign(delta);
+            e.vx=distance>engagement?e.direction*90:0;
+          } else {
+            if (Math.abs(delta)>3) e.direction = Math.sign(delta);
+            e.vx = Math.abs(delta)>4 ? e.direction*90 : 0;
+          }
         } else {
           if (e.turnTimer<=0 && e.x < e.patrolMin && e.direction<0) e.direction=1;
           else if (e.turnTimer<=0 && e.x > e.patrolMax && e.direction>0) e.direction=-1;

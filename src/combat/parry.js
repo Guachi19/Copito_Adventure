@@ -4,7 +4,7 @@ export const PARRY_RADIUS=3;
 export const ENEMY_WINDUP=.28;
 export const ENEMY_ACTIVE=.18;
 export const ENEMY_RECOVERY=.45;
-export const ENEMY_REACH=32;
+export const ENEMY_REACH=42;
 export const POGO_DURATION=.30;
 export const PEBBLE_COOLDOWN=2;
 export const deathCoinCost=coins=>Math.min(Math.max(0,coins),Math.ceil(Math.max(0,coins)/10));
