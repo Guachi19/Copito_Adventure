@@ -207,3 +207,11 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 - Los huskies y robots cuerpo a cuerpo avisan antes de golpear. Un choque entre zonas activas de ataque cancela ambos golpes sin quitar vida. También se pueden interceptar rayos activos, látigos, raíces y reactivos lanzados; la pedrada puede hacer parry en vuelo. No se pueden parar las zonas de reactivo ya derramado ni el simple contacto lateral.
 - El último corazón activa una viñeta roja pulsante (estática si se prefiere movimiento reducido). Al perder los cinco corazones, se vuelve al checkpoint con vida llena y se descuentan `ceil(monedas / 10)` monedas. Caer fuera del mapa conserva el comportamiento anterior.
 - La pedrada ocupa X (Y para Algodón); W, Espacio o flecha arriba siguen siendo salto cuando corresponda.
+
+
+### Corazones, gemas de poder y mapa de olfato
+
+- Hay cuatro corazones permanentes escondidos en plataformas o rincones opcionales de Ágora, Bloque 21, Bloque 14 e Intercampus. Al tocarlos se amplía en uno la reserva de vida compartida (5 → 9), llenando solo el corazón nuevo. Se pueden recoger con cualquier mascota; no reaparecen al morir, cambiar de mapa o continuar la partida.
+- Dos cristales de poder, en los bloques 20 y 16, aumentan de forma acumulativa un punto el daño del ataque normal, pogo, pedrada, golpe de Suga y pogo de Suga. El segundo reduce un 30 % las recargas compartidas de Suga (10 → 7 s) y pedrada (2 → 1,4 s). Las garras necesarias para abrir cajas y seguros de historia no cambian: conservan el número de golpes propio de cada puzzle.
+- Q activa la exploración olfativa del equipo. El mapa resalta todas las pistas todavía pendientes, incluidos NPC obligatorios, circuitos, cajas, llaves, permisos, salidas, checkpoints y mejoras. Amarillo: siguiente objetivo narrativo. Rosa: mejoras. Gris: pistas todavía bloqueadas. WASD o flechas desplazan la cámara sin mover mascotas; mantén − para alejar gradualmente hasta ver el edificio completo; + restaura el zoom normal. Q vuelve a la partida y orienta durante cinco segundos al próximo paso obligatorio. Copito sigue siendo el único que puede resolver el rastro de Nachito.
+- Pruebas: `node tests/upgrades_scent_regression.mjs`.
