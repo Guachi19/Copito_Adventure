@@ -1,10 +1,10 @@
 // Permanent collectibles. Coordinates are feet on existing platforms; the
 // alcoves need no new collision geometry, and old saves start with none.
 export const CAMPUS_UPGRADES=Object.freeze([
-  {id:"heart_agora",area:"agora",kind:"heart",x:5712,y:384},
+  {id:"heart_agora",area:"agora",kind:"heart",x:4400,y:3020},
   {id:"heart_b21",area:"bloque_21",kind:"heart",x:4752,y:544},
   {id:"power_b20",area:"bloque_20",kind:"power",x:256,y:1120},
-  {id:"heart_b14",area:"bloque_14",kind:"heart",x:4592,y:800},
+  {id:"heart_b14",area:"bloque_14",kind:"heart",x:4480,y:290},
   {id:"heart_intercampus",area:"intercampus",kind:"heart",x:1680,y:416},
   {id:"power_b16",area:"bloque_16",kind:"power",x:6016,y:896}
 ]);
