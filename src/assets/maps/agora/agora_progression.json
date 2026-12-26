@@ -1298,6 +1298,15 @@
       "kind": "oneway",
       "floor": 3,
       "theme": "stairs"
+    },
+    {
+      "id": "heart_agora_ledge",
+      "x1": 176,
+      "x2": 182,
+      "y": 7,
+      "floor": 3,
+      "kind": "oneway",
+      "theme": "collectible"
     }
   ],
   "objects": [

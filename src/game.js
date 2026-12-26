@@ -245,7 +245,6 @@ const gadgetDescriptions = {
   wall_grip:"Deslízate por muros y salta desde ellos",pebble:"X / Y (Algodón): pedrada y parry · recarga compartida de 2 s",
   barrier:"B: escudo compartido de 2 s (15 s de recarga)"
 };
-const gadgetNames={double_jump:"Doble salto",long_dash:"Dash largo",wall_grip:"Patas Gecko",pebble:"Pedrada",barrier:"Barrera"};
 let gadgetCatalog=[], equippedGadget=null, equippedGadget2=null, shopMode=false, barrierTimer=0, barrierCooldown=0;
 const quickBarrier=document.querySelector("#quick-barrier");
 const quickPebble=document.querySelector("#quick-pebble"),quickPebbleClone=document.querySelector("#quick-pebble-algodon");
@@ -723,7 +722,7 @@ function actorDashSpeed(){return equipped("long_dash")?850:707.2;}
 function beginActorDash(actor,requested){
   if(!requested||actor.hurtTimer>0||actor.dashTimer>0||!actor.dashReady||!canActorDash(actor))return false;
   const companion=actor===partner||mouseMode,longDash=equipped("long_dash");
-  actor.dashTimer=longDash?(companion?.62:.70):(companion?.30:.42);
+  actor.dashTimer=longDash?(companion?.67:.70):(companion?.30:.42);
   actor.dashReady=false;actor.grounded=false;actor.vy=0;actor.rootPull=null;actor.manualPogo=false;
   emitEffect("dash",actor,{duration:.25,long:equipped("long_dash")});
   playGameSound("dash",[],1,equipped("long_dash")?.88:1.15);
@@ -1817,10 +1816,6 @@ function interactMap() {
   }
   for(const u of activeLevel.objects.upgrade||[]){
     if(collectedUpgrades.has(u.id)||!activeActors().some(a=>actorNear(a,u,20)))continue;
-    if(u.requiresGadget&&!equipped(u.requiresGadget)){
-      if(!u.gadgetHintShown){showMessage("Equipa "+(gadgetNames[u.requiresGadget]||u.requiresGadget)+" para recoger este corazón",3);u.gadgetHintShown=true;}
-      continue;
-    }
     const old=stats();collectedUpgrades.add(u.id);const next=stats();
     if(u.kind==="heart"){
       player.maxHealth=next.maxHealth;player.health=Math.min(player.maxHealth,player.health+1);

@@ -22,7 +22,7 @@
       "x1": 152,
       "x2": 200,
       "y": 35,
-      "gapTiles": 16,
+      "gapTiles": 24,
       "requiredGadget": "long_dash"
     }
   },
@@ -54,7 +54,7 @@
       "id": "b20_upper_west",
       "floor": 2,
       "x1": 0,
-      "x2": 136,
+      "x2": 128,
       "y": 35,
       "kind": "oneway",
       "theme": "corridor"
@@ -71,7 +71,7 @@
     {
       "id": "b20_upper_east",
       "floor": 2,
-      "x1": 216,
+      "x1": 224,
       "x2": 352,
       "y": 35,
       "kind": "oneway",
@@ -426,7 +426,7 @@
       "id": "b20_balcon",
       "floor": 2,
       "x1": 0,
-      "x2": 136,
+      "x2": 128,
       "theme": "balcon"
     },
     {
@@ -439,7 +439,7 @@
     {
       "id": "b20_mirador",
       "floor": 2,
-      "x1": 216,
+      "x1": 224,
       "x2": 260,
       "theme": "mirador"
     },
@@ -611,7 +611,7 @@
     {
       "id": "b20_coin_04",
       "type": "coin",
-      "x": 4240,
+      "x": 4032,
       "y": 1120,
       "floor": 2,
       "properties": {
@@ -641,7 +641,7 @@
     {
       "id": "b20_coin_07",
       "type": "coin",
-      "x": 7120,
+      "x": 7296,
       "y": 1120,
       "floor": 2,
       "properties": {
@@ -682,7 +682,7 @@
   "route": [
     "Llegar del B21",
     "Descansar e invocar a Julián",
-    "Subir por escalera central u oriental (32 px por peldaño)",
+    "Subir por una escalera lateral; cruzar al islote opcional con dash largo",
     "Recoger pista de Xamantha",
     "Bajar con S o flecha abajo",
     "Salir al B14"

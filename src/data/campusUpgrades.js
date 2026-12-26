@@ -1,14 +1,14 @@
-// Permanent collectibles. Gadget-gated hearts require the matching gadget equipped.
+// Permanent collectibles. Access challenges are defined by level geometry.
 export const CAMPUS_UPGRADES=Object.freeze([
-  {id:"heart_agora",area:"agora",kind:"heart",x:4400,y:3020,requiresGadget:"double_jump"},
-  {id:"heart_b21",area:"bloque_21",kind:"heart",x:4752,y:544,requiresGadget:"pebble"},
+  {id:"heart_agora",area:"agora",kind:"heart",x:5728,y:224},
+  {id:"heart_b21",area:"bloque_21",kind:"heart",x:5728,y:384},
   {id:"power_b20",area:"bloque_20",kind:"power",x:5600,y:1120},
   // Keep the B14 heart on its original Gecko-pad route.
   {id:"heart_b14",area:"bloque_14",kind:"heart",x:4480,y:290},
-  {id:"heart_intercampus",area:"intercampus",kind:"heart",x:1680,y:416,requiresGadget:"barrier"},
-  {id:"power_b16",area:"bloque_16",kind:"power",x:6016,y:896}
+  {id:"heart_intercampus",area:"intercampus",kind:"heart",x:2368,y:160},
+  {id:"power_b16",area:"bloque_16",kind:"power",x:5536,y:576}
 ]);
-export const upgradesFor=area=>CAMPUS_UPGRADES.filter(o=>o.area===area).map(o=>({...o,properties:{kind:o.kind,requiresGadget:o.requiresGadget||null}}));
+export const upgradesFor=area=>CAMPUS_UPGRADES.filter(o=>o.area===area).map(o=>({...o,properties:{kind:o.kind}}));
 export function upgradeStats(collected){
   const ids=new Set(collected||[]);
   let hearts=0,power=0;
