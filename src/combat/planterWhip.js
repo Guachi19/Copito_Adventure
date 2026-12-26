@@ -68,12 +68,14 @@ export function drawWhip(ctx,w){
   const dx=t.x-o.x,dy=t.y-o.y,len=Math.hypot(dx,dy);
   if(len<1)return;
   ctx.save();ctx.lineJoin="round";ctx.lineCap="round";
-  // The faint dotted guide is a warning, not a hitbox.
-  ctx.strokeStyle="#a8d28c";ctx.globalAlpha=.45;ctx.lineWidth=1;
-  ctx.setLineDash?.([4,5]);ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(w.aim.x,w.aim.y);ctx.stroke();ctx.setLineDash?.([]);
-  ctx.globalAlpha=1;
+  // The dotted guide belongs only to a free whip, never to a taut tether.
+  if(!w.tether){
+    ctx.strokeStyle="#a8d28c";ctx.globalAlpha=.45;ctx.lineWidth=1;
+    ctx.setLineDash?.([4,5]);ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(w.aim.x,w.aim.y);ctx.stroke();ctx.setLineDash?.([]);
+    ctx.globalAlpha=1;
+  }
   const n=Math.max(2,Math.ceil(len/9)),points=[];
-  for(let i=0;i<=n;i++){const f=i/n,offset=i===0||i===n?0:Math.sin(i*2+w.time*6)*1.4;points.push({x:o.x+dx*f-dy/len*offset,y:o.y+dy*f+dx/len*offset});}
+  for(let i=0;i<=n;i++){const f=i/n,offset=i===0||i===n?0:Math.sin(i*2+w.time*6)*(w.tether ? .65 : 1.4);points.push({x:o.x+dx*f-dy/len*offset,y:o.y+dy*f+dx/len*offset});}
   const path=()=>{ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));};
   ctx.strokeStyle="#3a3624";ctx.lineWidth=8;path();ctx.stroke();
   ctx.strokeStyle="#825f34";ctx.lineWidth=5;path();ctx.stroke();

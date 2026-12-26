@@ -85,7 +85,7 @@ for(let i=0;i<300&&!state().player.rootTrap;i++)d.tick();
 assert(state().player.rootTrap,"actual diagonal whip attaches");
 const initialFeet=feet(state().player);
 for(let i=0;i<30;i++)d.step(["KeyW"]);
-assert.equal(feet(state().player),initialFeet,"roots stop vertical motion even on a diagonal hit");
+assert(feet(state().player)<initialFeet-20,"the tether pulls upward toward the robot rather than accepting jump input");
 d.step(["KeyJ"]);assert(!state().player.rootTrap,"melee frees a rooted actor");
 
 await load("bloque_19","spawn_b19");
@@ -93,4 +93,4 @@ const wallId="b19_bot_f2_1";e=enemy(wallId);
 d.pos(center(e)+40,feet(e)+448);
 d.tick();
 assert(!enemy(wallId).laserAttack,"actual solid floor blocks beam even far beyond former 80-px collision band");
-console.log("Actual game: upward long-range laser, downward whip, vertical immobilization and physical floor cover OK");
+console.log("Actual game: upward long-range laser, downward whip, vertical reeling and physical floor cover OK");

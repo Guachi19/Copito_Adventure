@@ -1,23 +1,30 @@
-// Rooted poses in the coordinates of the existing idle sprite sheets. The
-// vines wrap the torso and paws without concealing the pets' faces.
+// The rooted state is a dedicated animated pose. It reuses the pets' original
+// hurt art (squeezed eyes, startled mouth and raised paws), then draws the
+// pixel-art restraints in the corresponding native frame coordinates.
 const POSES={
-  copito:{fw:80,fh:56,
-    back:[[[10,46],[3,40],[6,33],[3,27]],[[58,53],[68,48],[72,38]]],
-    bands:[[[9,31],[20,34],[34,38],[48,37],[58,31]],[[12,44],[25,47],[41,45],[54,41]],[[20,28],[28,32],[31,49],[40,53],[48,49]]],
-    leaves:[[6,32,-1],[24,35,-1],[55,38,1],[40,48,1],[70,40,1]],thick:5},
-  misty:{fw:96,fh:80,w:60,h:50,top:-50,
-    back:[[[20,65],[12,55],[16,48],[12,42]],[[66,67],[76,63],[82,53]]],
-    bands:[[[27,45],[38,50],[53,52],[66,47]],[[24,58],[38,62],[55,61],[69,57]],[[35,42],[40,48],[43,64],[54,68]]],
-    leaves:[[17,51,-1],[39,49,-1],[65,55,1],[53,66,1],[80,55,1]],thick:4},
-  misky:{fw:56,fh:40,w:36,h:26,top:-23,
-    back:[[[14,33],[8,29],[10,23]],[[36,34],[43,31],[46,24]]],
-    bands:[[[16,23],[23,26],[33,26],[38,23]],[[15,31],[24,33],[35,31]],[[22,22],[26,26],[27,34]]],
-    leaves:[[10,25,-1],[22,26,-1],[36,28,1],[43,26,1]],thick:3},
-  algodon:{fw:56,fh:40,w:36,h:26,top:-23,
-    back:[[[12,33],[7,27],[9,22]],[[37,34],[46,31],[49,24]]],
-    bands:[[[15,24],[23,27],[34,27],[40,23]],[[14,31],[24,34],[36,31]],[[23,22],[27,26],[28,34]]],
-    leaves:[[9,24,-1],[23,27,-1],[37,29,1],[46,26,1]],thick:3},
+  copito:{fw:96,fh:80,anchor:72,
+    frames:[
+      {back:[[[26,60],[16,57],[15,46],[19,40]],[[65,67],[79,60],[82,51]]],
+       bands:[[[27,44],[38,48],[50,50],[64,46]],[[27,55],[39,59],[53,60],[63,56]],[[37,43],[39,51],[46,59],[55,64]],[[53,65],[63,67],[73,65]]],
+       leaves:[[17,47,-1],[34,49,-1],[62,48,1],[46,59,1],[73,65,1]]},
+      {back:[[[25,58],[16,54],[14,44]],[[61,63],[77,60],[82,51]]],
+       bands:[[[24,42],[36,46],[50,47],[63,43]],[[25,53],[37,57],[51,58],[61,53]],[[36,41],[39,49],[47,57],[55,61]],[[54,61],[62,65],[70,59],[75,56]]],
+       leaves:[[16,46,-1],[34,46,-1],[60,45,1],[45,56,1],[75,56,1]]}
+    ],mouth:[79,31],thick:4},
+  misty:{fw:96,fh:80,w:60,h:50,anchor:80,
+    frames:[{back:[[[25,62],[16,58],[12,53],[15,46]],[[65,68],[78,62],[82,54]]],
+      bands:[[[28,44],[39,48],[51,51],[65,49]],[[27,54],[41,58],[56,60],[68,57]],[[35,43],[39,50],[45,62],[53,66]],[[54,63],[66,68],[74,65]]],
+      leaves:[[15,52,-1],[37,47,-1],[65,53,1],[51,64,1],[78,61,1]]}],mouth:[84,44],thick:4},
+  misky:{fw:56,fh:40,w:36,h:26,anchor:35.4,
+    frames:[{back:[[[20,32],[12,29],[10,23]],[[32,34],[43,30],[45,24]]],
+      bands:[[[20,21],[24,24],[31,26],[36,23]],[[18,29],[25,32],[34,31]],[[23,21],[25,27],[29,33]],[[28,32],[35,34]]],
+      leaves:[[12,24,-1],[23,24,-1],[35,26,1],[40,30,1]]}],mouth:[42,17],thick:3},
+  algodon:{fw:56,fh:40,w:36,h:26,anchor:35.4,
+    frames:[{back:[[[20,32],[13,28],[12,22]],[[32,34],[43,30],[46,24]]],
+      bands:[[[20,20],[25,24],[32,25],[37,23]],[[19,28],[25,31],[34,31]],[[24,21],[26,27],[29,33]],[[28,32],[35,34]]],
+      leaves:[[12,23,-1],[24,24,-1],[36,26,1],[43,28,1]]}],mouth:[43,17],thick:3},
 };
+const cycle=[0,1,0,0,1,0];
 
 function pixelLine(ctx,points,width,color,dy=0){
   ctx.fillStyle=color;
@@ -43,27 +50,62 @@ function leaf(ctx,x,y,dir){
   ctx.fillStyle="#bddc78";ctx.fillRect(4,-4,2,1);
   ctx.restore();
 }
-export function drawRootedSprite(ctx,actor,id,idleImage,backpack=null){
-  const p=POSES[id]||POSES.copito;
-  const h=p.h||actor.height,w=p.w||p.fw*h/p.fh,top=p.top??-h;
+// Short, hand-pixeled effort marks around the muzzle and a moving sweat drop.
+function complaint(ctx,p,beat){
+  if(beat===4||beat===5)return;
+  const [x,y]=p.mouth,m=p.fw<80?1:2,spread=beat===1||beat===2?m:0;
+  ctx.fillStyle="#553b33";
+  ctx.fillRect(x+m,y-6*m-spread,4*m,m*2);
+  ctx.fillRect(x+3*m,y-2*m,4*m,m*2);
+  ctx.fillStyle="#ffe5a5";
+  ctx.fillRect(x+2*m,y-6*m-spread,2*m,m);
+  ctx.fillRect(x+4*m,y-2*m,2*m,m);
+  if(beat<3){
+    const sx=x-5*m,sy=y-11*m+beat*m;
+    ctx.fillStyle="#326d84";ctx.fillRect(sx,sy,m*2,m*4);
+    ctx.fillStyle="#a9e9fa";ctx.fillRect(sx+m,sy+m,m,m*2);
+  }
+}
+export function drawRootedSprite(ctx,actor,id,hurtImage,idleImage,backpack=null){
+  const p=POSES[id]||POSES.copito,trap=actor.rootTrap;
+  const t=trap?.age||0,reeling=Boolean(trap?.reeling);
+  const beat=Math.floor(t*(reeling?10:6))%cycle.length;
+  const frame=p.frames.length>1?cycle[beat]:0,pose=p.frames[frame];
+  const h=p.h||actor.height*p.fh/56,w=p.w||p.fw*h/p.fh;
+  const scale=h/p.fh;
+  // The pull direction is opposite the way each pet is trying to face.
+  // Feet rock and the body strains forward, without changing the hitbox.
+  const pulse=[0,1,-1,1,0,-1][beat],bob=[0,-1,0,-1,0,0][beat];
   ctx.save();
   ctx.translate(actor.x+actor.width/2,actor.y+actor.height);
-  ctx.scale(actor.facing,1);
-  ctx.translate(-w/2,top);
-  ctx.scale(w/p.fw,h/p.fh);
-  ctx.imageSmoothingEnabled=false;
-  for(const points of p.back)vine(ctx,points,p.thick,true);
-  if(idleImage?.complete&&idleImage.naturalWidth>=p.fw&&idleImage.naturalHeight>=p.fh){
-    ctx.drawImage(idleImage,0,0,p.fw,p.fh,0,0,p.fw,p.fh);
+  ctx.scale(trap?.side||actor.facing,1);
+  if(reeling&&actor.grounded&&Math.abs(actor.vx)>8){
+    // Trail a couple of dusty, pixel-sized scuffs behind the braced paws.
+    const x=actor.width/2+2+(beat%3)*2;
+    ctx.fillStyle="#ae9572";ctx.fillRect(x,-1,3,1);
+    ctx.fillStyle="#d4bd98";ctx.fillRect(x+4,-2-(beat%2),2,1);
+  }
+  ctx.translate(pulse*scale,bob*scale);
+  ctx.rotate((reeling ? .075 : .025)+pulse*.035);
+  ctx.scale(1+pulse*.018,1-pulse*.018);
+  ctx.translate(-w/2,-p.anchor*scale);
+  ctx.scale(w/p.fw,scale);ctx.imageSmoothingEnabled=false;
+  for(const points of pose.back)vine(ctx,points,p.thick,true);
+  if(hurtImage?.complete&&hurtImage.naturalWidth>=p.fw&&hurtImage.naturalHeight>=p.fh){
+    const f=Math.min(frame,Math.floor(hurtImage.naturalWidth/p.fw)-1);
+    ctx.drawImage(hurtImage,f*p.fw,0,p.fw,p.fh,0,0,p.fw,p.fh);
+  }else if(idleImage?.complete&&idleImage.naturalWidth){
+    if(id==="copito")ctx.drawImage(idleImage,0,0,80,56,8,16,80,56);
+    else ctx.drawImage(idleImage,0,0,p.fw,p.fh,0,0,p.fw,p.fh);
   }else{
     ctx.fillStyle=id==="misty"?"#cbb9e1":"#f6f8ff";
     ctx.fillRect(p.fw*.28,p.fh*.30,p.fw*.44,p.fh*.55);
   }
   if(id==="copito"&&backpack?.complete&&backpack.naturalWidth){
-    const scale=h/p.fh;
-    ctx.drawImage(backpack,p.fw/2-15/scale,4/scale,15/scale,15/scale);
+    ctx.drawImage(backpack,p.fw/2-15/scale,16+4/scale,15/scale,15/scale);
   }
-  for(const points of p.bands)vine(ctx,points,p.thick);
-  for(const [x,y,dir] of p.leaves)leaf(ctx,x,y,dir);
+  for(const points of pose.bands)vine(ctx,points,p.thick);
+  for(const [i,[x,y,dir]] of pose.leaves.entries())leaf(ctx,x,y+(i%2?pulse:0),dir);
+  complaint(ctx,p,beat);
   ctx.restore();
 }

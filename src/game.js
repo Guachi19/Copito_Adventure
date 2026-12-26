@@ -8,9 +8,9 @@ import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campu
 import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js";
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
 import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=2";
-import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=3";
+import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=4";
 import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=3";
-import {drawRootedSprite} from "./entities/rootedSprite.js?v=1";
+import {drawRootedSprite} from "./entities/rootedSprite.js?v=2";
 import {CIRCUIT_HOLD,createSecurityCameras,cameraEnabled,cameraFiring,cancelSecurityShot,stepSecurityCameras,drawSecurityCamera} from "./combat/securityCameras.js?v=2";
 import {drawLaserBeam,clipLaser} from "./combat/laserEffects.js";
 import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase,botLaserOrigin} from "./combat/alcidesbotLaser.js?v=4";
@@ -84,6 +84,8 @@ const portraitPresenter=createPortraitPresenter(dialoguePortrait,dialogueBox);
 const furnitureSprites=loadFurnitureSprites();
 const spriteCopito = new Image();
 spriteCopito.src = new URL("./assets/sprites/copito_idle.png", import.meta.url).href;
+const copitoRootHurtSprite = new Image();
+copitoRootHurtSprite.src = new URL("./assets/sprites/copito_hurt.png", import.meta.url).href;
 const spriteJulian = new Image();
 spriteJulian.src = new URL("./assets/sprites/julian_idle.png", import.meta.url).href;
 const spriteHusky = new Image();
@@ -420,16 +422,22 @@ function actorVisualMotion(a,dt){
   if(a.dashTimer>0&&Math.abs(a.vx)>10&&!a.trailTimer){
     emitEffect("dash",a,{duration:.22,long:equipped("long_dash")});a.trailTimer=.035;
   }
+  if(a.rootTrap){wallSoundContacts.delete(a);return;}
   const onWall=!a.grounded&&a.vy>0&&touchingWall(a,Math.sign(a.vx)||a.facing);
   if(onWall){
     if(!wallSoundContacts.has(a)){wallSoundContacts.add(a);playGameSound("wall_grip",[],.65);}
     if(!a.wallEffectTimer){emitEffect("wall",a,{x:centerX(a)+a.facing*a.width/2,duration:.26});a.wallEffectTimer=.10;}
   }else wallSoundContacts.delete(a);
 }
-// Vines stay attached after the whip retracts. Only this actor's own dash
-// or melee input can break them (ordinary respawn/level reset clears combat).
+// Once the whip connects, the root becomes a tether to the robot.
+// The victim is carried by the reeling velocity, never by input.
+const ROOT_REEL_SPEED=220, ROOT_REEL_GAP=1.5;
 function trapActor(actor,bot,wasGrounded){
-  actor.rootTrap={botId:bot.id};
+  if(actor.rootTrap)return false;
+  const side=Math.sign(deltaX(centerX(actor),centerX(bot),bot.y+bot.height))||bot.direction||1;
+  actor.rootTrap={botId:bot.id,side,age:0,reeling:true,stalled:0};
+  actor.facing=side; // face away from the bot and struggle against the pull
+  cancelWhip(bot); // replace the free-swinging attack with the attached vine
   actor.grounded=wasGrounded;
   actor.vx=actor.vy=actor.knockback=actor.hurtTimer=0;
   actor.dashTimer=actor.throwTimer=actor.attackTimer=actor.pogoTimer=0;
@@ -437,10 +445,45 @@ function trapActor(actor,bot,wasGrounded){
   cancelActorStrike(actor);
   if(wasGrounded)resetActorDash(actor);
   showMessage("¡"+actorName(actor)+" atrapado en raíces! "+(actor===partner?"U o L":"J o K/Shift")+" para soltarse",4);
+  return true;
+}
+// Reeling and being tied are independent states: arrival, a solid obstacle
+// or a destroyed robot ends the pull, but the victim still has to cut free.
+function moveRootedActor(actor,dt){
+  const trap=actor.rootTrap;
+  trap.age+=dt;
+  const stop=()=>{trap.reeling=false;actor.vx=actor.vy=0;if(actor===player)dropTimer=0;else actor.dropTimer=0;};
+  if(!trap.reeling){actor.vx=actor.vy=0;return;}
+  const bot=levelEnemies.find(e=>e.id===trap.botId&&e.alive&&e.kind===PLANTER_KIND);
+  if(!bot){stop();return;}
+  const feet=bot.y+bot.height;
+  const targetX=centerX(bot)+trap.side*(bot.width/2+actor.width/2+ROOT_REEL_GAP);
+  const dx=deltaX(targetX,centerX(actor),actor.y+actor.height);
+  const dy=feet-(actor.y+actor.height);
+  const distance=Math.hypot(dx,dy);
+  if(distance<=1){stop();return;}
+  // One-way floors allow a whip to reach across them, so the tether can
+  // carry its victim back through them. Solid terrain still collides normally.
+  if(actor===player)dropTimer=dy>4 ? .06 : 0;else actor.dropTimer=dy>4 ? .06 : 0;
+  const speed=Math.min(ROOT_REEL_SPEED,distance/Math.max(dt,.001));
+  actor.vx=dx/distance*speed;
+  actor.vy=dy/distance*speed;
+  moveAndCollide(actor,dt);
+  if(actorSupport(actor,colliders(actor))&&Math.abs(actor.vy)<1){
+    actor.grounded=true;resetActorDash(actor);actor.extraJump=false;
+  }
+  const remaining=Math.hypot(deltaX(targetX,centerX(actor),actor.y+actor.height),feet-(actor.y+actor.height));
+  trap.stalled=remaining<distance-.05?0:trap.stalled+dt;
+  if(remaining<=1||trap.stalled>.28)stop();
+}
+function reelingVictim(bot){
+  return activeActors().find(a=>a.rootTrap?.reeling&&a.rootTrap.botId===bot.id);
 }
 function releaseRootTrap(actor){
   if(!actor.rootTrap)return false;
   actor.rootTrap=null;
+  actor.vx=actor.vy=0;
+  if(actor===player)dropTimer=0;else actor.dropTimer=0;
   emitEffect("root_break",actor,{duration:.40});
   showMessage("¡"+actorName(actor)+" libre de las raíces!",2);
   return true;
@@ -1262,6 +1305,7 @@ function updateLevelEnemies(dt) {
     // Detect in a 2D circle, including targets above and below. Walls
     // and solid floors still provide cover. Never move a committed attack.
     const ranged=laserBot||planter;
+    const victim=planter?reelingVictim(e):null;
     const range=laserBot?LASER_BOT_RANGE:WHIP_RANGE;
     const nearby=ranged?rangedCandidates(e,activeActors(),distanceX,range).map(c=>c.actor):[];
     const rangedSurfaces=nearby.length?laserBotSurfaces(e):[];
@@ -1281,6 +1325,7 @@ const closeTarget = ranged
 const committed =
   e.laserAttack ||
   e.whipAttack ||
+  victim ||
   e.meleeAttack ||
   e.hurtTimer>0 ||
   e.parriedTimer>0;
@@ -1300,7 +1345,7 @@ const tactics = nearby.length && !committed && !closeTarget
       }
     }
     if(planter){
-      e.whipCooldown=Math.max(0,(e.whipCooldown||0)-dt);
+      e.whipCooldown=Math.max(victim ? .6 : 0,(e.whipCooldown||0)-dt);
       if(!committed&&!closeTarget&&!e.whipCooldown&&!tactics?.retreat&&actorSupport(e,rangedSurfaces)){
         if(nearby.length&&startWhip(e,nearby.map(a=>({...a,id:actorId(a)})),rangedSurfaces,distanceX))playGameSound("robot_clank",[soundPoint(e)],.55,.9);
       }
@@ -1318,7 +1363,9 @@ const tactics = nearby.length && !committed && !closeTarget
       } else if(laserBot&&e.laserAttack){
         e.vx=0;
         e.mode=botLaserPhase(e.laserAttack);
-      } else if(planter&&e.whipAttack){e.vx=0;e.mode="whip";
+      } else if(planter&&(e.whipAttack||victim)){
+        e.vx=0;e.mode="whip";
+        if(victim)e.direction=Math.sign(distanceX(centerX(victim),centerX(e)))||e.direction;
       } else if(e.meleeAttack){e.vx=0;e.mode="melee";
       } else if(ranged&&closeTarget&&!e.parriedTimer){
 
@@ -1436,7 +1483,7 @@ const tactics = nearby.length && !committed && !closeTarget
         const actor=activeActors().find(a=>actorId(a)===id);
         if(!actor)continue;
         const wasGrounded=actor.grounded;
-        if(damagePlayer(actor,e))trapActor(actor,e,wasGrounded);
+        if(damagePlayer(actor,e)&&trapActor(actor,e,wasGrounded))break;
       }
     }
     // Select the actor that actually made contact; damage is shared, recoil is local.
@@ -1588,7 +1635,7 @@ function updatePartner(dt){
   beginActorDash(a,pressed.has("KeyL"));
   for(let i=0,n=Math.max(1,Math.ceil(dt*120));i<n;i++){
     const h=dt/n; a.dropTimer=Math.max(0,a.dropTimer-h);
-    if(a.rootTrap){a.vx=a.vy=0;continue;}
+    if(a.rootTrap){moveRootedActor(a,h);continue;}
     const dash=a.dashTimer>0;
     a.vx=a.hurtTimer>0?a.knockback:dash?a.facing*actorDashSpeed():move*player.speed;
     a.hurtTimer=Math.max(0,a.hurtTimer-h);
@@ -1921,7 +1968,7 @@ function updatePlayer(dt) {
   for (let i=0;i<steps;i++) {
     const h=dt/steps;
     dropTimer=Math.max(0,dropTimer-h);
-    if(player.rootTrap){player.vx=player.vy=0;continue;}
+    if(player.rootTrap){moveRootedActor(player,h);continue;}
     const dashing = player.dashTimer > 0;
     player.vx = player.hurtTimer>0 ? player.knockback : dashing ? player.facing*actorDashSpeed() : move*player.speed;
     player.hurtTimer=Math.max(0,player.hurtTimer-h);
@@ -2034,7 +2081,17 @@ function drawWorld() {
       for(let x=gate.x;x<gate.x+gate.width;x+=24)ctx.fillRect(x,gate.y+4,4,gate.height-8);
     }
   }
-  drawMapObjects();drawLevelEnemies();
+  drawMapObjects();
+  // Draw the attached vine behind the trapped pet and robot, even after
+  // the original attack has been replaced by the reeling state.
+  for(const a of activeActors()){
+    const trap=a.rootTrap;if(!trap?.reeling)continue;
+    const bot=levelEnemies.find(e=>e.alive&&e.id===trap.botId);if(!bot)continue;
+    const origin=whipOrigin(bot),x=centerX(a)-trap.side*a.width*.14;
+    const target={x:origin.x+deltaX(x,origin.x,bot.y+bot.height),y:a.y+a.height*.52};
+    drawWhip(ctx,{origin,target,aim:target,time:trap.age,tether:true});
+  }
+  drawLevelEnemies();
   for(const f of combatEffects.filter(f=>f.type==="dash"))drawCombatEffect(ctx,f);
   drawPlayer();drawSuga();if(partner)drawMouse(partner);
   if(!scout)drawScentArrow(ctx,scentActor(),scentGuide,deltaX,scentGuideTime);
@@ -2282,7 +2339,7 @@ function drawMouse(a){
   const id=actorId(a);
   const state=a.hurtTimer>0?"hurt":a.dashTimer>0?"dash":a.attackTimer>0||a.circuitWork>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle";
   const im=mouseSprites[id][state];
-  if(a.rootTrap)drawRootedSprite(ctx,a,id,mouseSprites[id].idle);
+  if(a.rootTrap)drawRootedSprite(ctx,a,id,mouseSprites[id].hurt,mouseSprites[id].idle);
   else if(!drawPogo(a)&&!drawThrow(a)){
   ctx.save();ctx.translate(a.x+a.width/2,a.y+a.height);ctx.scale(a.facing,1);
   ctx.globalAlpha = player.invulnerable > 0 && Math.floor(player.invulnerable*12)%2 ? .55 : 1;
@@ -2304,7 +2361,7 @@ function drawMouse(a){
 function drawPlayer() {
   if(mouseMode){drawMouse(player);return;}
   if(player.rootTrap){
-    drawRootedSprite(ctx,player,actorId(player),mistyMode?mistySprites.idle:spriteCopito,!mistyMode&&progression.backpack?backpackOverlay:null);
+    drawRootedSprite(ctx,player,actorId(player),mistyMode?mistySprites.hurt:copitoRootHurtSprite,mistyMode?mistySprites.idle:spriteCopito,!mistyMode&&progression.backpack?backpackOverlay:null);
     return;
   }
   if(drawPogo(player)||drawThrow(player))return;
@@ -2395,8 +2452,9 @@ function drawLevelEnemies() {
         ctx.drawImage(im,frame*fw,0,fw,fh,-fw*scale/2,-(fh-8)*scale,fw*scale,fh*scale);ctx.restore();continue;
       }
     }
-    if(currentEnemy.kind===PLANTER_KIND&&currentEnemy.whipAttack&&planterAttackSprite.complete&&planterAttackSprite.naturalWidth===512){
-      const scale=currentEnemy.height/80,frame=whipFrame(currentEnemy.whipAttack);
+    const reeling=currentEnemy.kind===PLANTER_KIND?reelingVictim(currentEnemy):null;
+    if(currentEnemy.kind===PLANTER_KIND&&(currentEnemy.whipAttack||reeling)&&planterAttackSprite.complete&&planterAttackSprite.naturalWidth===512){
+      const scale=currentEnemy.height/80,frame=reeling?3:whipFrame(currentEnemy.whipAttack);
       ctx.save();ctx.translate(centerX(currentEnemy),currentEnemy.y+currentEnemy.height);ctx.scale(-currentEnemy.direction,1);
       ctx.drawImage(planterAttackSprite,frame*128,0,128,96,-64*scale,-88*scale,128*scale,96*scale);ctx.restore();continue;
     }

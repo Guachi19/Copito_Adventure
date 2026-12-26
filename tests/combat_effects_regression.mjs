@@ -115,7 +115,7 @@ d.step(["KeyK","KeyD"]);assert(state().combatEffects.some(f=>f.type==="dash"&&f.
 await reload("copito","barrier");d.go("cp_roof");
 d.step(["KeyB"]);assert(state().barrierTimer>0&&state().combatEffects.some(f=>f.type==="barrier"));
 
-// Real planter acquires, strikes and immobilizes only the damaged actor.
+// Real planter acquires, strikes, reels in and ties only the damaged actor.
 await reload("copito","double_jump");
 e=state().enemies.find(e=>e.id==="enemy_18");
 d.pos(center(e)+112,feet(e));d.tick();
@@ -126,11 +126,15 @@ assert(state().player.rootTrap,"roots attach after the extension reaches the pla
 assert.equal(state().player.health,startHP-1);
 const trappedX=state().player.x,trappedY=state().player.y;
 for(let i=0;i<30;i++)d.step(["KeyD","KeyW"]);
-assert.equal(state().player.x,trappedX,"roots prevent horizontal movement");
-assert.equal(state().player.y,trappedY,"roots prevent jumping and falling");
+assert(state().player.x<trappedX-25,"the tether pulls toward the robot against movement input");
+assert(Math.abs(state().player.y-trappedY)<3,"jump input cannot fight the tether");
+for(let i=0;i<240&&state().player.rootTrap?.reeling;i++)d.step(["KeyD","KeyW"]);
+assert(state().player.rootTrap&&!state().player.rootTrap.reeling,"reeling ends, but the actor stays rooted");
+const arrivedX=state().player.x,arrivedY=state().player.y;
+d.step(["KeyD","KeyW"]);assert.equal(state().player.x,arrivedX);assert.equal(state().player.y,arrivedY);
 d.hitEnemy(e.id);d.step([]);assert(state().player.rootTrap,"interrupting the bot does not free the actor");
 d.step(["KeyJ"]);assert(!state().player.rootTrap,"melee cuts the roots");
-console.log("Combat effects: capsule, all four throws, exact slash, wall/range/timing, dash, gadget VFX, real root trap OK");
+console.log("Combat effects: capsule, all four throws, exact slash, wall/range/timing, dash, gadget VFX, real root pull and trap OK");
 
 // Actual wall contact from the loaded terrain, not a fake hitbox.
 await reload("copito","wall_grip");
