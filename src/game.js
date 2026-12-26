@@ -9,7 +9,8 @@ import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} fro
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
 import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=2";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=3";
-import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=2";
+import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=3";
+import {drawRootedSprite} from "./entities/rootedSprite.js?v=1";
 import {CIRCUIT_HOLD,createSecurityCameras,cameraEnabled,cameraFiring,cancelSecurityShot,stepSecurityCameras,drawSecurityCamera} from "./combat/securityCameras.js?v=2";
 import {drawLaserBeam,clipLaser} from "./combat/laserEffects.js";
 import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase,botLaserOrigin} from "./combat/alcidesbotLaser.js?v=4";
@@ -405,7 +406,7 @@ function clearCombatVisuals(){
   campusAudio.stopEffects();wallSoundContacts=new WeakSet();
   combatEffects=[];pebbles=[];
   for(const c of securityCameras)if(c.shot)cancelSecurityShot(c);
-  for(const a of activeActors()){a.throwTimer=0;a.rootPull=null;a.trailTimer=0;a.wallEffectTimer=0;a.pogoTimer=0;a.manualPogo=false;a.manualPogoAge=0;a.pogoEnemyId=null;a.strike=null;a.attackTimer=0;a.attackCooldown=0;}
+  for(const a of activeActors()){a.throwTimer=0;a.rootTrap=null;a.trailTimer=0;a.wallEffectTimer=0;a.pogoTimer=0;a.manualPogo=false;a.manualPogoAge=0;a.pogoEnemyId=null;a.strike=null;a.attackTimer=0;a.attackCooldown=0;}
 }
 function emitEffect(type,actor,extra={}){
   combatEffects.push({type,x:centerX(actor),y:actor.y+actor.height/2,feet:actor.y+actor.height,direction:actor.facing,age:0,duration:.32,...extra});
@@ -425,21 +426,26 @@ function actorVisualMotion(a,dt){
     if(!a.wallEffectTimer){emitEffect("wall",a,{x:centerX(a)+a.facing*a.width/2,duration:.26});a.wallEffectTimer=.10;}
   }else wallSoundContacts.delete(a);
 }
-function rootPullVelocity(actor,dt){
-  const pull=actor.rootPull;if(!pull)return null;
-  const bot=levelEnemies.find(e=>e.id===pull.botId&&e.alive&&e.whipAttack&&!e.hurtTimer);
-  pull.remaining-=dt;
-  if(!bot||pull.remaining<=0){actor.rootPull=null;return null;}
-  const dx=deltaX(centerX(bot),centerX(actor),bot.y+bot.height);
-  const dy=bot.y+bot.height-(actor.y+actor.height);
-  const distance=Math.hypot(dx,dy);
-  if(distance<actor.width/2+bot.width/2+8){actor.rootPull=null;return null;}
-  const origin=bot.whipAttack.origin;
-  if(clipLaser(origin,{x:origin.x+deltaX(centerX(actor),origin.x,bot.y+bot.height),y:actor.y+actor.height/2},laserBotSurfaces(bot)).blocked){actor.rootPull=null;return null;}
-  const speed=Math.min(220,distance/Math.max(dt,.001));
-  if(Math.abs(dy)>16)actor.vy=dy/distance*speed;
-  return dx/distance*speed;
+// Vines stay attached after the whip retracts. Only this actor's own dash
+// or melee input can break them (ordinary respawn/level reset clears combat).
+function trapActor(actor,bot,wasGrounded){
+  actor.rootTrap={botId:bot.id};
+  actor.grounded=wasGrounded;
+  actor.vx=actor.vy=actor.knockback=actor.hurtTimer=0;
+  actor.dashTimer=actor.throwTimer=actor.attackTimer=actor.pogoTimer=0;
+  actor.manualPogo=false;
+  cancelActorStrike(actor);
+  if(wasGrounded)resetActorDash(actor);
+  showMessage("¡"+actorName(actor)+" atrapado en raíces! "+(actor===partner?"U o L":"J o K/Shift")+" para soltarse",4);
 }
+function releaseRootTrap(actor){
+  if(!actor.rootTrap)return false;
+  actor.rootTrap=null;
+  emitEffect("root_break",actor,{duration:.40});
+  showMessage("¡"+actorName(actor)+" libre de las raíces!",2);
+  return true;
+}
+function teamRooted(){return activeActors().some(a=>Boolean(a.rootTrap));}
 function updateCombatVisuals(dt){
   for(const a of activeActors()){
     if(a.strike){resolvePlayerStrike(a);if(a.strike){a.strike.remaining-=dt;if(a.strike.remaining<=0)a.strike=null;}}
@@ -722,8 +728,9 @@ function actorDashSpeed(){return equipped("long_dash")?850:707.2;}
 function beginActorDash(actor,requested){
   if(!requested||actor.hurtTimer>0||actor.dashTimer>0||!actor.dashReady||!canActorDash(actor))return false;
   const companion=actor===partner||mouseMode,longDash=equipped("long_dash");
+  releaseRootTrap(actor);
   actor.dashTimer=longDash?(companion?.67:.70):(companion?.30:.42);
-  actor.dashReady=false;actor.grounded=false;actor.vy=0;actor.rootPull=null;actor.manualPogo=false;
+  actor.dashReady=false;actor.grounded=false;actor.vy=0;actor.manualPogo=false;
   emitEffect("dash",actor,{duration:.25,long:equipped("long_dash")});
   playGameSound("dash",[],1,equipped("long_dash")?.88:1.15);
   return true;
@@ -762,7 +769,7 @@ function placeAt(point) {
   player.x = point.x - player.width / 2;
   player.y = point.y - player.height;
   player.vx = player.vy = player.dashTimer = 0;
-  player.grounded = true; player.manualPogo=false; player.extraJump=false; resetActorDash(player); dropTimer = 0;
+  player.grounded = true; player.rootTrap=null; player.manualPogo=false; player.extraJump=false; resetActorDash(player); dropTimer = 0;
 }
 async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
   if (!LEVEL_PATHS[area] || loadingLevel) return false;
@@ -858,13 +865,13 @@ function touchingWall(actor,dir){
 }
 function jumpActor(actor, jump, direction, speed){
   if(actor.grounded){actor.extraJump=false;}
-  if(!jump||actor.hurtTimer)return;
+  if(!jump||actor.hurtTimer||actor.rootTrap)return;
   if(actor.grounded){actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;}
   else if(touchingWall(actor,direction)){actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;emitEffect("wall",actor,{x:centerX(actor)+direction*actor.width/2,direction,duration:.36});playGameSound("wall_grip");}
   else if(equipped("double_jump")&&!actor.extraJump){actor.extraJump=true;actor.vy=-speed;actor.grounded=false;actor.manualPogo=false;emitEffect("double_jump",actor,{y:actor.y+actor.height,duration:.40});playGameSound("double_jump");}
 }
 function beginManualPogo(actor){
-  if(actor.hurtTimer)return;
+  if(actor.hurtTimer||actor.rootTrap)return;
   if(actor===player)dropTimer=.24;else actor.dropTimer=.24;
   if(!actor.manualPogo){playGameSound("slash",[],.85,1.12);actor.manualPogo=true;actor.manualPogoAge=0;actor.pogoTimer=0;actor.pogoEnemyId=null;cancelActorStrike(actor);actor.throwTimer=0;}
   actor.grounded=false;actor.dashTimer=0;actor.vy=Math.max(actor.vy,280);
@@ -916,7 +923,7 @@ function moveAndCollide(entity, dt) {
     }
     entity.vy = 0;
   }
-  if(descending&&(entity===player||entity===partner)&&!entity.hurtTimer&&!entity.rootPull){
+  if(descending&&(entity===player||entity===partner)&&!entity.hurtTimer&&!entity.rootTrap){
     const e=stompedEnemy(entity,previousBottom,entity.y+entity.height,levelEnemies,
       (a,b)=>deltaX(a,b,previousBottom));
     if(e)bounceOnEnemy(entity,e);
@@ -1020,6 +1027,14 @@ function clawObject(actor){
   saveGame();return true;
 }
 function playerAttack(actor=player) {
+  // An escape slash is always available, even during the normal melee cooldown.
+  // It cuts the vines instead of granting a free damaging strike or parry.
+  if(releaseRootTrap(actor)){
+    actor.attackCooldown=Math.max(actor.attackCooldown||0,MELEE_COOLDOWN);
+    actor.attackTimer=MELEE_DURATION;
+    playGameSound("slash",[],1,actor===partner||mouseMode?1.12:1);
+    return;
+  }
   if (actor.attackTimer > 0 || actor.attackCooldown > 0 || actor.hurtTimer > 0) return;
   actor.attackCooldown=MELEE_COOLDOWN;
   actor.attackTimer=MELEE_DURATION;
@@ -1033,7 +1048,7 @@ function playerAttack(actor=player) {
   resolvePlayerStrike(actor);
 }
 function throwPebble(actor=player){
-  if(!actor||!equipped("pebble")||actor.hurtTimer>0||actor.attackTimer>0)return false;
+  if(!actor||actor.rootTrap||!equipped("pebble")||actor.hurtTimer>0||actor.attackTimer>0)return false;
   if(pebbleCooldown>0)return false;
   const surfaces=colliders(actor),support=actorSupport(actor,surfaces);
   if(!support){showMessage("Pedrada: desde una plataforma",1);return false;}
@@ -1165,10 +1180,15 @@ function damagePlayer(actor=player, source=null) {
   player.health -= 1;
   player.invulnerable = 1.2;
   const direction=source ? Math.sign(deltaX(centerX(actor),centerX(source),actor.y+actor.height))||-actor.facing : -actor.facing;
-  actor.hurtTimer = .20;
-  actor.knockback = actor.vx = direction * 250;
-  actor.vy = -350;
-  actor.grounded = false;
+  // Further hits can deal damage, but cannot knock a rooted animal free.
+  if(actor.rootTrap){
+    actor.vx=actor.vy=actor.knockback=actor.hurtTimer=0;
+  }else{
+    actor.hurtTimer = .20;
+    actor.knockback = actor.vx = direction * 250;
+    actor.vy = -350;
+    actor.grounded = false;
+  }
   actor.dashTimer = actor.attackTimer = actor.throwTimer = actor.pogoTimer = 0;actor.manualPogo=false;
   cancelActorStrike(actor);
   shake = 12;
@@ -1414,11 +1434,9 @@ const tactics = nearby.length && !committed && !closeTarget
       const hits=stepWhip(e,dt,actors.map(a=>({...a,id:actorId(a)})),laserBotSurfaces(e),distanceX,w=>tryParryHazard(enemyHazard(e,beamAttack(w.origin,w.target,4),()=>cancelWhip(e))));
       for(const id of hits){
         const actor=activeActors().find(a=>actorId(a)===id);
-        if(actor&&damagePlayer(actor,e)&&e.whipAttack){
-          actor.rootPull={botId:e.id,remaining:1.2};actor.vy=0;
-          actor.knockback=Math.sign(distanceX(centerX(e),centerX(actor)))*220;
-          showMessage("¡Raíz! Dash para soltarte",2);
-        }
+        if(!actor)continue;
+        const wasGrounded=actor.grounded;
+        if(damagePlayer(actor,e))trapActor(actor,e,wasGrounded);
       }
     }
     // Select the actor that actually made contact; damage is shared, recoil is local.
@@ -1449,6 +1467,7 @@ function teamOnly(){return currentArea==="bloque_16"&&insideB16(centerX(player),
 function selectCharacter(character,force=false){
   if(professorFight||alcidesFight){showMessage("Termina el combate antes de cambiar de mascota");return;}
   if(!activeLevel||loadingLevel)return;
+  if(!force&&teamRooted()){showMessage("Libera al equipo antes de cambiar de mascota");return;}
   if(character==="mice"&&!progression.mouse_roster||character==="misty"&&!progression.misty_roster)return;
   if(character==="copito"&&teamOnly()){showMessage("Copito espera en la entrada");return;}
   if(!force && !(activeLevel.objects.checkpoint||[]).some(cp=>requirementsMet(cp.properties.requires)&&activeActors().some(a=>actorNear(a,cp,48)))){
@@ -1472,6 +1491,7 @@ function toggleMisty(){
 function toggleSplit(){
   if(professorFight||alcidesFight){showMessage("Los ratones deben mantenerse separados durante el combate");return;}
   if(!mouseMode || !progression.mouse_split)return;
+  if(teamRooted()){showMessage("Libera las raíces antes de reunir a los ratones");return;}
   if(split && !actorNear(partner,{x:player.x+player.width/2,y:player.y+player.height},48)){
     showMessage("Acerca a ambos ratones para reunirlos");return;
   }
@@ -1487,6 +1507,7 @@ function beginScentGuide(){
 }
 function toggleScout(){
   if(alcidesFight||professorFight||!progression.copito_scent||!activeLevel)return;
+  if(!scout&&teamRooted()){showMessage("Libera las raíces antes de buscar pistas");return;}
   if(!scout&&activeActors().some(a=>!a.grounded||a.dashTimer>0)){showMessage("Detente en el suelo para buscar pistas");return;}
   if(!scout&&currentArea==="intercampus"&&!progression.intercampus_scent&&(activeLevel.objects.scent||[]).some(o=>near(o,65))){
     if(mouseMode||mistyMode){showMessage("Copito debe localizar el rastro de Nachito");return;}
@@ -1561,15 +1582,15 @@ function updatePuzzles(dt){
 function updatePartner(dt){
   if(!partner)return;
   const a=partner, move=Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft"));
-  if(move && !a.dashTimer && !a.hurtTimer)a.facing=move;
+  if(move && !a.dashTimer && !a.hurtTimer&&(!a.rootTrap||pressed.has("KeyL")))a.facing=move;
   jumpActor(a,pressed.has("ArrowUp"),move,416);
   if(pressed.has("ArrowDown"))beginManualPogo(a);
   beginActorDash(a,pressed.has("KeyL"));
   for(let i=0,n=Math.max(1,Math.ceil(dt*120));i<n;i++){
     const h=dt/n; a.dropTimer=Math.max(0,a.dropTimer-h);
+    if(a.rootTrap){a.vx=a.vy=0;continue;}
     const dash=a.dashTimer>0;
-    const pull=rootPullVelocity(a,h);
-    a.vx=pull??(a.hurtTimer>0?a.knockback:dash?a.facing*actorDashSpeed():move*player.speed);
+    a.vx=a.hurtTimer>0?a.knockback:dash?a.facing*actorDashSpeed():move*player.speed;
     a.hurtTimer=Math.max(0,a.hurtTimer-h);
     a.vy=dash?0:Math.min(touchingWall(a,move)?85:1056,a.vy+GRAVITY*h);moveAndCollide(a,h);
     updateActorDash(a,dash,h);
@@ -1685,7 +1706,7 @@ function respawn() {
   sugaCast = null;barrierTimer=0;
   player.x = player.checkpointX; player.y = player.checkpointY;
   player.vx = player.vy = player.dashTimer = player.hurtTimer = player.knockback = player.attackTimer = 0;
-  player.grounded = true; player.manualPogo=false; player.extraJump=false; resetActorDash(player); dropTimer = 0;
+  player.grounded = true; player.rootTrap=null; player.manualPogo=false; player.extraJump=false; resetActorDash(player); dropTimer = 0;
   scout=false;scentGuideTime=0;scentGuide=null;focusMouse=false;puzzleHold={};checkpointContacts.clear();if(split)createPartner();
   snapCamera();
 }
@@ -1734,6 +1755,7 @@ function checkColiseoScene(){
 }
 
 function interactMap() {
+  const trappedTeam=teamRooted();
   if(startProfessorFight()||checkB19Story())return;
   if(checkColiseoScene())return;
   if(currentArea==="bloque_14"&&progression.b14_coliseo_clue&&!progression.story_b14_backpack&&playStory("b14Backpack","story_b14_backpack",()=>playColiseoSuggestion()))return;
@@ -1781,6 +1803,7 @@ function interactMap() {
     for(const o of activeLevel.objects.unlock||[]){
       const p=o.properties;
       if(p.character!=="misty"||!near(o,56)||requirementsMet(p.sets))continue;
+      if(trappedTeam){showMessage("Libera al equipo antes de rescatar a Misty");continue;}
       if(!requirementsMet(p.requires)){showMessage("Derrota los 12 robots de la arena");continue;}
       if(partner&&!actorNear(partner,{x:centerX(player),y:player.y+player.height},48)){showMessage("Reúne al equipo para rescatar a Misty");continue;}
       grantFlags(p.sets);selectCharacter("misty",true);saveGame();
@@ -1799,6 +1822,7 @@ function interactMap() {
   for (const pickup of activeLevel.objects.unlock || []) {
     if (!near(pickup) || !pickup.properties.grants || !requirementsMet(pickup.properties.requires) || requirementsMet(pickup.properties.grants)) continue;
     if(pickup.id==="mouse_unlock"){
+      if(trappedTeam)continue;
       const rescue=()=>{grantFlags(pickup.properties.grants);selectCharacter("mice",true);saveGame();showMessage("¡Misky y Algodón rescatados! Misky: WASD · Algodón: flechas · R: reunir",5);};
       if(playStory("miskyRescue","story_misky_rescue",rescue))return;
       if(progression.story_misky_rescue)rescue();
@@ -1848,6 +1872,7 @@ function interactMap() {
   }
   for (const exit of activeLevel.objects.worldExit || []) {
     if (!activeActors().some(a=>actorNear(a,exit,24)) || !pressed.has("KeyE")) continue;
+    if(trappedTeam){showMessage("Libera al equipo antes de salir");continue;}
     if (!requirementsMet(exit.properties.requires)) { showMessage("Salida todavía bloqueada"); continue; }
     const target = exit.properties.targetArea;
     if(target==="bloque_19"&&!progression.b16_permit_b19){showMessage("Primero consigue los permisos del Bloque 19");continue;}
@@ -1883,7 +1908,7 @@ function updatePlayer(dt) {
   const jump = (split?["KeyW"]:["ArrowUp","KeyW","Space"]).some(k=>pressed.has(k));
   const dash = ["KeyK","ShiftLeft","ShiftRight"].some(k=>pressed.has(k));
   const move = Number(right)-Number(left);
-  if (move && player.dashTimer <= 0 && !player.hurtTimer) player.facing = move;
+  if (move && player.dashTimer <= 0 && !player.hurtTimer&&(!player.rootTrap||dash)) player.facing = move;
   jumpActor(player,jump,move,player.jumpSpeed);
   if (!player.hurtTimer && ((!split && pressed.has("ArrowDown")) || pressed.has("KeyS"))) {
     beginManualPogo(player);
@@ -1896,9 +1921,9 @@ function updatePlayer(dt) {
   for (let i=0;i<steps;i++) {
     const h=dt/steps;
     dropTimer=Math.max(0,dropTimer-h);
+    if(player.rootTrap){player.vx=player.vy=0;continue;}
     const dashing = player.dashTimer > 0;
-    const pull=rootPullVelocity(player,h);
-    player.vx = pull??(player.hurtTimer>0 ? player.knockback : dashing ? player.facing*actorDashSpeed() : move*player.speed);
+    player.vx = player.hurtTimer>0 ? player.knockback : dashing ? player.facing*actorDashSpeed() : move*player.speed;
     player.hurtTimer=Math.max(0,player.hurtTimer-h);
     player.vy = dashing ? 0 : Math.min(touchingWall(player,move)?85:1056,player.vy+GRAVITY*h);
     moveAndCollide(player,h);
@@ -2031,13 +2056,7 @@ function drawWorld() {
         ctx.save();ctx.strokeStyle="#f5c96e";ctx.lineWidth=1;ctx.setLineDash?.([3,3]);ctx.strokeRect(box.x,box.y,box.width,box.height);ctx.restore();
       }else if(phase==="active")drawSlash(ctx,{box,direction:e.direction,age:Math.max(0,e.meleeAttack.time-ENEMY_WINDUP),duration:ENEMY_ACTIVE,id:"enemy"});
     }
-    if(e.whipAttack){
-      drawWhip(ctx,e.whipAttack);
-      for(const a of activeActors().filter(a=>a.rootPull?.botId===e.id)){
-        const origin=e.whipAttack.origin,target={x:origin.x+deltaX(centerX(a),origin.x,a.y+a.height),y:a.y+a.height/2};
-        ctx.save();ctx.strokeStyle="#875b37";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(origin.x,origin.y);ctx.lineTo(target.x,target.y);ctx.stroke();ctx.restore();
-      }
-    }
+    if(e.whipAttack)drawWhip(ctx,e.whipAttack);
     if(!e.laserAttack)continue;
     const phase=botLaserPhase(e.laserAttack);
     if(phase==="charge"||phase==="fire")drawLaserBeam(ctx,e.laserAttack,phase==="fire");
@@ -2263,7 +2282,8 @@ function drawMouse(a){
   const id=actorId(a);
   const state=a.hurtTimer>0?"hurt":a.dashTimer>0?"dash":a.attackTimer>0||a.circuitWork>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle";
   const im=mouseSprites[id][state];
-  if(!drawPogo(a)&&!drawThrow(a)){
+  if(a.rootTrap)drawRootedSprite(ctx,a,id,mouseSprites[id].idle);
+  else if(!drawPogo(a)&&!drawThrow(a)){
   ctx.save();ctx.translate(a.x+a.width/2,a.y+a.height);ctx.scale(a.facing,1);
   ctx.globalAlpha = player.invulnerable > 0 && Math.floor(player.invulnerable*12)%2 ? .55 : 1;
   if(im.complete&&im.naturalWidth>=56){
@@ -2283,6 +2303,10 @@ function drawMouse(a){
 }
 function drawPlayer() {
   if(mouseMode){drawMouse(player);return;}
+  if(player.rootTrap){
+    drawRootedSprite(ctx,player,actorId(player),mistyMode?mistySprites.idle:spriteCopito,!mistyMode&&progression.backpack?backpackOverlay:null);
+    return;
+  }
   if(drawPogo(player)||drawThrow(player))return;
   if(mistyMode){
     const a=player,state=a.hurtTimer>0?"hurt":a.dashTimer>0?"dash":a.attackTimer>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle",im=mistySprites[state];
@@ -3030,7 +3054,7 @@ if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") 
     go(id){const points=Object.values(activeLevel.objects).flat();const o=points.find(o=>o.id===id);if(!o)throw Error(id);placeAt(o);snapCamera();},
     step(input,dt=1/120){keys.clear();pressed.clear();for(const k of input){keys.add(k);pressed.add(k);}updatePlayer(dt);},
     pos(x,y){placeAt({x,y});snapCamera();},
-    partnerPos(x,y){if(!partner)throw Error("No partner");partner.x=x-partner.width/2;partner.y=y-partner.height;partner.vx=partner.vy=0;partner.grounded=true;},
+    partnerPos(x,y){if(!partner)throw Error("No partner");partner.x=x-partner.width/2;partner.y=y-partner.height;partner.vx=partner.vy=0;partner.grounded=true;partner.rootTrap=null;},
     frame(input,dt=1/120){keys.clear();pressed.clear();for(const k of input){keys.add(k);pressed.add(k);}update(dt);},
     waitLevel:()=>new Promise(resolve=>{const check=()=>loadingLevel?setTimeout(check,5):resolve();check();})
   };

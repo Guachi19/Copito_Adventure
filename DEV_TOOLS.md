@@ -91,4 +91,4 @@ Los listados se generan al cargar los archivos reales `*_progression.json` y los
 - `event reset misky_rescue`: reinicia la marca narrativa (no elimina a los ratones de una partida avanzada).
 - Para probar el desbloqueo real en una partida de desarrollo nueva, usa `tp bloque_21 mouse_unlock` y cierra F2. Acércate a la cápsula; después de las tres líneas se habilitan Misky y Algodón.
 - La pedrada de los cuatro personajes (X; Y para Algodón) usa un proyectil de 150 px con colisión durante el vuelo y recarga compartida de 2 s. Misty conserva la prioridad de garra sobre los dispositivos y cajas.
-- El Alcidesbot maceta extiende y recoge su raíz en 4 s (240 px máximo). El daño y arrastre respetan paredes, inmunidad y escudo; un dash o interrumpir al robot libera del arrastre.
+- El Alcidesbot maceta extiende y recoge su raíz en 4 s (240 px máximo). El daño y agarre respetan paredes, inmunidad y escudo; el animal atrapado queda inmóvil con enredaderas hasta usar su propio ataque cuerpo a cuerpo (J/U) o dash (K/L).

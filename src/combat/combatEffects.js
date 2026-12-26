@@ -75,6 +75,13 @@ export function drawCombatEffect(ctx,f){
     ctx.strokeStyle="#fff1a0";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,5+19*k,0,Math.PI*2);ctx.stroke();
     ctx.fillStyle="#fff7d5";for(let i=0;i<8;i++){const a=i*Math.PI/4,r=4+21*k;ctx.fillRect(Math.cos(a)*r-1,Math.sin(a)*r-1,3,3);}
     ctx.strokeStyle="#f5cf71";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-9,-9);ctx.lineTo(9,9);ctx.moveTo(9,-9);ctx.lineTo(-9,9);ctx.stroke();
+  }else if(f.type==="root_break"){
+    for(let i=0;i<10;i++){
+      const angle=i*Math.PI/5,r=5+k*24;
+      const x=Math.round(Math.cos(angle)*r),y=Math.round(Math.sin(angle)*r+k*k*10);
+      ctx.fillStyle="#345b34";ctx.fillRect(x-2,y-2,5,4);
+      ctx.fillStyle=i%2?"#a4c76b":"#719e47";ctx.fillRect(x-1,y-2,3,2);
+    }
   }else if(f.type==="pogo"){
     ctx.strokeStyle="#cef5fa";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,6+14*k,3+4*k,0,0,Math.PI*2);ctx.stroke();
     ctx.fillStyle="#fff";for(let i=-2;i<=2;i++)ctx.fillRect(i*5*(1+k),k*8+Math.abs(i),3,3);

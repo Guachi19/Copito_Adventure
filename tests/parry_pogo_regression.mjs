@@ -163,7 +163,7 @@ await reload();e=enemy("enemy_18");d.pos(center(e)+112,feet(e));d.step(["KeyA"])
 assert(enemy("enemy_18").whipAttack);
 d.step(["KeyJ"]);ticks(5);
 assert(!enemy("enemy_18").whipAttack);
-assert.equal(state().player.health,5);assert(!state().player.rootPull);
+assert.equal(state().player.health,5);assert(!state().player.rootTrap);
 assert(state().combatEffects.some(f=>f.type==="parry"));
 
 // A single heart activates danger; fatal damage deducts rounded-up coins

@@ -115,19 +115,22 @@ d.step(["KeyK","KeyD"]);assert(state().combatEffects.some(f=>f.type==="dash"&&f.
 await reload("copito","barrier");d.go("cp_roof");
 d.step(["KeyB"]);assert(state().barrierTimer>0&&state().combatEffects.some(f=>f.type==="barrier"));
 
-// Real planter acquires, strikes and pulls only the damaged actor.
+// Real planter acquires, strikes and immobilizes only the damaged actor.
 await reload("copito","double_jump");
 e=state().enemies.find(e=>e.id==="enemy_18");
 d.pos(center(e)+112,feet(e));d.tick();
 assert(state().enemies.find(e=>e.id==="enemy_18").whipAttack,"planter enters whip");
-const startX=state().player.x,startHP=state().player.health;
-for(let i=0;i<300&&!state().player.rootPull;i++)d.tick();
-assert(state().player.rootPull,"root causes pull after the extension reaches the player");
+const startHP=state().player.health;
+for(let i=0;i<300&&!state().player.rootTrap;i++)d.tick();
+assert(state().player.rootTrap,"roots attach after the extension reaches the player");
 assert.equal(state().player.health,startHP-1);
-for(let i=0;i<30;i++)d.step([]);
-assert(state().player.x<startX-25,"root moves actor toward the planter through normal collision movement");
-d.hitEnemy(e.id);d.step([]);assert(!state().player.rootPull,"interruption clears pull");
-console.log("Combat effects: capsule, all four throws, exact slash, wall/range/timing, dash, gadget VFX, real root pull OK");
+const trappedX=state().player.x,trappedY=state().player.y;
+for(let i=0;i<30;i++)d.step(["KeyD","KeyW"]);
+assert.equal(state().player.x,trappedX,"roots prevent horizontal movement");
+assert.equal(state().player.y,trappedY,"roots prevent jumping and falling");
+d.hitEnemy(e.id);d.step([]);assert(state().player.rootTrap,"interrupting the bot does not free the actor");
+d.step(["KeyJ"]);assert(!state().player.rootTrap,"melee cuts the roots");
+console.log("Combat effects: capsule, all four throws, exact slash, wall/range/timing, dash, gadget VFX, real root trap OK");
 
 // Actual wall contact from the loaded terrain, not a fake hitbox.
 await reload("copito","wall_grip");
