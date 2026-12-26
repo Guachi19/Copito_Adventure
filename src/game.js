@@ -241,10 +241,11 @@ const collectedCoins = new Set();
 let money = 0;
 const GADGET_IDS = ["double_jump","long_dash","wall_grip","pebble","barrier"];
 const gadgetDescriptions = {
-  double_jump:"Un segundo salto en el aire",long_dash:"Dash más largo (misma velocidad)",
+  double_jump:"Un segundo salto en el aire",long_dash:"Dash más rápido y largo; termina al agotarse o chocar",
   wall_grip:"Deslízate por muros y salta desde ellos",pebble:"X / Y (Algodón): pedrada y parry · recarga compartida de 2 s",
   barrier:"B: escudo compartido de 2 s (15 s de recarga)"
 };
+const gadgetNames={double_jump:"Doble salto",long_dash:"Dash largo",wall_grip:"Patas Gecko",pebble:"Pedrada",barrier:"Barrera"};
 let gadgetCatalog=[], equippedGadget=null, equippedGadget2=null, shopMode=false, barrierTimer=0, barrierCooldown=0;
 const quickBarrier=document.querySelector("#quick-barrier");
 const quickPebble=document.querySelector("#quick-pebble"),quickPebbleClone=document.querySelector("#quick-pebble-algodon");
@@ -718,9 +719,11 @@ function resetActorDash(actor){
   actor.dashReady=true;
   actor.dashTimer=0;
 }
+function actorDashSpeed(){return equipped("long_dash")?850:707.2;}
 function beginActorDash(actor,requested){
   if(!requested||actor.hurtTimer>0||actor.dashTimer>0||!actor.dashReady||!canActorDash(actor))return false;
-  actor.dashTimer=((actor===partner||mouseMode) ? .30 : .42)+(equipped("long_dash")?.16:0);
+  const companion=actor===partner||mouseMode,longDash=equipped("long_dash");
+  actor.dashTimer=longDash?(companion?.62:.70):(companion?.30:.42);
   actor.dashReady=false;actor.grounded=false;actor.vy=0;actor.rootPull=null;actor.manualPogo=false;
   emitEffect("dash",actor,{duration:.25,long:equipped("long_dash")});
   playGameSound("dash",[],1,equipped("long_dash")?.88:1.15);
@@ -1567,7 +1570,7 @@ function updatePartner(dt){
     const h=dt/n; a.dropTimer=Math.max(0,a.dropTimer-h);
     const dash=a.dashTimer>0;
     const pull=rootPullVelocity(a,h);
-    a.vx=pull??(a.hurtTimer>0?a.knockback:dash?a.facing*707.2:move*player.speed);
+    a.vx=pull??(a.hurtTimer>0?a.knockback:dash?a.facing*actorDashSpeed():move*player.speed);
     a.hurtTimer=Math.max(0,a.hurtTimer-h);
     a.vy=dash?0:Math.min(touchingWall(a,move)?85:1056,a.vy+GRAVITY*h);moveAndCollide(a,h);
     updateActorDash(a,dash,h);
@@ -1814,6 +1817,10 @@ function interactMap() {
   }
   for(const u of activeLevel.objects.upgrade||[]){
     if(collectedUpgrades.has(u.id)||!activeActors().some(a=>actorNear(a,u,20)))continue;
+    if(u.requiresGadget&&!equipped(u.requiresGadget)){
+      if(!u.gadgetHintShown){showMessage("Equipa "+(gadgetNames[u.requiresGadget]||u.requiresGadget)+" para recoger este corazón",3);u.gadgetHintShown=true;}
+      continue;
+    }
     const old=stats();collectedUpgrades.add(u.id);const next=stats();
     if(u.kind==="heart"){
       player.maxHealth=next.maxHealth;player.health=Math.min(player.maxHealth,player.health+1);
@@ -1896,7 +1903,7 @@ function updatePlayer(dt) {
     dropTimer=Math.max(0,dropTimer-h);
     const dashing = player.dashTimer > 0;
     const pull=rootPullVelocity(player,h);
-    player.vx = pull??(player.hurtTimer>0 ? player.knockback : dashing ? player.facing*707.2 : move*player.speed);
+    player.vx = pull??(player.hurtTimer>0 ? player.knockback : dashing ? player.facing*actorDashSpeed() : move*player.speed);
     player.hurtTimer=Math.max(0,player.hurtTimer-h);
     player.vy = dashing ? 0 : Math.min(touchingWall(player,move)?85:1056,player.vy+GRAVITY*h);
     moveAndCollide(player,h);

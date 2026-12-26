@@ -2,7 +2,7 @@
   "mapId": "bloque_20",
   "version": 2,
   "topology": {
-    "type": "linear_safe_corridor",
+    "type": "two_side_walkways_with_long_dash_island",
     "wrapFloors": [],
     "wrapY": false,
     "widthPixels": 11264,
@@ -17,6 +17,13 @@
         "max": 40,
         "seamY": 35
       }
+    },
+    "longDashIsland": {
+      "x1": 152,
+      "x2": 200,
+      "y": 35,
+      "gapTiles": 16,
+      "requiredGadget": "long_dash"
     }
   },
   "grid": {
@@ -44,9 +51,27 @@
       "theme": "corridor"
     },
     {
-      "id": "b20_upper_walkway",
+      "id": "b20_upper_west",
       "floor": 2,
       "x1": 0,
+      "x2": 136,
+      "y": 35,
+      "kind": "oneway",
+      "theme": "corridor"
+    },
+    {
+      "id": "b20_long_dash_island",
+      "floor": 2,
+      "x1": 152,
+      "x2": 200,
+      "y": 35,
+      "kind": "oneway",
+      "theme": "mirador"
+    },
+    {
+      "id": "b20_upper_east",
+      "floor": 2,
+      "x1": 216,
       "x2": 352,
       "y": 35,
       "kind": "oneway",
@@ -219,177 +244,6 @@
       "floor": 1,
       "x1": 22,
       "x2": 29,
-      "y": 36,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_01",
-      "floor": 1,
-      "x1": 181,
-      "x2": 188,
-      "y": 54,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_02",
-      "floor": 1,
-      "x1": 182,
-      "x2": 189,
-      "y": 53,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_03",
-      "floor": 1,
-      "x1": 183,
-      "x2": 190,
-      "y": 52,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_04",
-      "floor": 1,
-      "x1": 184,
-      "x2": 191,
-      "y": 51,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_05",
-      "floor": 1,
-      "x1": 185,
-      "x2": 192,
-      "y": 50,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_06",
-      "floor": 1,
-      "x1": 186,
-      "x2": 193,
-      "y": 49,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_07",
-      "floor": 1,
-      "x1": 187,
-      "x2": 194,
-      "y": 48,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_08",
-      "floor": 1,
-      "x1": 188,
-      "x2": 195,
-      "y": 47,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_09",
-      "floor": 1,
-      "x1": 189,
-      "x2": 196,
-      "y": 46,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_10",
-      "floor": 1,
-      "x1": 190,
-      "x2": 197,
-      "y": 45,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_11",
-      "floor": 1,
-      "x1": 191,
-      "x2": 198,
-      "y": 44,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_12",
-      "floor": 1,
-      "x1": 192,
-      "x2": 199,
-      "y": 43,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_13",
-      "floor": 1,
-      "x1": 193,
-      "x2": 200,
-      "y": 42,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_14",
-      "floor": 1,
-      "x1": 194,
-      "x2": 201,
-      "y": 41,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_15",
-      "floor": 1,
-      "x1": 195,
-      "x2": 202,
-      "y": 40,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_16",
-      "floor": 1,
-      "x1": 196,
-      "x2": 203,
-      "y": 39,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_17",
-      "floor": 1,
-      "x1": 197,
-      "x2": 204,
-      "y": 38,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_18",
-      "floor": 1,
-      "x1": 198,
-      "x2": 205,
-      "y": 37,
-      "kind": "oneway",
-      "theme": "stairs"
-    },
-    {
-      "id": "b20_commerce_step_19",
-      "floor": 1,
-      "x1": 199,
-      "x2": 206,
       "y": 36,
       "kind": "oneway",
       "theme": "stairs"
@@ -569,6 +423,34 @@
   "walls": [],
   "rooms": [
     {
+      "id": "b20_balcon",
+      "floor": 2,
+      "x1": 0,
+      "x2": 136,
+      "theme": "balcon"
+    },
+    {
+      "id": "b20_galeria",
+      "floor": 2,
+      "x1": 152,
+      "x2": 200,
+      "theme": "long_dash_island"
+    },
+    {
+      "id": "b20_mirador",
+      "floor": 2,
+      "x1": 216,
+      "x2": 260,
+      "theme": "mirador"
+    },
+    {
+      "id": "b20_pista",
+      "floor": 2,
+      "x1": 260,
+      "x2": 352,
+      "theme": "pista"
+    },
+    {
       "id": "b20_llegada",
       "floor": 1,
       "x1": 0,
@@ -602,34 +484,6 @@
       "x1": 289,
       "x2": 352,
       "theme": "salida"
-    },
-    {
-      "id": "b20_balcon",
-      "floor": 2,
-      "x1": 0,
-      "x2": 83,
-      "theme": "balcon"
-    },
-    {
-      "id": "b20_galeria",
-      "floor": 2,
-      "x1": 83,
-      "x2": 174,
-      "theme": "galeria"
-    },
-    {
-      "id": "b20_mirador",
-      "floor": 2,
-      "x1": 174,
-      "x2": 260,
-      "theme": "mirador"
-    },
-    {
-      "id": "b20_pista",
-      "floor": 2,
-      "x1": 260,
-      "x2": 352,
-      "theme": "pista"
     }
   ],
   "objects": [

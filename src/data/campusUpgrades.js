@@ -1,14 +1,14 @@
-// Permanent collectibles. Coordinates are feet on existing platforms; the
-// alcoves need no new collision geometry, and old saves start with none.
+// Permanent collectibles. Each heart asks for a different equipped gadget.
 export const CAMPUS_UPGRADES=Object.freeze([
-  {id:"heart_agora",area:"agora",kind:"heart",x:4400,y:3020},
-  {id:"heart_b21",area:"bloque_21",kind:"heart",x:4752,y:544},
+  {id:"heart_agora",area:"agora",kind:"heart",x:4400,y:3020,requiresGadget:"double_jump"},
+  {id:"heart_b21",area:"bloque_21",kind:"heart",x:4752,y:544,requiresGadget:"pebble"},
   {id:"power_b20",area:"bloque_20",kind:"power",x:256,y:1120},
-  {id:"heart_b14",area:"bloque_14",kind:"heart",x:4480,y:290},
-  {id:"heart_intercampus",area:"intercampus",kind:"heart",x:1680,y:416},
+  // The former B14 Gecko-pad heart is now on the isolated B20 balcony.
+  {id:"heart_b14",area:"bloque_20",kind:"heart",x:5600,y:1120,requiresGadget:"long_dash"},
+  {id:"heart_intercampus",area:"intercampus",kind:"heart",x:1680,y:416,requiresGadget:"barrier"},
   {id:"power_b16",area:"bloque_16",kind:"power",x:6016,y:896}
 ]);
-export const upgradesFor=area=>CAMPUS_UPGRADES.filter(o=>o.area===area).map(o=>({...o,properties:{kind:o.kind}}));
+export const upgradesFor=area=>CAMPUS_UPGRADES.filter(o=>o.area===area).map(o=>({...o,properties:{kind:o.kind,requiresGadget:o.requiresGadget||null}}));
 export function upgradeStats(collected){
   const ids=new Set(collected||[]);
   let hearts=0,power=0;
