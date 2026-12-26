@@ -4,7 +4,8 @@ import {enemyHealth} from "./combat/enemyHealth.js";
 import {createCampusAudio} from "./audio/campusAudio.js?v=3";
 import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./world/puzzleVisuals.js";
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=2";
-import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campusUpgrades.js";
+import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campusUpgrades.js?v=2";
+import {createSaveSlot} from "./core/saveLifecycle.js?v=1";
 import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js";
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
 import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=2";
@@ -155,6 +156,7 @@ const UNLOCK_DATE = new Date(2026, 11, 24, 0, 0, 0);
 const DEV_UNLOCK = new URLSearchParams(window.location.search).get("unlock") === "1";
 const DEV_ENABLED = new URLSearchParams(window.location.search).get("dev") === "1";
 const DEV_START = DEV_ENABLED && new URLSearchParams(window.location.search).get("devStart") === "1";
+const FRESH_START = new URLSearchParams(window.location.search).get("freshGame") === "1";
 
 const VIEW_WIDTH = canvas.width;
 const VIEW_HEIGHT = canvas.height;
@@ -170,6 +172,9 @@ const SCOUT_MIN_ZOOM=ZOOM*.45;
 const SAVE_KEY = "copito-adventure-save-v1";
 const DEV_SAVE_KEY = "copito-adventure-dev-save-v1";
 const ACTIVE_SAVE_KEY = DEV_ENABLED ? DEV_SAVE_KEY : SAVE_KEY;
+const saveSlot=createSaveSlot(localStorage,ACTIVE_SAVE_KEY);
+const bootHadSave=Boolean(saveSlot.read());
+let resetPending=false,entryStarted=false;
 const LEVEL_PATHS = {
   agora: "./src/assets/maps/agora/agora.tmj",
   bloque_21: "./src/assets/maps/bloque_21/bloque_21.tmj",
@@ -614,7 +619,7 @@ function updateUnlockScreen() {
 
 function loadSave() {
   try {
-    const save = JSON.parse(localStorage.getItem(ACTIVE_SAVE_KEY));
+    const save = saveSlot.read();
     if (!save) return;
     player.hasDash = Boolean(save.hasDash);
     for(const u of CAMPUS_UPGRADES)if(Array.isArray(save.collectedUpgrades)&&save.collectedUpgrades.includes(u.id))collectedUpgrades.add(u.id);
@@ -666,15 +671,15 @@ function loadSave() {
     // Old integration saved coordinates in the wrong coordinate system.
     if (!saveCheckpointId) { currentArea = "agora"; progression.world_map = progression.map_gadget = progression.backpack = false; progression.dashGateOpened = false; }
   } catch {
-    localStorage.removeItem(ACTIVE_SAVE_KEY);
+    if(saveSlot.isCurrent())localStorage.removeItem(ACTIVE_SAVE_KEY);
   }
 }
 
 function saveGame() {
+  if(resetPending||!saveSlot.isCurrent())return;
+  entryStarted=true;
   syncCompanionDashFlags();
-  localStorage.setItem(
-    ACTIVE_SAVE_KEY,
-    JSON.stringify({
+  saveSlot.write({
       hasDash: player.hasDash,
       health: player.health,
       collectedUpgrades:[...collectedUpgrades],
@@ -684,8 +689,7 @@ function saveGame() {
       checkpointId: saveCheckpointId,
       money, equippedGadget, equippedGadget2, defeatedEnemies:[...defeatedEnemies], objectHits:{...objectHits}, barrierCooldown, pebbleCooldown, collectedCoins: [...collectedCoins], foodKills, sugaCooldown,
       progression: { ...progression }, visited:[...visited], mouseMode, mistyMode, split,
-    }),
-  );
+  });
 }
 
 function showMessage(text, seconds = 2.5) {
@@ -815,7 +819,7 @@ function placeAt(point) {
   player.grounded = true; player.rootTrap=null; player.manualPogo=false; player.extraJump=false; resetActorDash(player); dropTimer = 0;
 }
 async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
-  if (!LEVEL_PATHS[area] || loadingLevel) return false;
+  if (resetPending||!saveSlot.isCurrent()||!LEVEL_PATHS[area] || loadingLevel) return false;
   loadingLevel = true;
   scentGuideTime=0;scentGuide=null;puzzleAnimations.clear();
   preloadAreaPortraits(area);
@@ -841,6 +845,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
         if (response.ok) agoraSurfaces = (await response.json()).surfaces || [];
       } catch { agoraSurfaces = []; }
     }
+    if(resetPending||!saveSlot.isCurrent())return false;
     clearCombatVisuals();
     next.objects.upgrade=upgradesFor(area);
     next.furniture=furnitureFor(area);
@@ -2003,7 +2008,7 @@ function updatePlayer(dt) {
 }
 
 function update(dt) {
-  if (paused || devConsoleVisible || introActive || activeDialogue || loadingLevel || !activeLevel) {
+  if (resetPending || paused || devConsoleVisible || introActive || activeDialogue || loadingLevel || !activeLevel) {
     syncQuickActions();
     pressed.clear();
     return;
@@ -2949,10 +2954,7 @@ document.addEventListener("fullscreenchange",()=>{
   fullscreenButton.textContent=titleFullscreenButton.textContent=text;
 });
 
-resetButton.addEventListener("click", () => {
-  localStorage.removeItem(ACTIVE_SAVE_KEY);
-  location.reload();
-});
+resetButton.addEventListener("click", () => rebootGame(true));
 
 document.querySelectorAll("[data-key]").forEach((button) => {
   const code = button.dataset.key;
@@ -2974,37 +2976,23 @@ document.querySelectorAll("[data-key]").forEach((button) => {
   button.addEventListener("pointercancel", release);
 });
 
-function resetCurrentGame() {
-  clearCombatVisuals();
-  if(activeDialogue) closeDialogue(false);
-  devMistyManual=false;
-  mistyMode=false;setBody(false);mouseMode=false;split=false;partner=null;scout=false;scentGuideTime=0;scentGuide=null;puzzleAnimations.clear();focusMouse=false;puzzleHold={};visited.clear();visited.add("agora");
-  player.x = 96;
-  player.y = 344;
-  player.vx = 0;
-  player.vy = 0;
-  collectedUpgrades.clear();player.maxHealth=5;player.health = player.maxHealth;
-  player.invulnerable = 0;
-  player.attackTimer = 0;player.attackCooldown=0;
-  resetActorDash(player);
-  player.dashCooldown = 0;
-  player.hasDash = false;
-  player.checkpointX = 96;
-  player.checkpointY = 344;
-  camera.x = 0;
-  shake = 0;
-  pressed.clear();
-  keys.clear();
-  currentArea = "agora";
-  saveCheckpointId = null; money = 0; collectedCoins.clear(); defeatedEnemies.clear();for(const id of Object.keys(objectHits))delete objectHits[id]; equippedGadget=equippedGadget2=null;shopMode=false;barrierTimer=barrierCooldown=pebbleCooldown=criticalTime=0;
-  foodKills=0; sugaCooldown=0; sugaCast=null; inventoryBox.hidden=true; worldMapBox.hidden=true;
-  professorFight=null;alcidesFight=null;securityCameras=[];levelEnemies = []; activeLevel = null; coliseoArrivalX=null; checkpointContacts.clear();
-  agoraFloor = 1; agoraControls.hidden = true;
-  player.hurtTimer=player.knockback=0;
-  Object.keys(progression).forEach((key) => {
-    progression[key] = key==="copito_scent";
-  });
+// A restart is a new document, not a partial cleanup of the old simulation.
+// This also cancels every pending map load, cutscene, cooldown and combat timer.
+function rebootGame(startImmediately=false,discardSave=true) {
+  if(resetPending)return;
+  resetPending=true;paused=true;
+  keys.clear();pressed.clear();campusAudio.stopEffects();
+  if(discardSave)saveSlot.reset();
+  const url=new URL(window.location.href);
+  url.searchParams.delete("devStart");
+  url.searchParams.delete("freshGame");
+  if(startImmediately)url.searchParams.set("freshGame","1");
+  window.location.replace(url.href);
 }
+// Another open tab of the same slot must not resurrect the previous run.
+window.addEventListener("storage",event=>{
+  if(event.key===saveSlot.epochKey&&!saveSlot.isCurrent())rebootGame(false,false);
+});
 
 function startTitleScreen() {
   initialPetAnnouncement=false;
@@ -3013,7 +3001,7 @@ function startTitleScreen() {
   titleScreenActive = true;
   paused = true;
   pauseButton.disabled = locked;
-  const hasSave = Boolean(localStorage.getItem(ACTIVE_SAVE_KEY));
+  const hasSave = Boolean(saveSlot.read());
   continueGameButton.disabled = !hasSave;
   continueGameButton.textContent = hasSave
     ? "Jugar partida anterior"
@@ -3038,13 +3026,15 @@ function returnToTitleScreen() {
 }
 
 async function enterGame(fromSave) {
-  if (locked || loadingLevel) return;
+  if (resetPending || !saveSlot.isCurrent() || locked || loadingLevel) return;
+  entryStarted=true;
   titleScreen.hidden = true;
   titleScreenActive = false;
   paused = true;
   introActive = true;
   pauseButton.disabled = false;
   const loaded = await switchLevel(currentArea, null, fromSave);
+  if(resetPending||!saveSlot.isCurrent())return;
   if (!loaded) { introActive = false; paused = false; return; }
   initialPetAnnouncement=true;
   if(currentArea==="agora"&&!progression.story_agora_intro&&playStory("farewell","story_farewell",()=>playAgoraStory("intro","story_agora_intro")))return;
@@ -3057,14 +3047,15 @@ async function enterGame(fromSave) {
 }
 
 newGameButton.addEventListener("click", () => {
-  if (locked || loadingLevel) return;
-  localStorage.removeItem(ACTIVE_SAVE_KEY);
-  resetCurrentGame();
-  enterGame(false);
+  if (locked || loadingLevel || resetPending) return;
+  // A document that has never started a run is already fully clean.
+  if(!bootHadSave&&!entryStarted&&!activeLevel&&saveSlot.isCurrent()&&!saveSlot.read()){
+    void enterGame(false);
+  }else rebootGame(true);
 });
 
 continueGameButton.addEventListener("click", () => {
-  if (locked || loadingLevel || !localStorage.getItem(ACTIVE_SAVE_KEY)) return;
+  if (locked || loadingLevel || resetPending || !saveSlot.read()) return;
   enterGame(true);
 });
 
@@ -3084,10 +3075,8 @@ document.addEventListener("click",unlockAudio,{capture:true});
 document.addEventListener("visibilitychange",updateAudio);
 
 titleResetButton.addEventListener("click", () => {
-  if (locked || loadingLevel) return;
-  localStorage.removeItem(ACTIVE_SAVE_KEY);
-  resetCurrentGame();
-  startTitleScreen();
+  if (locked || loadingLevel || resetPending) return;
+  rebootGame(false);
 });
 
 
@@ -3154,6 +3143,7 @@ if (DEV_ENABLED) {
   }
 
   function devEnableGame() {
+    entryStarted=true;
     titleScreen.hidden=true;
     titleScreenActive=false;
     locked=false;
@@ -3460,7 +3450,7 @@ if (DEV_ENABLED) {
       case "debug": {const name=rest[0],value=rest[1];if(!(name in devOverlay)||value===undefined)throw new Error("Uso: debug <hitboxes|collisions|coords|fps|state> on|off");devOverlay[name]=value==="on";return "Debug "+name+": "+(devOverlay[name]?"on":"off");}
       case "panel": devPanelTab=rest[0]||"maps";devRenderPanel();if(devUi)setDevConsoleVisible(true);return "Panel visual abierto";
       case "save": saveGame();return "Partida de prueba guardada en "+DEV_SAVE_KEY;
-      case "reset": localStorage.removeItem(DEV_SAVE_KEY);resetCurrentGame();devEnableGame();switchLevel("agora");return "Partida de prueba reiniciada";
+      case "reset": rebootGame(true);return "Reiniciando toda la partida de prueba…";
       default: throw new Error("Comando desconocido: "+command+" (usa help)");
     }
   }
@@ -3535,7 +3525,7 @@ if (DEV_ENABLED) {
     if(event.code==="F2"&&!event.repeat){
       event.preventDefault();
       if(!devUi)return;
-      if(titleScreenActive&&!activeLevel)void enterGame(Boolean(localStorage.getItem(ACTIVE_SAVE_KEY)));
+      if(titleScreenActive&&!activeLevel)void enterGame(Boolean(saveSlot.read()));
       else devEnableGame();
       setDevConsoleVisible(!devConsoleVisible);
     }
@@ -3551,5 +3541,11 @@ if (DEV_ENABLED) {
   };
 }
 
-// The date-gate shortcut skips the title, but follows the usual game entry and narrative.
-if (DEV_START && titleScreenActive) void enterGame(Boolean(localStorage.getItem(ACTIVE_SAVE_KEY)));
+// The restart's auto-start flag is one-shot: regular reloads return to the
+// title, and bookmarks cannot silently erase an existing save.
+if(FRESH_START){
+  const url=new URL(window.location.href);
+  url.searchParams.delete("freshGame");
+  window.history?.replaceState(null,"",url.href);
+  if(titleScreenActive&&!saveSlot.read())void enterGame(false);
+}else if(DEV_START&&titleScreenActive)void enterGame(Boolean(saveSlot.read()));

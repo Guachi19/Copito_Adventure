@@ -53,7 +53,7 @@ En la partida normal, las herramientas siguen desactivadas durante el juego. El 
 | `debug state on\|off` | Muestra vida, velocidades y estado interno. |
 | `panel <maps\|checkpoints\|events\|combat>` | Abre y selecciona una pestaña del panel visual. |
 | `save` | Guarda la partida de prueba independiente. |
-| `reset` | Reinicia por completo la partida de prueba. |
+| `reset` | Reinicia por completo la partida de prueba y recarga el juego desde el comienzo. No afecta la partida normal ni el volumen. |
 
 Los comandos no distinguen mayúsculas/minúsculas solo por coincidencia exacta; las áreas válidas son:
 `agora`, `bloque_21`, `bloque_20`, `bloque_14`, `coliseo`, `intercampus`, `bloque_16` y `bloque_19`.
