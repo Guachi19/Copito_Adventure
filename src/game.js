@@ -1,6 +1,7 @@
 import * as gifts from "./postgame/keepsakes.js?v=1";
 import * as cafe from "./postgame/cafe.js?v=1";
-import {restTimer,drawPet,stroll,drawStroll} from "./postgame/moments.js?v=1";
+import {restTimer,drawPet,playOffset,stroll,drawStroll} from "./postgame/moments.js?v=2";
+import {drawRest,packDrop} from "./postgame/rest.js?v=1";
 import {raceStatus,START_X,DIVE_TIME,RACERS,racerUnlocked,advanceDoors} from "./postgame/challenges.js?v=3";
 import {MISSIONS,missionById,missionForArea,missionUnlocked,TASK_LABELS,createMissionRun,createMissionLevel,missionReady,hitMissionRelay} from "./postgame/missions.js?v=3";
 import {drawMissionAsset,drawMissionWorld,drawMissionMarkers,preloadMissionArt,drawRaceProgress,drawCheckpoint,drawExit,drawExiting,preloadExit,EXIT_SECONDS} from "./postgame/scenery.js?v=3";
@@ -2486,9 +2487,10 @@ function drawWorld() {
   if(exitMotion)drawExiting(ctx,exitMotion);
   else{
     if(walkPair&&walkPair.level===activeLevel)drawStroll(ctx,walkPair);
-    const duo=drawPet(ctx,player,actorId(player),drawPlayer,partner,progression.suga&&!sugaCast&&!inPool());
+    if(actorId(player)==="copito"&&progression.suga&&!sugaCast&&player.rest>17)drawRestingSuga();
+    drawPet(ctx,player,drawPlayer);
     drawSuga();
-    if(partner&&!duo)drawPet(ctx,partner,actorId(partner),()=>drawMouse(partner));
+    if(partner)drawPet(ctx,partner,()=>drawMouse(partner));
   }
   if(!scout)drawScentArrow(ctx,scentActor(),scentGuide,deltaX,scentGuideTime);
   for(const f of combatEffects.filter(f=>f.type!=="dash")){
@@ -2744,6 +2746,8 @@ function drawPogo(a){
 }
 function drawMouse(a){
   const id=actorId(a);
+  const offset=playOffset(a,a===player?partner:player,a===player);
+  ctx.save();ctx.translate(offset.x,offset.y);
   const state=a.hurtTimer>0?"hurt":a.dashTimer>0?"dash":a.attackTimer>0||a.circuitWork>0?"attack":!a.grounded?(a.vy<0?"jump":"fall"):Math.abs(a.vx)>12?"walk":"idle";
   const im=mouseSprites[id][state];
   if(a.rootTrap)drawRootedSprite(ctx,a,id,mouseSprites[id].hurt,mouseSprites[id].idle);
@@ -2763,14 +2767,27 @@ function drawMouse(a){
   const w=28, x=centerX(a)-w/2, y=a.y-9;
   ctx.fillStyle="#27303e";ctx.fillRect(x,y,w,3);
   ctx.fillStyle="#f06b82";ctx.fillRect(x,y,w*player.health/player.maxHealth,3);
-  ctx.textAlign="left";
+  ctx.restore();
+}
+function drawRestingSuga(){
+  if(!sugaWalkSprite.complete||!sugaWalkSprite.naturalWidth)return;
+  const time=player.rest-17;
+  const x=centerX(player)-37*player.facing,y=player.y+player.height;
+  ctx.save();ctx.translate(x,y);ctx.scale(-player.facing,1+.026*Math.sin(time*3));
+  ctx.globalAlpha*=Math.min(1,time*3);
+  if(!drawRest(ctx,"suga",sugaWalkSprite,time+15,-24,-36,48,40)){
+    ctx.drawImage(sugaWalkSprite,0,0,96,80,-24,-36,48,40);
+  }
+  ctx.restore();
 }
 function drawPlayer() {
   if(inPool()&&sideRun.racer==="suga"){
     const im=player.manualPogo?sugaPogoSprite:sugaWalkSprite;
     const frame=player.grounded&&Math.abs(player.vx)<1?0:Math.floor(performance.now()/(player.dashTimer>0?55:105))%4;
     ctx.save();ctx.translate(centerX(player),player.y+player.height);ctx.scale(-player.facing,1);
-    if(im.complete&&im.naturalWidth)ctx.drawImage(im,frame*96,0,96,80,-30,-48,60,50);
+    if(im.complete&&im.naturalWidth&&!drawRest(ctx,"suga",im,player.rest,-30,-48,60,50)){
+      ctx.drawImage(im,frame*96,0,96,80,-30,-48,60,50);
+    }
     ctx.restore();return;
   }
   if(mouseMode){drawMouse(player);return;}
@@ -2785,7 +2802,9 @@ function drawPlayer() {
     ctx.globalAlpha=a.invulnerable>0&&Math.floor(a.invulnerable*12)%2?.55:1;
     if(im.complete&&im.naturalWidth>=96){
       const count=Math.max(1,Math.floor(im.naturalWidth/96)),frame=state==="attack"?Math.max(0,Math.min(count-1,Math.floor((.24-a.attackTimer)/.24*count))):Math.floor(performance.now()/100)%count;
-      ctx.drawImage(im,frame*96,0,96,80,-30,-50,60,50);
+      if(state!=="idle"||!drawRest(ctx,"misty",im,a.rest,-30,-50,60,50)){
+        ctx.drawImage(im,frame*96,0,96,80,-30,-50,60,50);
+      }
     }else{ctx.fillStyle="#cbb9e1";ctx.fillRect(-11,-26,22,26);}
     ctx.restore();return;
   }
@@ -2794,7 +2813,9 @@ function drawPlayer() {
   ctx.scale(player.facing, 1);
   ctx.globalAlpha = player.invulnerable > 0 && Math.floor(player.invulnerable * 12) % 2 ? 0.35 : 1;
 
-  if (!copitoAnimator.draw(ctx, player)) {
+  const scale=player.height/56;
+  const sleeping=copitoAnimator.state==="idle"&&drawRest(ctx,"copito",spriteCopito,player.rest,-40*scale,0,80*scale,player.height);
+  if (!sleeping&&!copitoAnimator.draw(ctx, player)) {
     ctx.fillStyle = "#f6f8ff";
     ctx.beginPath();
     ctx.roundRect(-player.width / 2, 0, player.width, player.height, 10);
@@ -2802,7 +2823,7 @@ function drawPlayer() {
   }
 
   if (progression.backpack && backpackOverlay.complete && backpackOverlay.naturalWidth) {
-    ctx.drawImage(backpackOverlay, -15, 4, 15, 15);
+    ctx.drawImage(backpackOverlay, -15, 4+(sleeping?packDrop(player.rest,player.height):0), 15, 15);
   }
 
   ctx.restore();

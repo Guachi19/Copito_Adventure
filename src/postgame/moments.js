@@ -1,7 +1,7 @@
 import {pose} from "./keepsakes.js?v=1";
 
 export function restTimer(a,dt){
-  const idle=a.grounded&&Math.abs(a.vx)<1&&!a.strike&&!a.rootTrap&&
+  const idle=a.grounded&&Math.abs(a.vx)<1&&!a.strike&&!a.rootTrap&&!(a.circuitWork>0)&&
     ![a.hurtTimer,a.throwTimer,a.dashTimer,a.attackTimer,a.pogoTimer].some(t=>t>0);
   a.rest=idle?(a.rest||0)+dt:0;
 }
@@ -10,19 +10,20 @@ function breathing(c,x,y,t,draw){
   c.save();c.translate(x,y);c.scale(1-(breath-1)*.45,breath);c.translate(-x,-y);
   draw();c.restore();
 }
-export function drawPet(c,a,id,draw,other,withSuga){
-  if(!a.rest||a.rootTrap||a.strike||a.hurtTimer>0){draw();return false;}
-  const x=a.x+a.width/2,y=a.y+a.height,t=a.rest-15;
-  const duo=id==="misky"&&other?.rest>=15&&Math.abs(other.x-a.x)<40&&Math.abs(other.y-a.y)<5;
-  const strip=duo?"play":({copito:"nap",misty:"groom",suga:"pout"})[id];
-  if(t>=0&&strip){
-    const frame=id==="copito"?Math.min(3,Math.floor(t*3)):[0,1,2,3,2,1][Math.floor(t*3)%6];
-    const w=duo?54:id==="copito"?52:44;
-    if(withSuga&&id==="copito"&&t>2)pose(c,"pout",Math.floor(t*2)%4,4,x-43*a.facing,y,41,41,a.facing);
-    const center=duo?(x+other.x+other.width/2)/2:x;
-    if(pose(c,strip,frame,4,center,y,w,w+1.3*Math.sin(t*3),a.facing))return duo;
-  }
-  breathing(c,x,y,a.rest,draw);return false;
+export function drawPet(c,a,draw){
+  if(!a.rest||a.rootTrap||a.strike||a.hurtTimer>0){draw();return;}
+  breathing(c,a.x+a.width/2,a.y+a.height,a.rest,draw);
+}
+
+// Use each mouse's own sprite and keep both nameplates and life bars visible.
+export function playOffset(a,other,primary){
+  const t=Math.min(a.rest||0,other?.rest||0)-15;
+  if(t<=0||Math.abs(other.x-a.x)>=40||Math.abs(other.y-a.y)>=5)return {x:0,y:0};
+  const side=Math.sign(a.x-other.x)||(primary?-1:1);
+  const spread=Math.max(0,(46-Math.abs(other.x-a.x))/2);
+  const phase=(t+(primary?0:1))%2;
+  const hop=phase<.45?4*phase*(.45-phase)/(.45*.45):0;
+  return {x:side*spread*Math.min(1,t*3),y:-7*hop};
 }
 
 // Cosmetic only. A turn on the same floor never reverses the couple's route.
