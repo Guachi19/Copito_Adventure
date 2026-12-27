@@ -1,4 +1,3 @@
-import {portraitMotion,preloadPortraitSpeech} from "./portraitMotion.js?v=2";
 // Keep source art intact; use small versions for the in-game dialogue cards.
 import {optimizedPortraits} from "../data/optimizedPortraits.js";
 
@@ -17,7 +16,6 @@ export function displayPortraitUrl(source){
 export function preloadPortrait(source){
   if(!source)return;
   const url=displayPortraitUrl(source);
-  void preloadPortraitSpeech(url);
   if(cache.has(url))return cache.get(url).ready;
   const image=new Image();
   image.decoding="async";
@@ -44,16 +42,14 @@ export function preloadDialoguePortraits(cards){
 // the newest request after decoding. Closing the dialogue cancels pending UI.
 export function createPortraitPresenter(image,box){
   let revision=0,displayed=null;
-  const motion=portraitMotion(image);
   const host=image.parentElement||image;
-  const hide=()=>{motion.stop();image.style.visibility="hidden";};
+  const hide=()=>{image.style.visibility="hidden";image.style.opacity="";};
   function clear(group=false){
     revision++;displayed=null;
     hide();image.hidden=group;
     box.classList.remove("portrait-fallback");
   }
-  function show(source,alt,line){
-    motion.speak(line);
+  function show(source,alt){
     const url=displayPortraitUrl(source),request=++revision;
     image.alt=alt;
     if(displayed===url&&url&&image.style.visibility==="visible")return;
@@ -64,7 +60,6 @@ export function createPortraitPresenter(image,box){
       if(request!==revision)return;
       displayed=loaded;image.style.visibility="visible";
       if(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
-        motion.play(loaded);
         host.animate?.([{opacity:0,translate:"-11px 6px"},{opacity:1,translate:"0 0"}],
           {duration:275,easing:"cubic-bezier(.18,.72,.25,1)"});
       }

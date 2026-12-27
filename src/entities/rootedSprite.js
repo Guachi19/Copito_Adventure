@@ -151,8 +151,8 @@ export function drawRootedSprite(ctx,actor,id,hurtImage,idleImage,backpack=null)
   ctx.scale(trap?.side||actor.facing,1);
   if(reeling&&actor.grounded&&Math.abs(actor.vx)>8){
     const x=actor.width/2+2+(beat%3)*2;
-    ctx.fillStyle=flashing?"#cb3940":"#ae9572";ctx.fillRect(x,-1,3,1);
-    ctx.fillStyle=flashing?"#ff7368":"#d4bd98";ctx.fillRect(x+4,-2-(beat%2),2,1);
+    ctx.fillStyle="#ae9572";ctx.fillRect(x,-1,3,1);
+    ctx.fillStyle="#d4bd98";ctx.fillRect(x+4,-2-(beat%2),2,1);
   }
   ctx.translate(pulse*scale,bob*scale);
   ctx.rotate((reeling ? .075 : .025)+pulse*.035);

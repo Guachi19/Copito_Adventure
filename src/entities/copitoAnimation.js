@@ -26,7 +26,7 @@ function ready(image, spec) {
 }
 
 function selectState(player) {
-  if (player.invulnerable > 0) return "hurt";
+  if (player.hurtTimer > 0) return "hurt";
   if (player.attackTimer > 0) return "attack";
   if (player.dashTimer > 0) return "dash";
   if (!player.grounded) return player.vy < 0 ? "jump" : "fall";
