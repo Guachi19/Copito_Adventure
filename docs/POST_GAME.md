@@ -1,5 +1,5 @@
 # Encargos, nuevas zonas y post-game
-Rama de prueba: `post-game`. La historia principal y sus permisos no cambian.
+Rama de prueba: `post-game`. El reencuentro final también habilita la ruta de Intercampus en partidas anteriores.
 
 ## Acceso
 
@@ -36,11 +36,34 @@ Las transiciones ilustradas incluyen las cinco zonas nuevas y muestran la lista 
 
 Al reencontrarse con Xamantha se abre el resumen final; puedes seguir explorando y verlo nuevamente desde el menú. Los contadores son del guardado actual. Las misiones se guardan como recompensas y progreso independiente; al abandonar se restaura el bloque y checkpoint de origen. Las estadísticas históricas anteriores a su implementación no se pueden reconstruir.
 
+## Secretos y joyero
+
+Busca destellos a ras del suelo en el Ágora, el Coliseo y los bloques 14, 16, 20 y 21. Acércate con la mascota en el suelo y pulsa **E**. Con los dos ratones separados, reúne al equipo junto al destello. En el interior puedes saltar por las repisas y pulsar **E** junto al cofre. La puerta izquierda devuelve al punto de entrada. Al continuar una partida guardada en una sala, la mascota vuelve al checkpoint del bloque y conserva los hallazgos.
+
+En el Bloque 20, Doña Luz sirve arepas y persigue a las mascotas para abrazarlas. Fíjate en dónde apunta antes de que se lance. Puedes esquivar o hacer parry. Si gana, podrás volver a desafiarla. Si ganas, abre el cofre y llévale el anillo a Xamantha.
+
+El collar de cuarzo también se obtiene en Artes. Cada pieza tiene un solo espacio en el joyero. El accesorio nuevo aparece en los retratos habituales y felices de Xamantha. Las expresiones especiales y el traje de piscina se conservan.
+
+Tras vencer a Alcides y reencontrarte con Xamantha, pulsa **E** en el último bus de Intercampus. En la habitación, **E** junto al joyero alterna entre los seis accesorios que hayas conseguido y **E** junto a Xamantha muestra el retrato elegido. La selección se guarda.
+
+Julián y Xamantha acompañan a la mascota de la mano en recorridos sin sus personajes fijos. Esperan si vuelves sobre tus pasos. Las mascotas tienen animaciones de descanso tras 15 segundos de quietud.
+
+## Combinaciones de dos bolsillos
+
+| Equipo | Acción |
+|---|---|
+| Minidrón + EMP | Despega con **Z** y pulsa **1** para emitir el pulso desde el minidrón. |
+| Carro RC + EMP | Lanza el carro con **G** y pulsa **1** antes de que choque. |
+| Imán + pedrada | Acierta con **X** o haz parry con la piedra para recuperar 0,8 segundos de recarga. |
+
+La EMP conserva su alcance y recarga. Si no hay un vehículo activo el pulso parte de la mascota.
+
 ## Pruebas
 
 ```sh
 node tests/postgame_regression.mjs
 node tests/postgame_game_regression.mjs
+node tests/keepsakes_regression.mjs
 ```
 
 Las pruebas ejecutan lógica de colisiones, desbloqueo, rutas, recompensas y el juego con un DOM simulado. La prueba de integración recorre la biblioteca y la carrera completa usando los controles del juego.
