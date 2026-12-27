@@ -241,3 +241,9 @@ Desde el menú de título, **Tutorial** abre un patio de entrenamiento (`?tutori
 ## Campus exterior caminable
 
 Las puertas interiores llevan a una vista superior del campus El Volador. Usa WASD o flechas para mover a Copito y E frente a una entrada para entrar. La vista muestra únicamente Ágora, bloques 14/16/19/20/21, Coliseo e Intercampus; M muestra el mismo diseño desde el mapa plegable. Los permisos de acceso se comprueban al entrar (comida, llave, manilla, pista, ruta Intercampus y permiso del Bloque 19). Los diálogos de llegada al 21, final del 21 y sugerencia del Coliseo se mantienen. No se concede ninguna habilidad ni permiso por caminar. Puedes regresar a la puerta de origen y guardar en el exterior. La distribución, puertas, colisiones y permisos se centralizan en `src/world/campusExterior.js`; añadir un edificio requiere también integrar su mapa interior. Con herramientas de desarrollo, `tp campus` abre el exterior desde el bloque cargado sin desbloquear edificios.
+
+## Encargos y post-game
+
+Pulsa **N** o abre **Menú → Encargos de profesores** para acceder a tres mapas opcionales desde el principio. Completa sus obstáculos con las habilidades reales y elimina a todos los robots para conseguir recuerdos, monedas, mejoras y el carro RC. La tienda de Julián cobra 100 monedas por gadget; el carro RC se obtiene en Planos perdidos y se usa con **G** cuando está equipado. Los accesos a los bloques tienen una transición ilustrada según las mascotas rescatadas. La reunión final abre las estadísticas y permite seguir explorando.
+
+Detalles de uso, guardado y pruebas: [docs/POST_GAME.md](docs/POST_GAME.md).

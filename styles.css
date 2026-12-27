@@ -996,3 +996,43 @@ button.inventory-slot:hover { border-color:#477a66; background:#e6edd2; }
 .shop-open .shop-julian img{width:100%;height:auto;max-height:280px;object-fit:contain;image-rendering:pixelated;background:#34443d;border:3px solid #c6a36a;border-radius:4px}
 .shop-open .inventory-grid,.shop-open #gadget-info{grid-column:2}
 @media(max-width:500px){.shop-open .inventory-content{grid-template-columns:minmax(95px,32%) minmax(0,1fr);column-gap:8px}.shop-open .inventory-grid{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}.shop-open .shop-julian img{max-height:180px}}
+
+
+/* In-game illustrated transitions, professor contracts and final result. */
+.entry-cinematic[hidden],.postgame-modal[hidden],.victory-dashboard[hidden]{display:none!important}
+.entry-cinematic,.postgame-modal,.victory-dashboard{position:absolute;inset:0;z-index:80;overflow:hidden;color:#fff0ce;background:#152826}
+.entry-scene,.entry-backdrop{position:absolute;inset:0;overflow:hidden}
+.entry-backdrop{background-size:cover;background-position:center;image-rendering:pixelated}
+.entry-running .entry-backdrop{animation:entry-zoom 2.6s ease-out both}
+.entry-party{position:absolute;display:flex;align-items:flex-end;justify-content:center;gap:1%;left:4%;right:4%;bottom:14%;height:39%;filter:drop-shadow(3px 8px 4px #121d2080)}
+.entry-pet{height:75%;max-width:22%;object-fit:contain;object-position:bottom;image-rendering:pixelated}
+.entry-copito{height:100%}.entry-misky,.entry-algodon{height:39%;max-width:11%}
+.entry-running .entry-party{animation:entry-party 2.6s ease-out both}
+.entry-caption{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,#151915ed);padding:4% 4% 2.6%;font-family:system-ui,sans-serif;text-shadow:2px 2px #282620}
+.entry-caption h2{font-size:clamp(18px,4vw,42px);margin:0;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.entry-caption p{margin:0 0 5px;font-size:clamp(10px,1.5vw,16px);text-transform:uppercase;letter-spacing:.12em}
+.entry-caption progress{width:100%;height:8px;accent-color:#f5c96c;display:block;border:0;background:#6c6047}
+.entry-caption progress::-webkit-progress-bar{background:#6c6047}.entry-caption progress::-webkit-progress-value{background:#f5c96c}
+#entry-skip{position:absolute;right:2%;top:3%;color:#fff0ce;background:#192827d9;border:1px solid #dbb56d;padding:7px 12px;font-weight:700}
+@keyframes entry-zoom{from{transform:scale(1)}to{transform:scale(1.055)}}
+@keyframes entry-party{from{transform:translateY(3%) scale(.95);opacity:0}20%{opacity:1}to{transform:translateY(0) scale(1.02);opacity:1}}
+.postgame-modal{display:grid;place-items:center;background:#14221fdc;padding:2.5%;box-sizing:border-box}
+.postgame-card{background:#233b35;border:2px solid #bc995c;border-radius:8px;padding:3%;max-height:100%;width:min(100%,760px);overflow:auto;box-sizing:border-box}
+.postgame-card header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.postgame-card h2,.postgame-card h3{margin:0;color:#f9dba3}.postgame-card h2{font-size:clamp(17px,2.5vw,27px)}.postgame-card h3{font-size:15px;margin:14px 0 8px}
+.postgame-card button,.victory-results button{background:#bd944b;color:#172a24;border:1px solid #e8ca83;border-radius:4px;padding:7px 11px;font-weight:800;cursor:pointer}
+.postgame-card button:disabled{opacity:.55;cursor:default}
+.mission-card{background:#304842;padding:10px 12px;border-left:3px solid #d5ad6b;margin:8px 0;display:grid;gap:5px}
+.mission-card h3{margin:0}.mission-card p{margin:0;font-size:13px;line-height:1.4}.mission-card small{color:#d8c3a0}.mission-card button{justify-self:start}
+.reward-icons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.reward-icons img{width:45px;height:45px;object-fit:contain;image-rendering:pixelated}.reward-icons img.locked{filter:grayscale(1);opacity:.35}
+.dragon-card img{width:100%;display:block;max-height:calc(100% - 40px);object-fit:contain}.dragon-card{max-width:850px}
+.victory-dashboard{display:grid;grid-template-columns:54% 46%;background:#102a24}
+.victory-art{background:url("./src/assets/postgame/victory.webp") center/cover no-repeat;image-rendering:pixelated}
+.victory-results{padding:4%;overflow:auto;display:flex;flex-direction:column;justify-content:center;gap:7px;box-sizing:border-box}
+.victory-results h2{text-align:center;color:#f6d48d;text-transform:uppercase;font-size:clamp(15px,2.9vw,30px);line-height:1.04;margin:0 0 6px;letter-spacing:.04em}
+.victory-results dl{margin:0 0 5px;display:grid;gap:2px}
+.victory-results dl div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #7c79524d;padding:3px 0;font-size:clamp(10px,1.5vw,15px)}
+.victory-results dd{margin:0;font-variant-numeric:tabular-nums;font-weight:800;color:#ffdda0}
+#victory-title-menu{background:transparent;color:#f6d48d}
+@media(prefers-reduced-motion:reduce){.entry-running .entry-backdrop,.entry-running .entry-party{animation:none}}
+@media(max-width:500px){.victory-dashboard{grid-template-columns:40% 60%}.victory-results{justify-content:flex-start;gap:4px}.victory-results dl div{padding:1px 0}.victory-results button{padding:4px;font-size:11px}}

@@ -12,11 +12,11 @@ export function meleeHitbox(actor,mouse){
   };
 }
 const center=a=>({x:a.x+a.width/2,y:a.y+a.height/2});
-export function createPebble(actor,aim,support){
+export function createPebble(actor,aim,support,range=PEBBLE_RANGE){
   const origin=center(actor),direction=actor.facing;
-  const end={x:origin.x+direction*PEBBLE_RANGE,y:aim?.y??origin.y};
-  if(aim){const span=Math.abs(aim.x-origin.x);if(span>1)end.y=origin.y+(aim.y-origin.y)*PEBBLE_RANGE/span;}
-  return {x:origin.x,y:origin.y,origin,end,direction,feet:support.y,support:{x:support.x,y:support.y,width:support.width},age:0,distance:0,done:false};
+  const end={x:origin.x+direction*range,y:aim?.y??origin.y};
+  if(aim){const span=Math.abs(aim.x-origin.x);if(span>1)end.y=origin.y+(aim.y-origin.y)*range/span;}
+  return {x:origin.x,y:origin.y,origin,end,direction,feet:support.y,support:{x:support.x,y:support.y,width:support.width},age:0,distance:0,range,done:false};
 }
 export function stepPebble(p,dt,enemies,surfaces,hazards=[]){
   if(p.done)return null;
@@ -24,8 +24,9 @@ export function stepPebble(p,dt,enemies,surfaces,hazards=[]){
   const active=Math.max(0,p.age-THROW_WINDUP)-Math.max(0,age-THROW_WINDUP);
   if(!active)return null;
   const from={x:p.x,y:p.y};
-  p.distance=Math.min(PEBBLE_RANGE,p.distance+active*PEBBLE_SPEED);
-  const k=p.distance/PEBBLE_RANGE;
+  const range=p.range||PEBBLE_RANGE;
+  p.distance=Math.min(range,p.distance+active*PEBBLE_SPEED);
+  const k=p.distance/range;
   const intended={x:p.origin.x+(p.end.x-p.origin.x)*k,y:p.origin.y+(p.end.y-p.origin.y)*k};
   const end=clipLaser(from,intended,surfaces);
   let target=null,nearest=Math.hypot(end.x-from.x,end.y-from.y)+.00001;
@@ -47,7 +48,7 @@ export function stepPebble(p,dt,enemies,surfaces,hazards=[]){
     return {parry:clash.hazard};
   }
   p.x=target?intended.x:end.x;p.y=target?intended.y:end.y;
-  p.done=Boolean(target)||end.blocked||p.distance>=PEBBLE_RANGE;
+  p.done=Boolean(target)||end.blocked||p.distance>=range;
   return target;
 }
 export function drawSlash(ctx,f){

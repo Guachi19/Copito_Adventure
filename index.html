@@ -9,7 +9,7 @@
     />
     <title>Copito Adventure</title>
     <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/ui/xamantha_butterfly.png" />
-    <link rel="stylesheet" href="./styles.css?v=43" />
+    <link rel="stylesheet" href="./styles.css?v=59" />
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
     <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
     <link rel="stylesheet" href="./src/tutorial/training.css?v=1" />
@@ -57,7 +57,7 @@
             <img src="./src/assets/items/map_gadget.png" alt=""><span>Mapa <kbd>M</kbd></span>
           </button>
           <button id="quick-food" type="button" title="Comer (H)" hidden>
-            <span class="food-icon" aria-hidden="true">♥</span><span>Comida <kbd>H</kbd><small id="food-status">0/5</small></span>
+            <img src="./src/assets/postgame/food.webp" alt=""><span>Comida <kbd>H</kbd><small id="food-status">0/5</small></span>
           </button>
           <button id="quick-suga" class="recharge" type="button" title="Invocar a Suga (F)" hidden>
             <img src="./src/assets/sprites/gata_idle.png" alt=""><span><span id="suga-name">Suga</span> <kbd>F</kbd><small id="suga-status">Lista</small></span>
@@ -67,6 +67,7 @@
           </button>
           <button id="quick-pebble" type="button" class="action-icon recharge" title="Pedrada (X)" hidden><kbd>X</kbd></button>
           <button id="quick-pebble-algodon" type="button" class="action-icon recharge" title="Pedrada de Algodón (Y)" hidden><kbd>Y</kbd></button>
+          <button id="quick-rc-car" type="button" title="Carro RC (G)" hidden><img src="./src/assets/postgame/rc_car.webp" alt=""><span>Carro RC <kbd>G</kbd><small id="rc-status">Listo</small></span></button>
           <button id="quick-barrier" type="button" class="action-icon recharge barrier-icon" title="Barrera (B)" hidden><kbd>B</kbd></button>
           <button id="quick-scout" class="action-icon scent-icon" type="button" hidden>Olfato (Q)</button>
           <button id="scout-zoom-out" type="button" data-key="Minus" title="Alejar mapa (−)" hidden>−</button><button id="scout-zoom-in" type="button" data-key="Equal" title="Restaurar zoom (+)" hidden>+</button>
@@ -93,7 +94,7 @@
             <div class="inventory-content"><div id="shop-julian" class="shop-julian" hidden><img src="./src/assets/portraits/julian_excited.png" alt="Julián"><span>Julián</span></div>
             <div class="inventory-grid">
               <button id="inventory-map" type="button" class="inventory-slot" hidden><img src="./src/assets/items/map_gadget.png" alt=""><strong>Mapa plegable</strong><span>Abrir mapa · M</span></button>
-              <button id="inventory-food" type="button" class="inventory-slot" hidden><span class="food-icon">♥</span><strong>Ración de comida</strong><span id="inventory-food-status">0/5</span></button>
+              <button id="inventory-food" type="button" class="inventory-slot" hidden><img src="./src/assets/postgame/food.webp" alt=""><strong>Ración de comida</strong><span id="inventory-food-status">0/5</span></button>
               <div id="inventory-bracelet" class="inventory-slot" hidden><img class="bracelet-icon" src="./src/assets/items/xamantha_bracelet.png" alt="Manilla lila trenzada con cuentas XKHC"><strong>Manilla lila</strong></div>
               <div id="inventory-xamantha-backpack" class="inventory-slot" hidden><img src="./src/assets/items/xamantha_backpack.png" alt=""><strong>Mochila de Xamantha</strong></div>
               <div id="inventory-nachito" class="inventory-slot" hidden><img src="./src/assets/items/nachito.webp" alt=""><strong>Nachito</strong><small>Esto pondrá muy feliz a Xama</small></div>
@@ -102,6 +103,7 @@
               <button id="gadget-long_dash" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/long_dash.png" alt=""><strong id="gadget-name-long_dash"></strong><small id="gadget-desc-long_dash"></small><span id="gadget-status-long_dash"></span></button>
               <button id="gadget-wall_grip" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/wall_grip.png" alt=""><strong id="gadget-name-wall_grip"></strong><small id="gadget-desc-wall_grip"></small><span id="gadget-status-wall_grip"></span></button>
               <button id="gadget-pebble" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/pebble.png" alt=""><strong id="gadget-name-pebble"></strong><small id="gadget-desc-pebble"></small><span id="gadget-status-pebble"></span></button>
+              <button id="gadget-rc_car" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/postgame/rc_car.webp" alt=""><strong id="gadget-name-rc_car"></strong><small id="gadget-desc-rc_car"></small><span id="gadget-status-rc_car"></span></button>
               <button id="gadget-barrier" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/barrier.png" alt=""><strong id="gadget-name-barrier"></strong><small id="gadget-desc-barrier"></small><span id="gadget-status-barrier"></span></button>
             </div>
             <p id="gadget-info" role="status" aria-live="polite"></p></div>
@@ -165,6 +167,8 @@
             <button id="save-button" type="button">Guardar partida</button>
             <button id="fullscreen-button" type="button">Pantalla completa</button>
             <button id="open-world-map" type="button">Mapa El Volador</button>
+            <button id="open-side-missions" type="button">Encargos de profesores (N)</button>
+            <button id="open-victory" type="button" hidden>Resumen de aventura</button>
             <div class="sound-control">
               <label for="sound-volume">Sonido</label>
               <input id="sound-volume" type="range" min="0" max="100" value="70">
@@ -174,6 +178,49 @@
             <button id="reset-button" class="reset-button" type="button">Resetear partida</button>
           </div>
         </div>
+        <div id="entry-cinematic" class="entry-cinematic" role="status" aria-live="polite" hidden>
+          <div class="entry-scene"><div class="entry-backdrop"></div><div class="entry-party"></div></div>
+          <div class="entry-caption"><h2 id="entry-title"></h2><p>Entrando...</p><progress max="100" value="0" aria-label="Carga de mapa"></progress></div>
+          <button id="entry-skip" type="button">Omitir</button>
+        </div>
+        <section id="side-board" class="postgame-modal" role="dialog" aria-modal="true" aria-labelledby="mission-title" hidden>
+          <div class="postgame-card"><header><h2 id="mission-title">Encargos de profesores</h2><button id="close-side-board" type="button">Volver</button></header>
+            <div id="side-mission-list"></div><button id="leave-side-mission" type="button" hidden>Abandonar encargo y regresar</button>
+            <section id="side-collection"><h3>Recuerdos y recompensas</h3><div class="reward-icons">
+              <img id="reward-car" src="./src/assets/postgame/rc_car.webp" alt="Carro RC" title="Carro RC">
+              <img id="reward-quartz" src="./src/assets/postgame/quartz.webp" alt="Collar de cuarzo" title="Collar de cuarzo para Xamantha">
+              <img id="reward-watch" src="./src/assets/postgame/stopwatch.webp" alt="Mejora de recarga" title="Recarga de ataque y Suga">
+              <img id="reward-sling" src="./src/assets/postgame/slingshot.webp" alt="Mejora de alcance" title="Alcance de pedrada">
+              <button id="open-dragon-art" type="button" hidden>Ver ilustración: Jinetes del viento</button>
+            </div></section>
+          </div>
+        </section>
+        <section id="dragon-art-panel" class="postgame-modal" role="dialog" aria-modal="true" aria-label="Ilustración exclusiva" hidden>
+          <div class="postgame-card dragon-card"><header><h2>Jinetes del viento</h2><button id="close-dragon-art" type="button">Volver</button></header>
+            <img src="./src/assets/postgame/xamantha_dragon.webp" alt="Xamantha y Copito como jinete y dragón, al atardecer">
+          </div>
+        </section>
+        <section id="victory-dashboard" class="victory-dashboard" role="dialog" aria-modal="true" aria-labelledby="victory-title" hidden>
+          <div class="victory-art"></div><div class="victory-results">
+            <h2 id="victory-title">¡Aventura completada!</h2>
+            <dl>
+              <div><dt>Tiempo</dt><dd data-result="time"></dd></div>
+              <div><dt>Jefes</dt><dd data-result="bosses"></dd></div>
+              <div><dt>Enemigos</dt><dd data-result="enemies"></dd></div>
+              <div><dt>Muertes</dt><dd data-result="deaths"></dd></div>
+              <div><dt>Parries</dt><dd data-result="parries"></dd></div>
+              <div><dt>Pogos</dt><dd data-result="pogos"></dd></div>
+              <div><dt>Exploración</dt><dd data-result="areas"></dd></div>
+              <div><dt>Corazones</dt><dd data-result="hearts"></dd></div>
+              <div><dt>Mejoras</dt><dd data-result="powers"></dd></div>
+              <div><dt>Gadgets</dt><dd data-result="gadgets"></dd></div>
+              <div><dt>Encargos</dt><dd data-result="missions"></dd></div>
+              <div><dt>Monedas</dt><dd data-result="coins"></dd></div>
+            </dl>
+            <button id="victory-continue" type="button">Seguir explorando</button>
+            <button id="victory-title-menu" type="button">Menú principal</button>
+          </div>
+        </section>
         <div id="unlock-screen" class="unlock-screen" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
           <div class="unlock-card">
             <p class="unlock-snow">❄</p>
@@ -229,6 +276,7 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=58"></script>
+    <script type="module" src="./src/game.js?v=59"></script>
   </body>
 </html>
+
