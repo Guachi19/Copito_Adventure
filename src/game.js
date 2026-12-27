@@ -5,7 +5,7 @@ import * as cafe from "./postgame/cafe.js?v=2";
 import {restTimer,drawPet,playOffset,stroll,drawStroll} from "./postgame/moments.js?v=2";
 import {drawRest,packDrop} from "./postgame/rest.js?v=1";
 import {raceStatus,START_X,DIVE_TIME,RACERS,racerUnlocked,advanceDoors} from "./postgame/challenges.js?v=3";
-import {MISSIONS,missionById,missionForArea,missionUnlocked,TASK_LABELS,createMissionRun,createMissionLevel,missionReady,hitMissionRelay} from "./postgame/missions.js?v=3";
+import {MISSIONS,missionById,missionForArea,missionUnlocked,TASK_LABELS,createMissionRun,createMissionLevel,missionReady,hitMissionRelay} from "./postgame/missions.js?v=4";
 import {drawMissionAsset,drawMissionWorld,drawMissionMarkers,preloadMissionArt,drawRaceProgress,drawCheckpoint,drawExit,drawExiting,preloadExit,EXIT_SECONDS} from "./postgame/scenery.js?v=4";
 import {createRcCar,stepRcCar,RC_DAMAGE,RC_COOLDOWN} from "./postgame/rcCar.js?v=1";
 import {loadRunStats,rewardModifiers} from "./postgame/stats.js?v=2";
@@ -15,6 +15,7 @@ import {TRAINING_LESSONS,TRAINING_DUMMY_KIND,TRAINING_FLOOR,createTrainingLevel,
 import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js?v=3";
 import {rangedTactics,rangedCandidates} from "./combat/rangedTactics.js?v=2";
 import {enemyHealth} from "./combat/enemyHealth.js";
+import {enemyCoinReward,createEnemyLoot,restoreEnemyLoot,advanceEnemyCoin,drawEnemyCoin} from "./combat/enemyLoot.js?v=1";
 import {createCampusAudio} from "./audio/campusAudio.js?v=3";
 import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./world/puzzleVisuals.js";
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=4";
@@ -22,7 +23,7 @@ import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campu
 import {createSaveSlot} from "./core/saveLifecycle.js?v=1";
 import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js?v=6";
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
-import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=2";
+import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=3";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=4";
 import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=5";
 import {drawRootedSprite,preloadRootedSprites} from "./entities/rootedSprite.js?v=4";
@@ -301,6 +302,9 @@ let saveCheckpointId = null;
 let campusWalk=null,campusSaveClock=0;
 let dropTimer = 0;
 const collectedCoins = new Set(), magnetCoins=new Map();
+let enemyLoot=new Map(),lootPickup=null;
+const lootArea=()=>interior?"hideaway:"+interior.entry.id:currentArea;
+const currentLoot=()=>enemyLoot.get(lootArea())||[];
 let money = 0;
 const GADGET_IDS = ["double_jump","long_dash","wall_grip","pebble","barrier","rc_car","drone","emp","magnet"];
 const gadgetDescriptions = {
@@ -481,7 +485,7 @@ function resolvePlayerStrike(a){
 }
 function clearCombatVisuals(){
   campusAudio.stopEffects();wallSoundContacts=new WeakSet();
-  combatEffects=[];pebbles=[];rcCar=null;drone=null;empFlash=0;magnetCoins.clear();
+  combatEffects=[];pebbles=[];rcCar=null;drone=null;empFlash=0;magnetCoins.clear();lootPickup=null;
   for(const c of securityCameras)if(c.shot)cancelSecurityShot(c);
   for(const a of activeActors()){a.throwTimer=0;a.rootTrap=null;a.trailTimer=0;a.wallEffectTimer=0;a.pogoTimer=0;a.manualPogo=false;a.manualPogoAge=0;a.pogoEnemyId=null;a.strike=null;a.attackTimer=0;a.attackCooldown=0;}
 }
@@ -735,6 +739,7 @@ function loadSave() {
     saveCheckpointId = save.checkpointId || null;
     campusWalk=restoreCampusWalk(save.campusWalk,currentArea);
     money = Math.max(0,Number(save.money)||0);
+    enemyLoot=restoreEnemyLoot(save.enemyLoot);
     equippedGadget=GADGET_IDS.includes(save.equippedGadget)&&ownedGadget(save.equippedGadget)?save.equippedGadget:null;
     equippedGadget2=progression.backpack_second_pocket&&GADGET_IDS.includes(save.equippedGadget2)&&ownedGadget(save.equippedGadget2)&&save.equippedGadget2!==equippedGadget?save.equippedGadget2:null;
     for(const id of save.defeatedEnemies||[])defeatedEnemies.add(id);
@@ -771,7 +776,7 @@ function saveGame() {
       checkpointId: origin?.checkpoint??saveCheckpointId,
       campusWalk:sideOrigin?sideOrigin.walk:campusWalk?{x:campusWalk.x,y:campusWalk.y,fromArea:campusWalk.fromArea,fromExit:campusWalk.fromExit}:null,
       runStats:{...runStats},completedMissions:[...completedMissions],rcCooldown,droneCooldown,empCooldown,
-      money, equippedGadget, equippedGadget2, defeatedEnemies:[...defeatedEnemies], objectHits:{...objectHits}, barrierCooldown, pebbleCooldown, collectedCoins: [...collectedCoins], foodKills, sugaCooldown,
+      money, enemyLoot:Object.fromEntries(enemyLoot), equippedGadget, equippedGadget2, defeatedEnemies:[...defeatedEnemies], objectHits:{...objectHits}, barrierCooldown, pebbleCooldown, collectedCoins: [...collectedCoins], foodKills, sugaCooldown,
       progression: { ...progression }, visited:[...visited], ...(inPool()?sideOrigin.team:{mouseMode,mistyMode,split}),
   });
 }
@@ -955,7 +960,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false, cin
     levelEnemies = (next.objects.enemy || []).map(item => ({
       x: item.x - 12, y: item.y - 26, width: 24, height: 26,
       kind: item.properties.kind||item.properties.enemyType, vx: 45, vy:0, health: enemyHealth(item.properties.kind||item.properties.enemyType), alive: !defeatedEnemies.has(area+":"+item.id), persistent:!!item.properties.persistentDefeat, spawnX:item.x-12, spawnY:item.y-26,
-      id: item.id, respawnSeconds: Number(item.properties.respawnSeconds)||0, respawnTimer:0, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: item.properties.money || 0, patrolMin: item.x - 48, patrolMax: item.x + 48,
+      id: item.id, respawnSeconds: Number(item.properties.respawnSeconds)||0, respawnTimer:0, direction: 1, mode: "patrol", hurtTimer: 0, turnTimer: 0, knockback: 0, reward: enemyCoinReward(item.properties.kind||item.properties.enemyType), patrolMin: item.x - 48, patrolMax: item.x + 48,
     }));
     const professor=levelEnemies.find(e=>e.kind==="professor");
     if(professor)Object.assign(professor,{width:44,height:68,x:professor.spawnX+12-22,y:professor.spawnY+26-68,health:PROFESSOR_HP,alive:false});
@@ -1029,10 +1034,10 @@ function activateBarrier(){
   if(barrierCooldown>0){showMessage("Barrera recargando");return;}
   barrierTimer=2;barrierCooldown=15;playGameSound("barrier");for(const a of activeActors())emitEffect("barrier",a,{duration:.4});showMessage("Barrera activa");saveGame();
 }
-function moveAndCollide(entity, dt) {
+function moveAndCollide(entity, dt, surfaces=null) {
   const penetrates=c=>entity.x+entity.width>c.x+1e-7&&entity.x<c.x+c.width-1e-7&&entity.y+entity.height>c.y+1e-7&&entity.y<c.y+c.height-1e-7;
   entity.x += entity.vx * dt;
-  for (const collider of colliders(entity)) {
+  for (const collider of (surfaces??colliders(entity))) {
     if (collider.kind === "oneway") continue;
     if (!penetrates(collider)) continue;
     if (entity.vx > 0) entity.x = collider.x - entity.width;
@@ -1047,7 +1052,7 @@ function moveAndCollide(entity, dt) {
   const previousBottom = entity.y + entity.height, descending=entity.vy>0;
   entity.y += entity.vy * dt;
   entity.grounded = false;
-  for (const collider of colliders(entity)) {
+  for (const collider of (surfaces??colliders(entity))) {
     if (collider.kind === "oneway" && (
       ((entity === player ? dropTimer : entity.dropTimer || 0) > 0) || entity.vy <= 0 ||
       previousBottom > collider.y + 2 ||
@@ -1087,6 +1092,49 @@ function hurtEnemy(e,amount,direction){
   if(landed&&(e.health<before||!e.alive||e.kind===TRAINING_DUMMY_KIND))flashDamage(e,direction);
   return landed;
 }
+function dropEnemyReward(e){
+  if(TUTORIAL_MODE)return;
+  const coins=createEnemyLoot(e);
+  if(!coins.length)return;
+  const area=lootArea(),list=enemyLoot.get(area);
+  if(list)list.push(...coins);else enemyLoot.set(area,coins);
+}
+function updateEnemyLoot(dt,collect=true){
+  if(lootPickup){lootPickup.age+=dt;if(lootPickup.age>=.75)lootPickup=null;}
+  const area=lootArea(),coins=enemyLoot.get(area);
+  if(!coins?.length)return;
+  const actors=collect?activeActors():[],magnet=collect&&equipped("magnet");
+  const surfaces=new Map();
+  let gained=0,collector=null;
+  for(let i=coins.length-1;i>=0;i--){
+    const c=coins[i],point=()=>({x:c.x+c.width/2,y:c.y+c.height});
+    const p0=point(),distance=a=>Math.hypot(deltaX(centerX(a),p0.x,a.y+a.height),a.y+a.height-p0.y);
+    const target=magnet&&c.age>=.20?actors.filter(a=>distance(a)<=WHIP_RANGE).sort((a,b)=>distance(a)-distance(b))[0]:null;
+    if(target){
+      c.age+=dt;
+      const dx=deltaX(centerX(target),p0.x,target.y+target.height),dy=target.y+target.height-p0.y;
+      const scale=Math.min(1,840*dt/(Math.hypot(dx,dy)||1));
+      c.x+=dx*scale;c.y+=dy*scale;
+      if(wrapAt(c.y+c.height))c.x=mod(c.x+c.width/2,WORLD_WIDTH)-c.width/2;
+      c.vx=c.vy=0;c.rest=false;
+    }else{
+      advanceEnemyCoin(c,dt,(coin,step)=>{
+        const key=wrapsActor(coin);
+        if(!surfaces.has(key))surfaces.set(key,colliders(coin));
+        moveAndCollide(coin,step,surfaces.get(key));
+      },WORLD_HEIGHT);
+    }
+    if(c.age<.20)continue; // Let the drop visibly scatter before picking it up.
+    const p=point(),actor=actors.find(a=>actorNear(a,p,20));
+    if(actor){gained+=c.value;collector=actor;coins.splice(i,1);}
+  }
+  if(!coins.length)enemyLoot.delete(area);
+  if(gained){
+    money+=gained;
+    lootPickup={actor:collector,value:gained+(lootPickup?.actor===collector&&lootPickup.age<.35?lootPickup.value:0),age:0};
+    saveGame();
+  }
+}
 function applyEnemyDamage(e, amount, direction) {
   if (!e.alive) return false;
   if(e.kind==="cafeteria"){
@@ -1094,6 +1142,7 @@ function applyEnemyDamage(e, amount, direction) {
     e.health=Math.max(0,e.health-amount);e.hurtTimer=.2;
     if(!e.health){
       e.alive=false;e.shots=[];sugaCast=null;runStats.kills++;
+      if(!progression.luz_won)dropEnemyReward(e);
       progression.luz_won=true;saveGame();
       openDialogue({name:"Doña Luz",portrait:"./src/assets/postgame/luz_face.webp",lines:[
         "Ay, está bien, mis cielos. Les empaco las arepitas para el camino.",
@@ -1116,6 +1165,7 @@ function applyEnemyDamage(e, amount, direction) {
     if(!e.health){
       clearAlcidesSummons();e.alive=false;alcidesFight=null;sugaCast=null;
       if(!TUTORIAL_MODE)runStats.kills++;
+      if(!progression.b19_alcides_defeated)dropEnemyReward(e);
       grantFlags("b19_alcides_defeated");saveGame();
       playStory("b19Aftermath","story_b19_aftermath",()=>showMessage("Acércate a Xamantha",5));
     }
@@ -1127,6 +1177,7 @@ function applyEnemyDamage(e, amount, direction) {
     if(!e.health){
       e.alive=false;professorFight=null;sugaCast=null;
       if(!TUTORIAL_MODE)runStats.kills++;
+      if(!progression.b16_professor_defeated)dropEnemyReward(e);
       grantFlags("b16_professor_defeated");saveGame();
       openDialogue({name:"PROFESOR",portrait:"./src/assets/portraits/b16_professor.png",lines:["¡Está bien, está bien! Llévense los permisos del Bloque 19. ¡Pero fuera de mi laboratorio!"],onClose:()=>showMessage("Recoge los permisos con E",5)});
     }
@@ -1149,8 +1200,8 @@ if(e.meleeAttack)cancelEnemyMelee(e);
     if(!TUTORIAL_MODE)runStats.kills++;
     e.respawnTimer=e.respawnSeconds;
     if(e.persistent)defeatedEnemies.add(currentArea+":"+e.id);
-    money += e.reward;
-    if(e.summoned)return true;
+    dropEnemyReward(e);
+    if(e.summoned){saveGame();return true;}
     if (progression.food) {
       foodKills = Math.min(FOOD_KILLS, foodKills + 1);
       if (foodKills === FOOD_KILLS) showMessage("Ración lista · pulsa H");
@@ -2537,7 +2588,7 @@ function update(dt) {
       pressed.clear();return;
     }
   }
-  if(drone){updateDrone(dt);syncQuickActions();pressed.clear();return;}
+  if(drone){updateDrone(dt);if(!defeatMotion)updateEnemyLoot(dt,false);syncQuickActions();pressed.clear();return;}
   if(!inPool()&&pressed.has("KeyZ")&&toggleDrone()){syncQuickActions();pressed.clear();return;}
   if(!inPool()&&pressed.has("Digit1"))activateEMP();
   if(initialPetAnnouncement){initialPetAnnouncement=false;announcePet();}
@@ -2555,6 +2606,7 @@ function update(dt) {
     if(defeatMotion){pressed.clear();return;}
     updateSupport(dt);updateRcCar(dt);
   }
+  if(!activeDialogue&&!defeatMotion)updateEnemyLoot(dt);
   pebbles=pebbles.filter(p=>!p.done);
   criticalTime=player.health===1?criticalTime+dt:0;
   syncQuickActions();
@@ -2900,6 +2952,16 @@ function drawMapObjects() {
   for(const o of activeLevel.objects.coin||[]) {
     if(collectedCoins.has(currentArea+":"+o.id))continue;
     const p=magnetCoins.get(currentArea+":"+o.id)||o;ctx.fillStyle="#bb8434";ctx.fillRect(p.x-4,p.y-8,8,10);ctx.fillStyle="#f5d278";ctx.fillRect(p.x-2,p.y-7,4,7);
+  }
+  for(const coin of currentLoot()){
+    if(coin.x+18>=camera.x&&coin.x-18<=camera.x+viewWidth()&&coin.y+18>=camera.y&&coin.y-18<=camera.y+viewHeight())
+      drawEnemyCoin(ctx,coin,performance.now());
+  }
+  if(lootPickup){
+    const {actor,value,age}=lootPickup;
+    ctx.save();ctx.globalAlpha=Math.min(1,(.75-age)*4);ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#354237";
+    const x=centerX(actor),y=actor.y-13-age*24;
+    ctx.strokeText("+"+value+" monedas",x,y);ctx.fillStyle="#ffe39a";ctx.fillText("+"+value+" monedas",x,y);ctx.restore();
   }
   if(currentArea==="bloque_14"){
     for(const [x,y,t] of [[6080,3456,"↑ PISO 2"],[864,2656,"↑ PISO 3"],[640,1728,"↑ ARENA · MISTY"],[7040,1728,"↑ CAJA FUERTE"]])label(x,y-90,t);
@@ -3307,7 +3369,7 @@ function enterSideMission(id,fromCampus=false){
   currentArea="mission_"+id;activeLevel=createMissionLevel(id);WORLD_WIDTH=activeLevel.width;WORLD_HEIGHT=activeLevel.height;
   securityCameras=[];professorFight=null;alcidesFight=null;scout=false;focusMouse=false;puzzleHold={};checkpointContacts.clear();
   levelEnemies=activeLevel.objects.enemy.map(item=>({x:item.x-12,y:item.y-26,width:24,height:26,kind:item.properties.kind,vx:45,vy:0,health:enemyHealth(item.properties.kind),alive:true,persistent:false,
-    spawnX:item.x-12,spawnY:item.y-26,id:item.id,respawnSeconds:0,respawnTimer:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,reward:0,patrolMin:item.x-48,patrolMax:item.x+48}));
+    spawnX:item.x-12,spawnY:item.y-26,id:item.id,respawnSeconds:0,respawnTimer:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,reward:enemyCoinReward(item.properties.kind),patrolMin:item.x-48,patrolMax:item.x+48}));
   preloadMissionArt(id);
   player.hurtTimer=player.attackTimer=0;
   if(id==="pool"){
@@ -4008,7 +4070,7 @@ function startTrainingLesson(index){
   progression.tutorial_crate_open=false;progression.tutorial_circuit=false;
   for(const id of Object.keys(objectHits))delete objectHits[id];
   puzzleAnimations.clear();puzzleHold={};checkpointContacts.clear();
-  collectedUpgrades.clear();collectedCoins.clear();defeatedEnemies.clear();visited.clear();visited.add("tutorial");
+  collectedUpgrades.clear();collectedCoins.clear();enemyLoot.clear();defeatedEnemies.clear();visited.clear();visited.add("tutorial");
   scout=false;scoutZoom=scoutZoomTarget=ZOOM;scentGuideTime=0;scentGuide=null;focusMouse=false;
   money=0;foodKills=lesson.foodReady?FOOD_KILLS:0;sugaCast=null;sugaCooldown=0;barrierCooldown=barrierTimer=pebbleCooldown=criticalTime=0;
   equippedGadget=lesson.gadgets?.[0]||null;equippedGadget2=lesson.gadgets?.[1]||null;
@@ -4101,7 +4163,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({defeat:defeatMotion&&{phase:defeatView(defeatMotion).phase,age:defeatMotion.age,total:defeatMotion.total,restoreHealth:defeatMotion.restoreHealth},room:interior?.entry.id,empOrigin,walkPair:walkPair&&{x:walkPair.screenX,y:walkPair.y,wait:walkPair.wait},runStats:{...runStats},completedMissions:[...completedMissions],sideMission:sideRun&&{id:sideRun.mission.id,flags:{...sideRun.flags},clawHits:sideRun.clawHits,elapsed:sideRun.elapsed,racing:sideRun.racing,phase:sideRun.phase,dive:sideRun.dive,racer:sideRun.racer,doors:activeLevel.objects.abilityGate.map(g=>g.open)},exiting:exitMotion?.exit.id,motion:exitMotion&&(exitMotion.entering?"enter":"exit"),rcCar:rcCar&&{...rcCar},rcCooldown,drone:drone&&{...drone},droneCooldown,empCooldown,player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scoutZoom,scoutZoomTarget,scentMarkers:currentScentMarkers(),upgrades:[...collectedUpgrades],upgradeStats:stats(),scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,furniture:(activeLevel?.furniture||[]).map(f=>({...f})),progression:{...progression},checkpoint:saveCheckpointId,campusExterior:campusWalk?{...campusWalk}:null,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({defeat:defeatMotion&&{phase:defeatView(defeatMotion).phase,age:defeatMotion.age,total:defeatMotion.total,restoreHealth:defeatMotion.restoreHealth},room:interior?.entry.id,empOrigin,walkPair:walkPair&&{x:walkPair.screenX,y:walkPair.y,wait:walkPair.wait},runStats:{...runStats},completedMissions:[...completedMissions],sideMission:sideRun&&{id:sideRun.mission.id,flags:{...sideRun.flags},clawHits:sideRun.clawHits,elapsed:sideRun.elapsed,racing:sideRun.racing,phase:sideRun.phase,dive:sideRun.dive,racer:sideRun.racer,doors:activeLevel.objects.abilityGate.map(g=>g.open)},exiting:exitMotion?.exit.id,motion:exitMotion&&(exitMotion.entering?"enter":"exit"),rcCar:rcCar&&{...rcCar},rcCooldown,drone:drone&&{...drone},droneCooldown,empCooldown,player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scoutZoom,scoutZoomTarget,scentMarkers:currentScentMarkers(),upgrades:[...collectedUpgrades],upgradeStats:stats(),scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,furniture:(activeLevel?.furniture||[]).map(f=>({...f})),progression:{...progression},checkpoint:saveCheckpointId,campusExterior:campusWalk?{...campusWalk}:null,loadingLevel,levelLoadError,paused,money,enemyLoot:currentLoot().map(c=>({...c})),equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){if(defeatMotion){advanceDefeat(dt);return;}updateCombatVisuals(dt);if(!activeDialogue)updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     audio:()=>campusAudio.snapshot(),

@@ -1,3 +1,4 @@
+import {enemyCoinReward} from "../combat/enemyLoot.js?v=1";
 // Side contracts never set campaign progression flags. They have their own
 // transient challenges, with only completed contracts persisted in the save.
 export const MISSIONS = [
@@ -38,7 +39,7 @@ export function createMissionLevel(id){
   const step=(x,y,w)=>oneway.push(rect(x,y,w,16,"oneway"));
   const props=(x,y,w,h,sprite)=>solid.push({...rect(x,y-h,w,h),sprite});
   const cp=(x,y)=>checkpoint.push(point("mission_cp_"+checkpoint.length,x,y));
-  const bots=(kind,xs,y)=>xs.forEach(x=>enemies.push(point("mission_enemy_"+enemies.length,x,y,{kind,money:0,respawnSeconds:0})));
+  const bots=(kind,xs,y)=>xs.forEach(x=>enemies.push(point("mission_enemy_"+enemies.length,x,y,{kind,money:enemyCoinReward(kind),respawnSeconds:0})));
   function door(task,x,y,scanner=false){
     // The doorway fits into a structural wall. The shutter retracts into its lintel.
     solid.push({...rect(x,0,42,y-76),pier:true});
