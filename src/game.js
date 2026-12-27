@@ -5,7 +5,7 @@ import * as cafe from "./postgame/cafe.js?v=2";
 import {restTimer,drawPet,playOffset,stroll,drawStroll} from "./postgame/moments.js?v=2";
 import {drawRest,packDrop} from "./postgame/rest.js?v=1";
 import {raceStatus,START_X,DIVE_TIME,RACERS,racerUnlocked,advanceDoors} from "./postgame/challenges.js?v=3";
-import {MISSIONS,missionById,missionForArea,missionUnlocked,TASK_LABELS,createMissionRun,createMissionLevel,missionReady,hitMissionRelay} from "./postgame/missions.js?v=4";
+import {MISSIONS,missionById,missionForArea,missionUnlocked,TASK_LABELS,createMissionRun,createMissionLevel,missionReady,hitMissionRelay} from "./postgame/missions.js?v=5";
 import {drawMissionAsset,drawMissionWorld,drawMissionMarkers,preloadMissionArt,drawRaceProgress,drawCheckpoint,drawExit,drawExiting,preloadExit,EXIT_SECONDS} from "./postgame/scenery.js?v=4";
 import {createRcCar,stepRcCar,RC_DAMAGE,RC_COOLDOWN} from "./postgame/rcCar.js?v=1";
 import {loadRunStats,rewardModifiers} from "./postgame/stats.js?v=2";
@@ -15,7 +15,7 @@ import {TRAINING_LESSONS,TRAINING_DUMMY_KIND,TRAINING_FLOOR,createTrainingLevel,
 import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js?v=3";
 import {rangedTactics,rangedCandidates} from "./combat/rangedTactics.js?v=2";
 import {enemyHealth} from "./combat/enemyHealth.js";
-import {enemyCoinReward,createEnemyLoot,restoreEnemyLoot,advanceEnemyCoin,drawEnemyCoin} from "./combat/enemyLoot.js?v=1";
+import {enemyCoinReward,createEnemyLoot,restoreEnemyLoot,advanceEnemyCoin,enemyCoinReady,drawEnemyCoin} from "./combat/enemyLoot.js?v=2";
 import {createCampusAudio} from "./audio/campusAudio.js?v=3";
 import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./world/puzzleVisuals.js";
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=4";
@@ -23,7 +23,7 @@ import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campu
 import {createSaveSlot} from "./core/saveLifecycle.js?v=1";
 import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js?v=6";
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
-import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=3";
+import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=4";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=4";
 import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=5";
 import {drawRootedSprite,preloadRootedSprites} from "./entities/rootedSprite.js?v=4";
@@ -1109,11 +1109,11 @@ function updateEnemyLoot(dt,collect=true){
   for(let i=coins.length-1;i>=0;i--){
     const c=coins[i],point=()=>({x:c.x+c.width/2,y:c.y+c.height});
     const p0=point(),distance=a=>Math.hypot(deltaX(centerX(a),p0.x,a.y+a.height),a.y+a.height-p0.y);
-    const target=magnet&&c.age>=.20?actors.filter(a=>distance(a)<=WHIP_RANGE).sort((a,b)=>distance(a)-distance(b))[0]:null;
+    const target=magnet&&enemyCoinReady(c)?actors.filter(a=>distance(a)<=WHIP_RANGE).sort((a,b)=>distance(a)-distance(b))[0]:null;
     if(target){
       c.age+=dt;
       const dx=deltaX(centerX(target),p0.x,target.y+target.height),dy=target.y+target.height-p0.y;
-      const scale=Math.min(1,840*dt/(Math.hypot(dx,dy)||1));
+      const scale=Math.min(1,420*dt/(Math.hypot(dx,dy)||1));
       c.x+=dx*scale;c.y+=dy*scale;
       if(wrapAt(c.y+c.height))c.x=mod(c.x+c.width/2,WORLD_WIDTH)-c.width/2;
       c.vx=c.vy=0;c.rest=false;
@@ -1124,8 +1124,8 @@ function updateEnemyLoot(dt,collect=true){
         moveAndCollide(coin,step,surfaces.get(key));
       },WORLD_HEIGHT);
     }
-    if(c.age<.20)continue; // Let the drop visibly scatter before picking it up.
-    const p=point(),actor=actors.find(a=>actorNear(a,p,20));
+    if(!enemyCoinReady(c))continue; // Never collect before the visible bounce.
+    const p=point(),actor=actors.find(a=>actorNear(a,p,16));
     if(actor){gained+=c.value;collector=actor;coins.splice(i,1);}
   }
   if(!coins.length)enemyLoot.delete(area);

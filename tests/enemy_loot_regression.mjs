@@ -27,7 +27,7 @@ if(!scenario){
   }
   for(const id of ["archive","garden","electronics","library"])
     assert(createMissionLevel(id).objects.enemy.every(e=>e.properties.money===rates[e.properties.kind]&&e.properties.money>0));
-  for(const name of ["normal","magnet","professor","alcides","cafe"])
+  for(const name of ["normal","distance","magnet","professor","alcides","cafe"])
     execFileSync(process.execPath,[process.argv[1],name],{stdio:"inherit"});
   process.exit(0);
 }
@@ -45,7 +45,7 @@ el("#continue-game-button").events.click();await d.waitLevel();await new Promise
 assert.equal(state().area,area);
 const frames=(n)=>{for(let i=0;i<n;i++)d.frame([]);};
 const close=()=>el("#dialogue-button").events.click();
-if(scenario==="normal"||scenario==="magnet"||scenario==="restore"){
+if(scenario==="normal"||scenario==="distance"||scenario==="magnet"||scenario==="restore"){
   const bossBot=state().enemies.find(e=>e.kind==="alcidesbot_melee"&&e.persistent);
   assert(bossBot);
   if(scenario==="restore"){
@@ -59,11 +59,28 @@ if(scenario==="normal"||scenario==="magnet"||scenario==="restore"){
     assert.equal(total(save().enemyLoot[area]),4);
     assert(save().defeatedEnemies.includes(area+":"+bossBot.id));
     if(scenario==="normal")execFileSync(process.execPath,[process.argv[1],"restore"],{env:{...process.env,LOOT_SAVE:JSON.stringify(save())},stdio:"inherit"});
-    d.pos(bossBot.x+12+(scenario==="magnet"?220:0),bossBot.y+26);
+    d.pos(bossBot.x+12+(scenario==="magnet"||scenario==="distance"?220:0),bossBot.y+26);
   }
   // Both render and magnet/contact collection use actual in-game update frames.
   d.render();assert(goldDrawn>0);
-  for(let i=0;i<160&&state().enemyLoot.length;i++){
+  if(scenario!=="restore"){
+    const initialY=state().enemyLoot[0].y;
+    frames(24);
+    assert(state().enemyLoot[0].y<initialY-15,"coins visibly rise away from enemy");
+    assert.equal(state().money,10,"even nearby pets/magnet cannot pick up during the arc");
+    let bounced=false;
+    for(let i=0;i<100;i++){
+      d.frame([]);
+      if(state().enemyLoot.some(c=>Number.isFinite(c.firstLandAt)&&c.vy<0))bounced=true;
+    }
+    assert(bounced,"coins bounce upwards after hitting a real platform");
+    if(scenario==="distance"){
+      frames(120);
+      assert.equal(state().money,10,"remote kill cannot transfer coins without magnet");
+      assert.equal(total(state().enemyLoot),4,"coins stay physically on the map");
+    }
+  }
+  for(let i=0;i<420&&state().enemyLoot.length;i++){
     if(scenario!=="magnet"&&i%15===0){const coin=state().enemyLoot[0];if(coin)d.pos(coin.x+4,coin.y+10);}
     d.frame([]);
   }

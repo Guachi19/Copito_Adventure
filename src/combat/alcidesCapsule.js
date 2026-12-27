@@ -1,6 +1,6 @@
 import animation from "../data/alcidesAnimations.json" with {type:"json"};
 import {enemyHealth} from "./enemyHealth.js";
-import {enemyCoinReward} from "./enemyLoot.js?v=1";
+import {enemyCoinReward} from "./enemyLoot.js?v=2";
 export const CAPSULE_KIND="alcides_capsule";
 export const CAPSULE=animation.capsule;
 export function createCapsule(s){

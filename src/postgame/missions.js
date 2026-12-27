@@ -1,4 +1,4 @@
-import {enemyCoinReward} from "../combat/enemyLoot.js?v=1";
+import {enemyCoinReward} from "../combat/enemyLoot.js?v=2";
 // Side contracts never set campaign progression flags. They have their own
 // transient challenges, with only completed contracts persisted in the save.
 export const MISSIONS = [
