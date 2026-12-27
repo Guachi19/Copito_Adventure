@@ -25,7 +25,7 @@ import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHe
 import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=2";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=4";
 import {PEBBLE_RANGE,THROW_WINDUP,MELEE_DURATION,meleeHitbox,createPebble,stepPebble,drawCombatEffect,drawPebble,drawBarrier,drawSlash,drawCriticalDanger} from "./combat/combatEffects.js?v=5";
-import {drawRootedSprite} from "./entities/rootedSprite.js?v=2";
+import {drawRootedSprite,preloadRootedSprites} from "./entities/rootedSprite.js?v=3";
 import {CIRCUIT_HOLD,createSecurityCameras,cameraEnabled,cameraFiring,cancelSecurityShot,stepSecurityCameras,drawSecurityCamera} from "./combat/securityCameras.js?v=2";
 import {drawLaserBeam,clipLaser} from "./combat/laserEffects.js";
 import {LASER_BOT_KIND,LASER_BOT_RANGE,startBotLaser,stepBotLaser,cancelBotLaser,botLaserFrame,botLaserPhase,botLaserOrigin} from "./combat/alcidesbotLaser.js?v=4";
@@ -284,6 +284,12 @@ const mouseSprites = Object.fromEntries(["algodon","misky"].map(id=>[id,
   Object.fromEntries(["idle","walk","jump","fall","attack","dash","hurt"].map(state=>[state,spriteAsset(id+"_"+state+".png")]))]));
 
 const mistySprites=Object.fromEntries(["idle","walk","jump","fall","attack","dash","hurt"].map(state=>[state,spriteAsset("misty_"+state+".png")]));
+// Decode and compose every trapped-pet frame before a whip can connect.
+const rootedSpritesReady=preloadRootedSprites([
+  {id:"copito",hurtImage:copitoRootHurtSprite,idleImage:spriteCopito,backpack:backpackOverlay},
+  {id:"misty",hurtImage:mistySprites.hurt,idleImage:mistySprites.idle},
+  ...Object.entries(mouseSprites).map(([id,images])=>({id,hurtImage:images.hurt,idleImage:images.idle})),
+]);
 const deviceSprites=Object.fromEntries(["eye_active_0","eye_active_1","eye_active_2","eye_active_3","eye_off_0","eye_off_1","alarm_active_0","alarm_active_1","alarm_active_2","alarm_active_3","alarm_hit_0","alarm_hit_1","alarm_hit_2","alarm_broken","plate_sun_on","plate_sun_off","plate_moon_on","plate_moon_off","permit_0"].map(id=>[id,spriteAsset(id+".png","enemies/bloque_16")]));
 let activeLevel = null;
 let loadingLevel = false;
@@ -923,7 +929,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false, cin
     const image = new Image();
     image.src = new URL(ts.image, new URL(LEVEL_PATHS[area], location.href)).href;
     await image.decode();
-    await campusArtReady; // decoded once; a failed asset keeps the old tileset fallback
+    await Promise.all([campusArtReady,rootedSpritesReady]); // prepare textures before gameplay
     levelTileImages[area] = image;
     const saved = preserveCheckpoint && Object.values(next.objects).flat().find(item => item.id === saveCheckpointId && ((next.objects.checkpoint||[]).includes(item)||(next.objects.spawn||[]).includes(item)||(next.objects.worldExit||[]).includes(item)));
     const spawn = saved || [...(next.objects.spawn||[]),...(next.objects.worldExit||[])].find(item => item.id === spawnId) || next.objects.spawn?.[0];
@@ -2555,9 +2561,14 @@ function drawWorld() {
   }else{
     if(walkPair&&walkPair.level===activeLevel)drawStroll(ctx,walkPair);
     if(actorId(player)==="copito"&&progression.suga&&!sugaCast&&player.rest>17)drawRestingSuga();
-    withFlash(ctx,player,()=>drawPet(ctx,player,drawPlayer));
+    // Rooted poses already contain a pre-rendered impact variant.
+    if(player.rootTrap)drawPet(ctx,player,drawPlayer);
+    else withFlash(ctx,player,()=>drawPet(ctx,player,drawPlayer));
     drawSuga();
-    if(partner)withFlash(ctx,partner,()=>drawPet(ctx,partner,()=>drawMouse(partner)));
+    if(partner){
+      if(partner.rootTrap)drawPet(ctx,partner,()=>drawMouse(partner));
+      else withFlash(ctx,partner,()=>drawPet(ctx,partner,()=>drawMouse(partner)));
+    }
   }
   if(!scout)drawScentArrow(ctx,scentActor(),scentGuide,deltaX,scentGuideTime);
   for(const f of combatEffects.filter(f=>f.type!=="dash")){
@@ -3904,6 +3915,7 @@ async function enterTutorial(){
   if(locked||resetPending)return;
   titleScreen.hidden=true;titleScreenActive=false;loadingLevel=true;
   pauseButton.disabled=true;
+  await rootedSpritesReady;
   if(!gadgetCatalog.length){
     try{const response=await fetch("./src/assets/items/gadgets.json",{cache:"no-cache"});if(response.ok)gadgetCatalog=(await response.json()).items.filter(i=>i.stock==="julian_shop"||i.stock==="mission_reward");}catch{}
   }

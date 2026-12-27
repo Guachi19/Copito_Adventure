@@ -1,6 +1,8 @@
+import {markImpact,withFlash,recentImpact} from "../combat/impact.js";
+
 // The rooted state is a dedicated animated pose. It reuses the pets' original
-// hurt art (squeezed eyes, startled mouth and raised paws), then draws the
-// pixel-art restraints in the corresponding native frame coordinates.
+// hurt art (squeezed eyes, startled mouth and raised paws). Restraints are
+// composited once at native resolution, never pixel by pixel during a hit.
 const POSES={
   copito:{fw:96,fh:80,anchor:72,
     frames:[
@@ -66,31 +68,15 @@ function complaint(ctx,p,beat){
     ctx.fillStyle="#a9e9fa";ctx.fillRect(sx+m,sy+m,m,m*2);
   }
 }
-export function drawRootedSprite(ctx,actor,id,hurtImage,idleImage,backpack=null){
-  const p=POSES[id]||POSES.copito,trap=actor.rootTrap;
-  const t=trap?.age||0,reeling=Boolean(trap?.reeling);
-  const beat=Math.floor(t*(reeling?10:6))%cycle.length;
-  const frame=p.frames.length>1?cycle[beat]:0,pose=p.frames[frame];
-  const h=p.h||actor.height*p.fh/56,w=p.w||p.fw*h/p.fh;
-  const scale=h/p.fh;
-  // The pull direction is opposite the way each pet is trying to face.
-  // Feet rock and the body strains forward, without changing the hitbox.
-  const pulse=[0,1,-1,1,0,-1][beat],bob=[0,-1,0,-1,0,0][beat];
-  ctx.save();
-  ctx.translate(actor.x+actor.width/2,actor.y+actor.height);
-  ctx.scale(trap?.side||actor.facing,1);
-  if(reeling&&actor.grounded&&Math.abs(actor.vx)>8){
-    // Trail a couple of dusty, pixel-sized scuffs behind the braced paws.
-    const x=actor.width/2+2+(beat%3)*2;
-    ctx.fillStyle="#ae9572";ctx.fillRect(x,-1,3,1);
-    ctx.fillStyle="#d4bd98";ctx.fillRect(x+4,-2-(beat%2),2,1);
-  }
-  ctx.translate(pulse*scale,bob*scale);
-  ctx.rotate((reeling ? .075 : .025)+pulse*.035);
-  ctx.scale(1+pulse*.018,1-pulse*.018);
-  ctx.translate(-w/2,-p.anchor*scale);
-  ctx.scale(w/p.fw,scale);ctx.imageSmoothingEnabled=false;
-  for(const points of pose.back)vine(ctx,points,p.thick,true);
+// Eight transparent pixels preserve the muzzle's effort marks and leaf tips
+// that can extend beyond the original frame. Five variants, six frames each:
+// Copito with/without backpack, Misty, Misky and Algodón.
+const PAD=8, framesByPet=new Map();
+const pulseAt=[0,1,-1,1,0,-1], bobAt=[0,-1,0,-1,0,0];
+const frameAt=(p,beat)=>p.frames.length>1?cycle[beat]:0;
+const keyFor=(id,pack)=>id==="copito"&&pack?"copito:backpack":id;
+
+function drawBody(ctx,p,id,frame,scale,hurtImage,idleImage,backpack){
   if(hurtImage?.complete&&hurtImage.naturalWidth>=p.fw&&hurtImage.naturalHeight>=p.fh){
     const f=Math.min(frame,Math.floor(hurtImage.naturalWidth/p.fw)-1);
     ctx.drawImage(hurtImage,f*p.fw,0,p.fw,p.fh,0,0,p.fw,p.fh);
@@ -104,8 +90,84 @@ export function drawRootedSprite(ctx,actor,id,hurtImage,idleImage,backpack=null)
   if(id==="copito"&&backpack?.complete&&backpack.naturalWidth){
     ctx.drawImage(backpack,p.fw/2-15/scale,16+4/scale,15/scale,15/scale);
   }
+}
+
+function surface(p){
+  const canvas=document.createElement("canvas");
+  canvas.width=p.fw+PAD*2;canvas.height=p.fh+PAD*2;
+  const ctx=canvas.getContext("2d");
+  if(!ctx)throw new Error("Canvas 2D unavailable");
+  ctx.imageSmoothingEnabled=false;
+  return {canvas,ctx};
+}
+
+function bakeFrame(id,p,beat,scale,hurtImage,idleImage,backpack){
+  const {canvas,ctx}=surface(p);
+  const frame=frameAt(p,beat),pose=p.frames[frame],pulse=pulseAt[beat];
+  ctx.translate(PAD,PAD);
+  for(const points of pose.back)vine(ctx,points,p.thick,true);
+  drawBody(ctx,p,id,frame,scale,hurtImage,idleImage,backpack);
   for(const points of pose.bands)vine(ctx,points,p.thick);
   for(const [i,[x,y,dir]] of pose.leaves.entries())leaf(ctx,x,y+(i%2?pulse:0),dir);
   complaint(ctx,p,beat);
+  // Tint on the tiny auxiliary canvas, not the screen canvas. Applying a
+  // filter to every individual vine pixel was particularly costly on impact.
+  const hit=surface(p);
+  // Use the common impact painter on a temporary target to match its tint.
+  const preview={};markImpact(preview,1);
+  withFlash(hit.ctx,preview,()=>hit.ctx.drawImage(canvas,0,0));
+  return {normal:canvas,hit:hit.canvas};
+}
+
+/** Called during startup/map loading, including the backpack variant. */
+export async function preloadRootedSprites(sources){
+  await Promise.all(sources.map(async ({id,hurtImage,idleImage,backpack=null,actorHeight=25.6})=>{
+    const p=POSES[id];if(!p)return;
+    await Promise.allSettled([hurtImage,idleImage,backpack].filter(Boolean).map(async image=>image.decode?.()));
+    const scale=p.h?p.h/p.fh:actorHeight/56;
+    for(const pack of backpack?[null,backpack]:[null]){
+      try{
+        const frames=cycle.map((_,beat)=>bakeFrame(id,p,beat,scale,hurtImage,idleImage,pack));
+        framesByPet.set(keyFor(id,pack),frames);
+      }catch{
+        // Missing/broken canvas support must never prevent the game loading.
+        // The live path below has a bounded fallback, with no pixel loops.
+      }
+    }
+  }));
+}
+
+export function drawRootedSprite(ctx,actor,id,hurtImage,idleImage,backpack=null){
+  const p=POSES[id]||POSES.copito,trap=actor.rootTrap;
+  const t=trap?.age||0,reeling=Boolean(trap?.reeling);
+  const beat=Math.floor(t*(reeling?10:6))%cycle.length;
+  const h=p.h||actor.height*p.fh/56,w=p.w||p.fw*h/p.fh;
+  const scale=h/p.fh,pulse=pulseAt[beat],bob=bobAt[beat];
+  const flashing=recentImpact(actor);
+  const cached=framesByPet.get(keyFor(id,backpack))?.[beat];
+  // Same anchor, rotation, recoil and timing as the original pose.
+  ctx.save();ctx.filter="none";
+  ctx.translate(actor.x+actor.width/2,actor.y+actor.height);
+  ctx.scale(trap?.side||actor.facing,1);
+  if(reeling&&actor.grounded&&Math.abs(actor.vx)>8){
+    const x=actor.width/2+2+(beat%3)*2;
+    ctx.fillStyle=flashing?"#cb3940":"#ae9572";ctx.fillRect(x,-1,3,1);
+    ctx.fillStyle=flashing?"#ff7368":"#d4bd98";ctx.fillRect(x+4,-2-(beat%2),2,1);
+  }
+  ctx.translate(pulse*scale,bob*scale);
+  ctx.rotate((reeling ? .075 : .025)+pulse*.035);
+  ctx.scale(1+pulse*.018,1-pulse*.018);
+  ctx.translate(-w/2,-p.anchor*scale);
+  ctx.scale(w/p.fw,scale);ctx.imageSmoothingEnabled=false;
+  if(cached){
+    ctx.drawImage(flashing?cached.hit:cached.normal,-PAD,-PAD);
+  }else{
+    // Only used if the auxiliary canvas cannot be prepared. Keep the real
+    // hurt pose and simple restraints; do not build a cache during gameplay.
+    drawBody(ctx,p,id,frameAt(p,beat),scale,hurtImage,idleImage,backpack);
+    ctx.fillStyle=flashing?"#e65255":"#4f823e";
+    ctx.fillRect(p.fw*.28,p.fh*.55,p.fw*.43,p.thick);
+    ctx.fillRect(p.fw*.26,p.fh*.69,p.fw*.45,p.thick);
+  }
   ctx.restore();
 }
