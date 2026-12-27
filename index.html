@@ -9,11 +9,12 @@
     />
     <title>Copito Adventure</title>
     <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/ui/xamantha_butterfly.png" />
-    <link rel="stylesheet" href="./styles.css?v=62" />
+    <link rel="stylesheet" href="./styles.css?v=64" />
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
     <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
     <link rel="stylesheet" href="./src/tutorial/training.css?v=1" />
     <link rel="stylesheet" href="./src/world/campusExterior.css?v=1" />
+    <link rel="stylesheet" href="./src/ui/dialogue.css?v=1" />
   </head>
   <body>
     <main class="game-shell">
@@ -130,7 +131,7 @@
             <div id="world-map-status" class="world-map-status"></div>
           </div>
         </div>
-        <div id="dialogue-box" class="dialogue-box" role="dialog" aria-modal="true" aria-labelledby="dialogue-name" hidden>
+        <div id="dialogue-box" class="dialogue-box" role="dialog" aria-modal="true" aria-labelledby="dialogue-name" aria-describedby="dialogue-text" hidden>
           <div class="dialogue-card">
             <p id="dialogue-scene" class="dialogue-scene" hidden></p>
             <img id="dialogue-portrait" class="dialogue-portrait" alt="">
@@ -138,9 +139,16 @@
             <div id="dialogue-vignette" class="dialogue-vignette" hidden></div>
             <div id="dialogue-memory" class="dialogue-memory" hidden></div>
             <div class="dialogue-content">
-              <p id="dialogue-name" class="dialogue-name"></p>
-              <p id="dialogue-text" class="dialogue-text"></p>
-              <button id="dialogue-button" type="button">Continuar</button>
+              <div class="dialogue-heading">
+                <svg aria-hidden="true" viewBox="0 0 20 17" fill="currentColor" shape-rendering="crispEdges">
+                  <path d="M5 0h3v1h1v4H8v1H5V5H4V1h1zm7 0h3v1h1v4h-1v1h-3V5h-1V1h1zM1 5h2v1h1v1h1v3H4v1H1v-1H0V6h1zm16 0h2v1h1v4h-1v1h-3v-1h-1V7h1V6h1zM8 7h4v1h1v2h2v2h1v4h-1v1h-4v-1H9v1H5v-1H4v-4h1v-2h2V8h1z"/>
+                </svg>
+                <p id="dialogue-name" class="dialogue-name"></p>
+                <span class="dialogue-rule" aria-hidden="true"></span>
+                <span id="dialogue-progress" hidden></span>
+              </div>
+              <p id="dialogue-text" class="dialogue-text" aria-live="polite" aria-atomic="true"></p>
+              <button id="dialogue-button" type="button" aria-keyshortcuts="E Enter J">Continuar</button>
             </div>
           </div>
         </div>
@@ -285,7 +293,7 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=63"></script>
+    <script type="module" src="./src/game.js?v=64"></script>
   </body>
 </html>
 

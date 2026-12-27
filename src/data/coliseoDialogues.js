@@ -32,11 +32,14 @@ export const coliseoPunchline=[
 // Each card is a standard dialogue, so mouse, touch and keyboard continue
 // to use the existing interaction and pause system.
 export function playColiseoCards(open,cards,onComplete){
-  let index=0;
+  let index=0,offset=0;
+  const total=cards.reduce((n,c)=>n+c.lines.length,0);
   const next=()=>{
     if(index===cards.length){onComplete?.();return true;}
     const card=cards[index++];
-    return open({...card,cinematic:true,onClose:next,continueLabel:index<cards.length?"Continuar":"Cerrar"});
+    const lineStart=offset;
+    offset+=card.lines.length;
+    return open({...card,lineStart,total,cinematic:true,onClose:next,continueLabel:index<cards.length?"Continuar":"Cerrar"});
   };
   return next();
 }

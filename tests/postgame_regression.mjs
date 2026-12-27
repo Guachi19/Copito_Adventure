@@ -44,7 +44,9 @@ assert.deepEqual(unlockedPets({suga:true,mouse_roster:true,misty_roster:true}),[
 assert.equal(formatTime(7382),"02:03:02");assert.equal(loadRunStats().finishedSeconds,null);
 assert.deepEqual(rewardModifiers(new Set(["garden","electronics"])),{melee:.85,suga:.85,pebbleRange:1.2,speed:1});
 const gadgetData=JSON.parse(fs.readFileSync(new URL("../src/assets/items/gadgets.json",import.meta.url)));
-assert(gadgetData.items.filter(x=>x.stock==="julian_shop").every(x=>x.price===100));
+const shop=gadgetData.items.filter(x=>x.stock==="julian_shop");
+assert.deepEqual(Object.fromEntries(shop.map(x=>[x.id,x.price])),{pebble:70,barrier:85,wall_grip:95,double_jump:120,long_dash:130});
+assert.equal(shop.reduce((sum,x)=>sum+x.price,0),500);
 assert(gadgetData.items.some(x=>x.id==="rc_car"&&x.stock==="mission_reward"));
 console.log("Postgame: maps, route actions, rewards, RC swept collisions, pebble range, prices, roster and saved stats OK.");
 

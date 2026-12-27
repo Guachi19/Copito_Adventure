@@ -28,7 +28,17 @@ Cada mapa de la campaña y cada encargo tiene una puerta de entrada y otra al fi
 - **1 · Granada EMP:** deshabilita los Alcidesbots dentro de 960 px (2 × láser) durante 6 s, recarga 60 s. Cancela láseres y látigos; no afecta jefes ni animales.
 - **Imán:** equipado, atrae monedas en un radio de 360 px (alcance del látigo), sin botón ni recarga.
 
-Todos los gadgets de Julián siguen costando 100 monedas. Los cuatro nuevos se conceden por encargos, no se venden.
+Los cinco gadgets de Julián cuestan 500 monedas en total. Las compras anteriores se conservan. El carro RC, el imán, la EMP y el minidrón se ganan en encargos.
+
+| Gadget | Monedas |
+|---|---:|
+| Morral de pedradas | 70 |
+| Emisor de barrera | 85 |
+| Almohadillas gecko | 95 |
+| Botines de resorte | 120 |
+| Micropropulsor | 130 |
+
+En el campus puedes caminar con Copito, Misty o Misky según la mascota elegida en el bloque. Con los ratones, acerca a ambos a la salida. En el exterior controlas solo a Misky con WASD o flechas. La separación vuelve a estar disponible al entrar a otro bloque.
 
 ## Arte, final y guardado
 
@@ -64,6 +74,7 @@ La EMP conserva su alcance y recarga. Si no hay un vehículo activo el pulso par
 node tests/postgame_regression.mjs
 node tests/postgame_game_regression.mjs
 node tests/keepsakes_regression.mjs
+node tests/campus_ui_regression.mjs
 ```
 
 Las pruebas ejecutan lógica de colisiones, desbloqueo, rutas, recompensas y el juego con un DOM simulado. La prueba de integración recorre la biblioteca y la carrera completa usando los controles del juego.

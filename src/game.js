@@ -8,7 +8,7 @@ import {drawMissionAsset,drawMissionWorld,drawMissionMarkers,preloadMissionArt,d
 import {createRcCar,stepRcCar,RC_DAMAGE,RC_COOLDOWN} from "./postgame/rcCar.js?v=1";
 import {loadRunStats,rewardModifiers} from "./postgame/stats.js?v=2";
 import {startEntry,fillVictory} from "./postgame/presentation.js?v=3";
-import {CAMPUS_BUILDINGS,campusBuilding,campusCanEnter,makeCampusWalk,restoreCampusWalk,nearestCampusDoor,stepCampusWalk,drawCampusMap} from "./world/campusExterior.js?v=2";
+import {CAMPUS_BUILDINGS,campusBuilding,campusCanEnter,makeCampusWalk,restoreCampusWalk,nearestCampusDoor,stepCampusWalk,drawCampusMap} from "./world/campusExterior.js?v=3";
 import {TRAINING_LESSONS,TRAINING_DUMMY_KIND,TRAINING_FLOOR,createTrainingLevel,createTrainingDummy,drawTrainingArena,drawTrainingDummy} from "./tutorial/training.js?v=1";
 import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js?v=2";
 import {rangedTactics,rangedCandidates} from "./combat/rangedTactics.js?v=2";
@@ -18,7 +18,7 @@ import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./wo
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=3";
 import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campusUpgrades.js?v=2";
 import {createSaveSlot} from "./core/saveLifecycle.js?v=1";
-import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js";
+import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js?v=2";
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
 import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=2";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=4";
@@ -35,7 +35,7 @@ import { agoraDialogues, agoraFloorAt } from "./data/dialogues.js?v=2";
 import { storyScenes } from "./data/storyScenes.js?v=7";
 import { playXamanthaFlashback, preloadXamanthaFlashback, xamanthaAnimation } from "./cinematics/xamanthaFlashback.js";
 import { drawCampusArt } from "./world/campusArt.js?v=9";
-import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=1";
+import { coliseoSuggestion, coliseoPunchline, playColiseoCards } from "./data/coliseoDialogues.js?v=2";
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
@@ -97,6 +97,7 @@ const dialogueScene = document.querySelector("#dialogue-scene");
 const dialogueVignette = document.querySelector("#dialogue-vignette");
 const dialogueMemory = document.querySelector("#dialogue-memory");
 const dialogueText = document.querySelector("#dialogue-text");
+const dialogueProgress=document.querySelector("#dialogue-progress");
 const dialogueButton = document.querySelector("#dialogue-button");
 const agoraControls = document.querySelector("#agora-controls");
 const portraitPresenter=createPortraitPresenter(dialoguePortrait,dialogueBox);
@@ -900,7 +901,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false, cin
     const next = await loadTiledMap(LEVEL_PATHS[area]);
     if(area==="bloque_14") void preloadXamanthaFlashback();
     if(!gadgetCatalog.length){
-      try{const response=await fetch("./src/assets/items/gadgets.json");if(response.ok)gadgetCatalog=(await response.json()).items.filter(i=>i.stock==="julian_shop"||i.stock==="mission_reward");}catch{}
+      try{const response=await fetch("./src/assets/items/gadgets.json",{cache:"no-cache"});if(response.ok)gadgetCatalog=(await response.json()).items.filter(i=>i.stock==="julian_shop"||i.stock==="mission_reward");}catch{}
     }
     const ts = next.map.tilesets?.[0];
     const image = new Image();
@@ -956,7 +957,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false, cin
     player.hurtTimer=player.knockback=player.invulnerable=player.attackTimer=0;
     saveCheckpointId = spawn.id;
     player.checkpointX = player.x; player.checkpointY = player.y;
-    if (split) createPartner();
+    if (split&&!campusWalk) createPartner();
     snapCamera();
     saveGame();
     return true;
@@ -2229,6 +2230,8 @@ function openCampusExterior(exit){
   if(!walk)return;
   clearCombatVisuals();sugaCast=null;barrierTimer=0;scout=false;scentGuideTime=0;scentGuide=null;
   campusWalk=walk;campusSaveClock=0;
+  // Keep the indoor formation in the save, but only Misky walks outdoors.
+  partner=null;focusMouse=false;
   // Preserve the door as the actual interior return point, also on reload.
   saveCheckpointId=exit.id;player.checkpointX=exit.x-player.width/2;player.checkpointY=exit.y-player.height;
   keys.clear();pressed.clear();messageTimer=0;
@@ -2995,14 +2998,20 @@ function drawHud() {
       ctx.fillText(`Checkpoint: ${saveCheckpointId||"-"} · Speed: ${player.speed}`,VIEW_WIDTH-270,y);
     }
   }
-  if(paused&&activeLevel){ctx.fillStyle="rgba(15,25,20,.69)";ctx.fillRect(0,0,VIEW_WIDTH,VIEW_HEIGHT);}
+  if(paused&&activeLevel&&!activeDialogue){ctx.fillStyle="rgba(15,25,20,.69)";ctx.fillRect(0,0,VIEW_WIDTH,VIEW_HEIGHT);}
   ctx.restore();
 }
 
+function campusAvatar(walk){
+  const id=actorId(player);
+  const set=id==="misky"?mouseSprites.misky:id==="misty"?mistySprites:{idle:spriteCopito,walk:campusCopitoWalk};
+  const ready=img=>img.complete&&img.naturalWidth>0;
+  const moving=ready(set.walk)&&(walk?.moving||!ready(set.idle));
+  return {avatar:id,sprite:moving?set.walk:set.idle,frameWidth:id==="misky"?56:id==="misty"||moving?96:80};
+}
 function render() {
   if(campusWalk&&!titleScreenActive){
-    const sprite=campusWalk.moving&&campusCopitoWalk.complete&&campusCopitoWalk.naturalWidth===384?campusCopitoWalk:spriteCopito;
-    drawCampusMap(ctx,VIEW_WIDTH,VIEW_HEIGHT,{flags:progression,visited,walk:campusWalk,origin:campusWalk.fromArea,sprite,frameWidth:sprite===campusCopitoWalk?96:80,
+    drawCampusMap(ctx,VIEW_WIDTH,VIEW_HEIGHT,{flags:progression,visited,walk:campusWalk,origin:campusWalk.fromArea,...campusAvatar(campusWalk),
       message:loadingLevel?"Entrando al edificio…":messageTimer>0?message:""});
     return;
   }
@@ -3118,7 +3127,9 @@ async function leaveSideMission(){
   saveCheckpointId=origin.checkpoint;
   const ok=await switchLevel(origin.area,origin.checkpoint,true);
   if(!ok){({mouseMode,mistyMode,split}=previous);sideRun=run;saveCheckpointId=missionCheckpoint;paused=false;showMessage("No se pudo regresar al campus",4);return false;}
-  sideOrigin=null;campusWalk=origin.walk;paused=false;clearPostKeys();saveGame();syncQuickActions();return true;
+  sideOrigin=null;campusWalk=origin.walk;
+  if(campusWalk){partner=null;focusMouse=false;}
+  paused=false;clearPostKeys();saveGame();syncQuickActions();return true;
 }
 function updateMissionPuzzles(dt){
   advanceDoors(sideRun,activeLevel,activeActors(),barrierTimer,dt);
@@ -3399,6 +3410,7 @@ function renderDialogueEnsemble(config){
   dialogueBox.classList.toggle("ensemble-dialogue",group);
   dialogueBox.classList.toggle("coliseo-cutaway",Boolean(config.scene));
   dialogueEnsemble.hidden=!group;
+  if(group)dialogueEnsemble.style.setProperty("--speakers",String(config.portraits.length));
   dialogueScene.hidden=!config.scene;
   dialogueScene.textContent=config.scene||"";
   dialogueBox.classList.toggle("story-vignette",Boolean(config.vignette));
@@ -3442,7 +3454,16 @@ function renderDialogueLine() {
   const portrait=look&&/\/xamantha_(portrait|lab_happy)\.png$/.test(src)?gifts.picture(look.id):src;
   if (!config.portraits?.length) portraitPresenter.show(portrait,
     (data.portraitAlt || config.portraitAlt || config.name) + (data.expression ? " · " + data.expression : ""));
+  const total=config.total||config.lines.length;
+  dialogueProgress.hidden=total<=1;
+  dialogueProgress.textContent=total>1?((config.lineStart||0)+dialogueLineIndex+1)+" / "+total:"";
+  dialogueBox.classList.toggle("dialogue-long",data.text.length>120);
   dialogueText.textContent = data.text;
+  dialogueText.scrollTop=0;
+  dialogueText.tabIndex=dialogueText.scrollHeight>dialogueText.clientHeight?0:-1;
+  if(!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
+    dialogueText.animate?.([{opacity:.35,translate:"0 3px"},{opacity:1,translate:"0 0"}],{duration:145,easing:"ease-out"});
+  }
   dialogueBox.classList.toggle("cat-dialogue", (data.theme || config.theme) === "cat");
   dialogueMemory.hidden=!data.memory;
   dialogueMemory.innerHTML=data.memory?'<img src="'+displayPortraitUrl(data.memory)+'" alt="Recuerdo de Xamantha">':"";
@@ -3521,7 +3542,7 @@ function openWorldMap() {
   if(campusOverview){
     const c=campusOverview.getContext("2d");
     drawCampusMap(c,campusOverview.width,campusOverview.height,{flags:progression,visited,origin:campusWalk?.fromArea||interior?.origin.area||currentArea,
-      walk:campusWalk,displayArea:sideRun?.mission.area||interior?.origin.area||currentArea,sprite:spriteCopito,frameWidth:80,overview:true});
+      walk:campusWalk,displayArea:sideRun?.mission.area||interior?.origin.area||currentArea,...campusAvatar(campusWalk),overview:true});
   }
   worldMapStatus.textContent=campusWalk?"Zona actual: campus exterior":"Zona actual: "+(campusBuilding(interior?.origin.area||currentArea)?.label||"Campus");
   closeWorldMapButton.focus();
@@ -3792,7 +3813,7 @@ async function enterTutorial(){
   titleScreen.hidden=true;titleScreenActive=false;loadingLevel=true;
   pauseButton.disabled=true;
   if(!gadgetCatalog.length){
-    try{const response=await fetch("./src/assets/items/gadgets.json");if(response.ok)gadgetCatalog=(await response.json()).items.filter(i=>i.stock==="julian_shop"||i.stock==="mission_reward");}catch{}
+    try{const response=await fetch("./src/assets/items/gadgets.json",{cache:"no-cache"});if(response.ok)gadgetCatalog=(await response.json()).items.filter(i=>i.stock==="julian_shop"||i.stock==="mission_reward");}catch{}
   }
   if(!gadgetCatalog.length){
     gadgetCatalog=[

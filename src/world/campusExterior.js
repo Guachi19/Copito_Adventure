@@ -49,6 +49,7 @@ export function nearestCampusDoor(w,radius=15){
   return nearest;
 }
 export function stepCampusWalk(w,dx,dy,dt,speed=1){
+  const prevX=w.x,prevY=w.y;
   const len=Math.hypot(dx,dy);w.moving=!!len;
   if(!len)return;
   if(dx)w.facing=Math.sign(dx);
@@ -57,7 +58,8 @@ export function stepCampusWalk(w,dx,dy,dt,speed=1){
   const nx=w.x+dx*move,ny=w.y+dy*move;
   if(campusWalkable(nx,w.y))w.x=nx;
   if(campusWalkable(w.x,ny))w.y=ny;
-  w.walkFrame=(w.walkFrame+dt*9)%4;
+  w.moving=w.x!==prevX||w.y!==prevY;
+  if(w.moving)w.walkFrame=(w.walkFrame+dt*9)%4;
 }
 
 const paths=[
@@ -147,7 +149,7 @@ function makeTerrain(){
 function textLabel(c,txt,x,y,color,size=7,align="center"){
   c.font="bold "+size+"px monospace";c.textAlign=align;c.textBaseline="middle";c.lineWidth=2;c.strokeStyle="#304536";c.strokeText(txt,x,y);c.fillStyle=color;c.fillText(txt,x,y);
 }
-export function drawCampusMap(ctx,width,height,{flags={},visited=new Set(),walk=null,origin=null,displayArea=null,sprite=null,frameWidth=null,message="",overview=false}={}){
+export function drawCampusMap(ctx,width,height,{flags={},visited=new Set(),walk=null,origin=null,displayArea=null,avatar="copito",sprite=null,frameWidth=null,message="",overview=false}={}){
   if(!terrain)terrain=makeTerrain();
   ctx.save();ctx.imageSmoothingEnabled=false;
   ctx.drawImage(terrain,0,0,width,height);ctx.scale(width/CAMPUS_WIDTH,height/CAMPUS_HEIGHT);
@@ -164,8 +166,16 @@ export function drawCampusMap(ctx,width,height,{flags={},visited=new Set(),walk=
   if(walk){
     const {x,y,facing}=walk;rect(ctx,x-6,y+2,12,3,"#465746");
     ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(facing||1,1);
-    if(sprite?.complete&&sprite.naturalWidth){const fw=frameWidth||sprite.naturalWidth,fh=sprite.naturalHeight,n=Math.max(1,Math.floor(sprite.naturalWidth/fw)),f=walk.moving?Math.floor(walk.walkFrame||0)%n:0;ctx.drawImage(sprite,f*fw,0,fw,fh,-10,-13,20,17);}
-    else{rect(ctx,-6,-6,12,8,"#fff1ce");rect(ctx,3,-9,6,5,"#fff1ce");rect(ctx,7,-7,2,2,"#404232");}
+    if(sprite?.complete&&sprite.naturalWidth){
+      const fw=frameWidth||sprite.naturalWidth,fh=sprite.naturalHeight;
+      const count=Math.max(1,Math.floor(sprite.naturalWidth/fw)),frame=walk.moving?Math.floor(walk.walkFrame||0)%count:0;
+      // Match the transparent margins and foot anchor of each gameplay sheet.
+      const w=avatar==="misky"?25:avatar==="misty"?26:fw===80?20:24;
+      const h=Math.round(fh*w/fw),bottom=avatar==="misky"?33:fw===96?72:fh;
+      ctx.drawImage(sprite,frame*fw,0,fw,fh,-Math.round(w/2),3-Math.round(h*bottom/fh),w,h);
+    }else{
+      rect(ctx,-4,-6,8,8,"#3b2b37");rect(ctx,-3,-5,6,6,"#ffdf81");
+    }
     ctx.restore();rect(ctx,x-2,y-16,4,2,"#ffefa1");
   }
   rect(ctx,0,0,480,18,"#243e34");textLabel(ctx,"EL VOLADOR · CAMPUS",7,9,"#fff1c9",8,"left");textLabel(ctx,"Verde: visitado   Dorado: abierto   Gris: cerrado",473,9,"#c5d7b4",6.5,"right");

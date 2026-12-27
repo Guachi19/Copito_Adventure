@@ -58,6 +58,10 @@ export function createPortraitPresenter(image,box){
     const reveal=loaded=>{
       if(request!==revision)return;
       displayed=loaded;image.style.visibility="visible";
+      if(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
+        image.animate?.([{opacity:.2,translate:"-8px 4px"},{opacity:1,translate:"0 0"}],
+          {duration:185,easing:"ease-out"});
+      }
     };
     const fallback=()=>{
       if(request!==revision)return;
