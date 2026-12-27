@@ -53,6 +53,9 @@ console.log("Postgame: maps, route actions, rewards, RC swept collisions, pebble
 import {advanceDoors,seesBarrier,raceStatus} from "../src/postgame/challenges.js";
 import {CAMPUS_BUILDINGS,campusCanEnter,campusWalkable} from "../src/world/campusExterior.js";
 for(const m of MISSIONS){assert.equal(missionUnlocked(m,{}),m.id!=="pool");assert.equal(campusCanEnter(m.area,{}),m.id!=="pool");const b=CAMPUS_BUILDINGS.find(b=>b.id===m.area);assert(campusWalkable(b.door.x,b.door.y),"reachable door "+m.area);}
+for(const area of ["agora","bloque_21","bloque_20","bloque_14","bloque_19","coliseo","intercampus"])assert(campusCanEnter(area,{}));
+assert(!campusCanEnter("bloque_16",{}));
+for(const hero of ["misty_roster","mouse_roster"])assert(campusCanEnter("bloque_16",{[hero]:true}));
 assert(!campusCanEnter("piscina",{story_b19_reunion:true}));assert(campusCanEnter("piscina",{story_b19_reunion:true,b19_alcides_defeated:true}));
 const library=createMissionLevel("library");
 assert.equal(library.objects.books.length,3);
@@ -69,7 +72,7 @@ for(const area of ["agora","bloque_21","bloque_20","bloque_14","bloque_16","bloq
    assert.deepEqual(objects.filter(o=>o.type==="worldExit").map(position),exits.map(position));
  }
  assert.deepEqual(exits.map(o=>o.properties.endpoint),["start","end"]);
- assert(!level.objects.abilityGate?.some(o=>o.id==="gate_dash"));
+ assert(!level.objects.abilityGate?.some(o=>["gate_dash","gate_suga","gate_map","gate_shortcut","b16_team_gate"].includes(o.id)));
  const ids=level.map.layers.flatMap(l=>(l.objects||[]).map(o=>o.id));
  assert.equal(new Set(ids).size,ids.length,area);
  for(const o of exits){

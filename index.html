@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
     <link rel="stylesheet" href="./src/tutorial/training.css?v=1" />
     <link rel="stylesheet" href="./src/world/campusExterior.css?v=1" />
-    <link rel="stylesheet" href="./src/ui/dialogue.css?v=1" />
+    <link rel="stylesheet" href="./src/ui/dialogue.css?v=2" />
   </head>
   <body>
     <main class="game-shell">
@@ -134,7 +134,10 @@
         <div id="dialogue-box" class="dialogue-box" role="dialog" aria-modal="true" aria-labelledby="dialogue-name" aria-describedby="dialogue-text" hidden>
           <div class="dialogue-card">
             <p id="dialogue-scene" class="dialogue-scene" hidden></p>
-            <img id="dialogue-portrait" class="dialogue-portrait" alt="">
+            <div class="dialogue-portrait">
+              <img id="dialogue-portrait" alt="">
+              <canvas aria-hidden="true" hidden></canvas>
+            </div>
             <div id="dialogue-ensemble" class="dialogue-ensemble" hidden></div>
             <div id="dialogue-vignette" class="dialogue-vignette" hidden></div>
             <div id="dialogue-memory" class="dialogue-memory" hidden></div>
@@ -293,7 +296,7 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=64"></script>
+    <script type="module" src="./src/game.js?v=65"></script>
   </body>
 </html>
 

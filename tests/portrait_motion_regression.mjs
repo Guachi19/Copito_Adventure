@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import {createPortraitPresenter} from "../src/ui/dialoguePortraits.js";
+import {animateGroup} from "../src/ui/portraitMotion.js";
+
+let serial=0,paint=0,lips=0;
+const frames=new Map();
+globalThis.requestAnimationFrame=cb=>{frames.set(++serial,cb);return serial;};
+globalThis.cancelAnimationFrame=id=>frames.delete(id);
+const ctx=new Proxy({drawImage(){paint++;},ellipse(){lips++;}},{get:(o,k)=>o[k]||(()=>{})});
+const layer={getContext:()=>ctx,hidden:true};
+const host={querySelector:()=>layer,animate(){}};
+const image={style:{},naturalWidth:256,naturalHeight:384,parentElement:host,decode:async()=>{}};
+const presenter=createPortraitPresenter(image,{classList:{remove(){},add(){}}});
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+const next=()=>{const [[id,fn]]=frames;frames.delete(id);fn(performance.now()+60);};
+const root="./src/assets/portraits/";
+presenter.show(root+"xamantha_portrait.png","Xamantha","¡Hola, Copito!");
+await settle();assert(!layer.hidden);assert.equal(frames.size,1);assert(paint>=2);
+presenter.show(root+"xamantha_portrait.png","Xamantha","A");
+next();assert(lips>0);assert.equal(frames.size,1);
+presenter.show(root+"copito_happy.png","Copito","Guau");
+presenter.clear();await settle();assert(layer.hidden);assert.equal(frames.size,0);
+const stop=animateGroup({querySelectorAll:()=>[image]},{name:"LOS ANIMALES",lines:["Jajaja"]});
+await settle();assert(!layer.hidden);stop();assert(layer.hidden);assert.equal(frames.size,0);
+globalThis.matchMedia=()=>({matches:true});
+presenter.show(root+"xamantha_lab_happy.png","Xamantha","¡Hola!");
+await settle();assert(layer.hidden);assert.equal(image.style.visibility,"visible");assert.equal(frames.size,0);
+console.log("Portrait speech, group cleanup, stale image and reduced motion OK");

@@ -1,3 +1,4 @@
+import {recoil} from "../combat/impact.js";
 // World-pixel anchors [type, centerX, floorY]. These obstacles are separate
 // from the Tiled terrain so the original map, puzzle anchors and saves remain intact.
 export const FURNITURE_TYPES=Object.freeze({
@@ -113,7 +114,7 @@ export function drawFurniture(ctx,sprites,furniture,camera,width,height){
     if(f.x+f.width<camera.x||f.x>camera.x+width||f.y+f.height<camera.y||f.y>camera.y+height)continue;
     const img=sprites[f.type];
     if(img?.complete&&img.naturalWidth){
-      ctx.drawImage(img,Math.round(f.x),Math.round(f.y),f.width,f.height);
+      ctx.drawImage(img,Math.round(f.x)+recoil(f),Math.round(f.y),f.width,f.height);
     }else{
       // A visible, matching collider even while a sprite is loading.
       ctx.fillStyle="#374749";ctx.fillRect(f.x,f.y,f.width,f.height);

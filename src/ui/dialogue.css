@@ -1,7 +1,7 @@
 /* Size the dialogue to the rendered stage, including letterboxed fullscreen. */
 #dialogue-box {
   container-type:size;
-  --ink:#211933;
+  --ink:#1b3027;
   --accent:#ffd589;
   --edge:#ce9d64;
   --paper:#fff5dd;
@@ -43,14 +43,30 @@
   border-radius:clamp(9px,1.5cqw,20px);
   background:
     radial-gradient(ellipse at 12% 100%,var(--glow),transparent 46%),
-    linear-gradient(100deg,var(--ink),#191429f7);
+    linear-gradient(100deg,var(--ink),#16242af7);
   box-shadow:0 0 0 3px #21172b,inset 0 0 0 3px #291e39,inset 0 0 0 4px #aa825766,0 6px 14px #10092070;
 }
 #dialogue-box .dialogue-portrait {
   width:100%;height:54cqh;max-height:none;
-  align-self:end;object-fit:contain;object-position:center bottom;
+  align-self:end;display:grid;grid-template:100% / 100%;min-width:0;
   padding:0 0.5cqw 4px;
   filter:drop-shadow(0 3px 0 #20172f9c) drop-shadow(0 0 12px #b681e53b);
+}
+#dialogue-box .dialogue-portrait :is(img,canvas) {
+  grid-area:1/1;width:100%;height:100%;min-width:0;min-height:0;
+  max-width:none;max-height:none;object-fit:contain;object-position:center bottom;
+  aspect-ratio:auto;image-rendering:auto;background:transparent;border:none;box-shadow:none;pointer-events:none;
+}
+#dialogue-box:is(.ensemble-dialogue,.portrait-fallback) .dialogue-portrait {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  #dialogue-box .dialogue-portrait :is(img,canvas),#dialogue-box .dialogue-ensemble .group-bust {
+    transform-origin:50% 100%;animation:portrait-breath 3.6s ease-in-out infinite;
+  }
+  #dialogue-box .dialogue-ensemble figure:nth-child(even) .group-bust {animation-delay:-1.3s}
+  #dialogue-box .dialogue-ensemble {animation:dialogue-arrive 300ms ease-out}
+}
+@keyframes portrait-breath {
+  50%{transform:scale(1.006,1.017)}
 }
 #dialogue-box .dialogue-content {
   --pad:clamp(8px,1.65cqw,26px);
@@ -128,7 +144,11 @@
   grid-row:1;display:grid;grid-template-columns:repeat(var(--speakers),minmax(0,1fr));
   align-items:end;padding:0 1cqw 2.2cqh;
 }
-#dialogue-box.ensemble-dialogue .dialogue-ensemble img {height:32cqh;object-fit:contain}
+#dialogue-box .group-bust {display:grid;grid-template:100% / 100%;height:32cqh}
+#dialogue-box .group-bust :is(img,canvas) {
+  grid-area:1/1;width:100%;height:100%;object-position:center bottom;object-fit:contain;
+  min-width:0;min-height:0;aspect-ratio:auto;image-rendering:auto;filter:drop-shadow(0 6px 8px #161a1777)
+}
 #dialogue-box.ensemble-dialogue figcaption {font-size:clamp(10px,1.55cqw,24px);color:#fff3d1}
 #dialogue-box.ensemble-dialogue .dialogue-content {grid-row:2;padding-inline:3cqw}
 #dialogue-box.story-vignette .dialogue-card {grid-template-columns:24% minmax(0,1fr);grid-template-rows:38cqh auto}
@@ -148,7 +168,7 @@
   #dialogue-box .dialogue-content {--pad:clamp(7px,1.75cqw,12px);gap:3px;padding-right:3cqw}
   #dialogue-button {font-size:clamp(10px,2.7cqw,14px);padding:.27em .65em}
   #dialogue-box .dialogue-memory {left:6%;top:-24%;width:15%}
-  #dialogue-box.ensemble-dialogue .dialogue-ensemble img {height:26cqh}
+  #dialogue-box .group-bust {height:26cqh}
   #dialogue-box.ensemble-dialogue .dialogue-scene,#dialogue-box.story-vignette .dialogue-scene {bottom:83cqh;padding:.2em .65em}
   #dialogue-box.story-vignette .dialogue-card {grid-template-rows:30cqh auto}
   #dialogue-box.story-vignette .dialogue-vignette {height:28cqh}

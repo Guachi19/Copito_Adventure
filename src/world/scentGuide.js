@@ -16,16 +16,19 @@ function stages(area,f){
       stage("b21_key","Llave del Bloque 20",f.b21_key,f.b21_circuit),
       stage("exit_20","Campus → Bloque 20",false,f.b21_key)];
     case "bloque_20":return [
+      stage("b20_return_b21","Campus → llave del Bloque 21",f.b21_key||f.b20_clue),
       stage("b20_alcides","Hablar con Alcides",f.story_b20_alcides||f.b20_clue),
       stage("b20_clue","Manilla XKHC",f.b20_clue),
       stage("b20_exit_b14","Campus → Bloque 14",false,f.b20_clue)];
     case "bloque_14":return [
+      stage("b14_return_b20","Campus → manilla del Bloque 20",f.b20_clue||f.b14_coliseo_clue),
       stage("b14_arena","Arena · derrota los 12 robots",f.b14_arena_clear||f.misty_roster,true,{point:{x:1600,y:800}}),
       stage("b14_misty","Rescatar a Misty",f.misty_roster,f.b14_arena_clear),
       stage("b14_safe","Abrir caja fuerte con Misty",f.b14_safe_broken||f.b14_coliseo_clue,f.misty_roster),
       stage("b14_coliseo_clue","Mochila de Xamantha",f.b14_coliseo_clue,f.b14_safe_broken),
       stage("b14_exit_coliseo","Campus → Coliseo",false,f.b14_coliseo_clue)];
     case "coliseo":return [
+      stage("coliseo_return_b14","Campus → mochila del Bloque 14",f.b14_coliseo_clue||f.coliseo_scene_seen),
       stage("coliseo_laugh_event","Recuerdo del Coliseo",f.coliseo_scene_seen),
       stage("coliseo_julian","Julián · mejorar mochila y mapa",f.coliseo_julian_seen,f.coliseo_scene_seen),
       stage("coliseo_exit_b16","Campus → Bloque 16",false,f.coliseo_julian_seen)];
@@ -43,6 +46,7 @@ function stages(area,f){
       stage("b16_permits_b19","Permisos del Bloque 19",f.b16_permit_b19,f.b16_professor_defeated),
       stage("b16_exit_b19","Campus → Bloque 19",false,f.b16_permit_b19)];
     case "bloque_19":return [
+      stage("b19_return_b16","Campus → permisos del Bloque 16",f.b16_permit_b19||f.b19_alcides_defeated),
       stage("b19_alcides_arena","Alcides · azotea",f.b19_alcides_defeated),
       stage("b19_xamantha","Reencuentro con Xamantha",f.story_b19_reunion,f.b19_alcides_defeated)];
     default:return [];
@@ -70,7 +74,7 @@ export function scentTarget(area,objects,flags,checkpoint,actor,dx){
   if(!live.length)return null;
   const feet=actor.y+actor.height,cx=actor.x+actor.width/2;
   const nextStage=Math.min(...live.map(m=>m.stage));
-  if(area==="bloque_19"&&!flags.b19_alcides_defeated){
+  if(area==="bloque_19"&&flags.b16_permit_b19&&!flags.b19_alcides_defeated){
     const cps=objects.checkpoint||[];
     const current=cps.find(c=>c.id===checkpoint);
     const ceiling=Math.min(feet+160,current?.y??feet+160);

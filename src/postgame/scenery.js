@@ -1,4 +1,5 @@
-import {RACE_LIMIT,WATER_Y,START_X,DIVE_TIME,RACERS} from "./challenges.js?v=3";
+import {recoil} from "../combat/impact.js";
+import {RACE_LIMIT,WATER_Y,START_X,DIVE_TIME} from "./challenges.js?v=3";
 
 const images=new Map();
 function asset(name){
@@ -53,8 +54,10 @@ export function drawCheckpoint(ctx,cp,on,orb,label){
 // Sliding leaves sit behind the stone frame. The sprites step into the opening.
 export const EXIT_SECONDS=.86;
 export function drawExit(ctx,o,motion,label,caption){
-  const {x,y}=o,t=motion?.exit===o?motion.age/EXIT_SECONDS:0;
+  const {x,y}=o,t=motion?.exit===o?motion.age/motion.seconds:0;
   const open=clamp(Math.min(t/.25,(1-t)/.20)),w=17*(1-open);
+  ctx.save();
+  if(o.temporary)ctx.globalAlpha*=motion.entering?clamp((1-t)*4):clamp(t*4);
   ctx.fillStyle="#162031";ctx.fillRect(x-18,y-42,36,42);
   for(const sign of [-1,1]){
     const left=sign===1?x+17-w:x-17;
@@ -63,21 +66,24 @@ export function drawExit(ctx,o,motion,label,caption){
     if(w>4){ctx.fillStyle="#ffda76";ctx.fillRect(x+sign*(19-w)-1,y-19,2,4);}
   }
   drawMissionAsset(ctx,"doorway",x-27,y-60,54,60);
-  if(!t)label(x,y-65,caption);
+  ctx.restore();
+  if(motion?.exit!==o)label(x,y-65,caption);
 }
-export function drawExiting(ctx,motion){
-  const {exit,actors}=motion,t=motion.age/EXIT_SECONDS;
-  for(let i=0;i<actors.length;i++){
-    const a=actors[i],p=clamp((t-i*.07)/.77);
-    const x=a.x+(exit.x-a.x)*clamp(p*1.9)+(actors.length>1?(i?5:-5):0);
-    const y=a.y+(exit.y-a.y)*clamp(p*1.9)-12*p*p;
-    const size=(a.id==="misky"||a.id==="algodon"?24:38)*(1-p*.36);
-    ctx.save();ctx.globalAlpha=1-clamp((p-.7)/.3);
-    frame(ctx,"exit_pets",[0,1,2,1][Math.floor(p*9)%4],RACERS.indexOf(a.id),3,5,x-size/2,y-size,size,size);
+export function drawExiting(ctx,motion,paint){
+  const {exit,actors}=motion;
+  const clock=clamp(motion.age/motion.seconds),t=motion.entering?1-clock:clock;
+  for(const [i,a] of actors.entries()){
+    const p=clamp((t-i*.06)/.8),ease=p*p*(3-2*p);
+    const dx=exit.x-a.x+(actors.length>1?(i?5:-5):0);
+    const x=a.x+dx*ease,y=a.y+(exit.y-a.y-8)*ease-3*Math.sin(Math.PI*p);
+    const scale=1-.38*ease,dir=dx?Math.sign(dx)*(motion.entering?-1:1):a.facing;
+    ctx.save();ctx.globalAlpha=1-clamp((p-.62)/.38);
+    ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir*scale,scale);
+    paint(a.id,Math.floor(clock*7)%4);
     ctx.restore();
   }
 }
-export function preloadExit(){asset("exit_pets");asset("doorway");}
+export function preloadExit(){asset("doorway");}
 
 function drawShutter(ctx,g,run){
   const {x,y,width:w,height:h,open:p,sensor}=g,task=g.properties.missionTask;
@@ -182,8 +188,8 @@ export function drawRaceProgress(ctx,run,playerX,goal,pet,notice){
   const left=110,span=173;
   const time=Math.max(0,RACE_LIMIT-run.elapsed).toFixed(1);
   const title=run.phase==="won"?"¡Ganaste!":run.phase==="race"?time+" s":run.phase==="dive"?"¡Prepárate!":"Toca la bandera";
-  ctx.save();ctx.fillStyle="#102339eb";ctx.fillRect(16,16,282,83);
-  ctx.fillStyle="#7be0d4";ctx.fillRect(16,16,282,3);ctx.font="bold 14px system-ui";
+  ctx.save();ctx.fillStyle="#1b3027";ctx.fillRect(16,16,282,83);
+  ctx.fillStyle="#dcae58";ctx.fillRect(16,16,282,3);ctx.font="bold 14px system-ui";
   ctx.fillText("PISCINA",29,40);
   ctx.textAlign="right";ctx.fillStyle="#fff6d9";ctx.fillText(title,283,40);ctx.textAlign="left";
   ctx.font="bold 12px system-ui";
@@ -194,7 +200,7 @@ export function drawRaceProgress(ctx,run,playerX,goal,pet,notice){
     ctx.fillRect(left,y,span*f,6);ctx.fillRect(left+span*f-3,y-2,6,10);
   }
   if(notice){
-    ctx.fillStyle="#102339eb";ctx.fillRect(16,103,282,25);
+    ctx.fillStyle="#1b3027";ctx.fillRect(16,103,282,25);
     ctx.fillStyle="#fff6d9";ctx.fillText(notice,28,120,259);
   }
   ctx.restore();
@@ -213,7 +219,7 @@ export function drawMissionWorld(ctx,level,run,camera,camW){
   ctx.fillStyle=library?"#29183588":"#07152565";ctx.fillRect(left,0,right-left,height);
   for(const r of [...level.solid,...level.oneway]){
     if(r.x+r.width<left||r.x>right)continue;
-    if(r.sprite&&drawMissionAsset(ctx,r.sprite,r.x,r.y,r.width,r.height))continue;
+    if(r.sprite&&drawMissionAsset(ctx,r.sprite,r.x+recoil(r),r.y,r.width,r.height))continue;
     const {x,y,width:w,height:h}=r;
     ctx.fillStyle=library?"#352439":"#1e3039";ctx.fillRect(x,y,w,h);
     ctx.fillStyle=library?"#965538":"#516271";ctx.fillRect(x+2,y+3,w-4,h-6);

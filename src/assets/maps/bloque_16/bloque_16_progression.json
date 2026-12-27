@@ -40,7 +40,7 @@
       "campus"
     ],
     "spawn": "spawn_b16",
-    "requires": "b14_coliseo_clue"
+    "requiresAny": ["misty_roster", "mouse_roster"]
   },
   "exit": {
     "toArea": "campus",
@@ -1027,10 +1027,8 @@
       "floor": 1,
       "properties": {
         "fromAreas": [
-          "bloque_14",
-          "coliseo"
-        ],
-        "requires": "b14_coliseo_clue"
+          "campus"
+        ]
       }
     },
     {
@@ -1054,23 +1052,6 @@
       "properties": {
         "safe": true,
         "canSwitch": true
-      }
-    },
-    {
-      "id": "b16_team_gate",
-      "type": "abilityGate",
-      "x": 784,
-      "y": 3200,
-      "floor": 1,
-      "properties": {
-        "allowedActors": [
-          "misty",
-          "algodon",
-          "misky"
-        ],
-        "policy": "copito_forbidden_inside",
-        "leftX": 768,
-        "interiorY": 3072
       }
     },
     {
@@ -1900,7 +1881,6 @@
       "misky",
       "misty"
     ],
-    "teamGate": "b16_team_gate",
     "swapAtCheckpointsOnly": true,
     "circuits": [
       {

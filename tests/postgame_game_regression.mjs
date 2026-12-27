@@ -40,9 +40,13 @@ assert.equal(JSON.parse(localStorage.getItem(KEY)).completedMissions[0],"archive
 el("#close-side-board").events.click();
 enter(1);assert.equal(state().area,"mission_garden");
 d.pos(80,704);d.step(["KeyT"]);assert.equal(state().playerId,"misky");
+assert.equal(state().motion,"exit");d.render();frames(45);
+assert.equal(state().motion,"enter");d.render();frames(45);assert(!state().motion);
 d.pos(150,704);d.partnerPos(330,704);for(let i=0;i<70;i++)d.step([]);
 assert.equal(state().sideMission.flags.plates,true);
 d.pos(625,536);d.partnerPos(625,536);d.step(["KeyV"]);assert.equal(state().playerId,"misty");
+assert.equal(state().motion,"exit");d.render();frames(45);
+assert.equal(state().motion,"enter");d.render();frames(45);assert(!state().motion);
 d.pos(810,536);d.step(["KeyD","KeyJ"]);
 for(let hit=1;hit<3;hit++){for(let i=0;i<70;i++)d.step([]);d.step(["KeyJ"]);}
 assert.equal(state().sideMission.flags.claw,true);

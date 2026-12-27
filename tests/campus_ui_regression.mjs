@@ -21,7 +21,7 @@ if(!avatar){
   playColiseoCards(card=>{positions.push([card.lineStart,card.total]);return card.onClose();},
     [{lines:["uno","dos"]},{lines:["tres"]}]);
   assert.deepEqual(positions,[[0,3],[2,3]]);
-  for(const a of ["copito","misty","misky","shop","reload","intro"])execFileSync(process.execPath,[process.argv[1],a],{stdio:"inherit"});
+  for(const a of ["copito","misty","misky","shop","reload","intro","lab","props"])execFileSync(process.execPath,[process.argv[1],a],{stdio:"inherit"});
   process.exit(0);
 }
 const drawings=[];
@@ -38,7 +38,7 @@ globalThis.Image=class {
   get src(){return this.url;}
   async decode(){}
 };
-const area=avatar==="intro"?"agora":"bloque_20",exit="b20_return_b21";
+const area=avatar==="lab"?"bloque_16":avatar==="props"?"bloque_21":avatar==="intro"?"agora":"bloque_20",exit="b20_return_b21";
 const mice=avatar==="misky"||avatar==="reload";
 const progression={story_farewell:true,story_agora_intro:true,hasDash:true,backpack:avatar!=="intro",world_map:true,
   b21_key:true,food:true,story_b20_alcides:true,mouse_roster:true,mouse_split:true,misty_roster:true,story_misty_memory:true};
@@ -47,6 +47,24 @@ localStorage.setItem(KEY,JSON.stringify({area,checkpointId:avatar==="reload"?exi
 await import("../src/game.js");
 const d=window.__copitoDebug,state=()=>d.state(),click=id=>el("#"+id).events.click();
 click("continue-game-button");await d.waitLevel();await new Promise(r=>setImmediate(r));
+if(avatar==="lab"){
+  assert.equal(state().playerId,"misty");
+  d.render();assert(drawings.some(([path])=>path.endsWith("/dog_backpack.png")));
+  d.pos(747,3200);
+  for(let i=0;i<40;i++)d.frame(["KeyD"]);
+  assert(state().player.x>784,"vestibule no longer has an invisible clamp");
+  console.log("B16 roster, waiting bag and clear passage OK");process.exit(0);
+}
+if(avatar==="props"){
+  const f=state().furniture[0];
+  d.pos(f.x-15,f.y+f.height);d.frame(["KeyD","KeyJ"]);d.render();
+  for(let i=0;i<5;i++)d.frame([]);
+  assert.equal(state().combatEffects.filter(e=>e.type==="chips").length,1);
+  assert.deepEqual(state().furniture[0],f,"visual recoil never alters collision");
+  const foe=state().enemies.find(e=>e.alive);d.hitEnemy(foe.id);
+  assert(state().combatEffects.some(e=>e.type==="damage"));
+  console.log("Single prop impact, fixed collider and enemy hit OK");process.exit(0);
+}
 if(avatar==="intro"){
   d.go("julian");d.frame([]);
   assert.equal(el("#dialogue-name").textContent,"COPITO");
@@ -89,5 +107,12 @@ d.frame(["KeyR","KeyD"]);assert(state().campusExterior.x>x);
 check("walk",mice?56:96);assert(!state().partner);
 d.frame(["KeyE"]);await d.waitLevel();
 assert(!state().campusExterior);
+assert.equal(state().motion,"enter");
+for(let i=0;i<40;i++)d.frame([]);
+drawings.length=0;d.render();
+assert(drawings.some(([url])=>url.endsWith("/"+id+"_walk.png")));
+assert(!drawings.some(([url])=>url.includes("exit_pets")));
+for(let i=0;i<30;i++)d.frame([]);
+assert(!state().motion);
 assert.equal(state().playerId,id);assert.equal(!!state().partner,mice);
 console.log(avatar,"campus, sprite widths and return OK");

@@ -54,8 +54,9 @@ if(scenario==="locked"){
 }
 assert.equal(state().room,entry.id,scenario+" entrance");
 const {chest}=createInterior(entry);
+if(entry.scene==="cafe"){close();close();}
+assert.equal(state().motion,"enter");frames(66);assert(!state().motion);
 if(entry.scene==="cafe"){
-  close();close();
   assert.equal(state().enemies[0].health,14);
   if(scenario==="pebble"){
     d.pos(590,430);d.frame(["KeyX"]);const cd=state().pebbleCooldown;
@@ -107,7 +108,7 @@ if(entry===bus){
   assert.equal(save().progression.worn,entry.id);close();
 }
 assert.equal(save().area,area);assert.equal(save().checkpointId,checkpoint);
-interact(55,430);assert(state().exiting);frames(107);d.render();
+interact(55,430);assert(state().exiting);frames(107);d.render();assert.equal(state().motion,"enter");frames(66);
 assert.equal(state().area,area);assert.equal(state().checkpoint,checkpoint);
 if(entry.scene==="cafe"){
   assert(!state().walkPair);interact(entry.x,entry.y);assert(!state().enemies.length);

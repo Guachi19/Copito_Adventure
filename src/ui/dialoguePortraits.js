@@ -1,3 +1,4 @@
+import {portraitMotion} from "./portraitMotion.js";
 // Keep source art intact; use small versions for the in-game dialogue cards.
 import {optimizedPortraits} from "../data/optimizedPortraits.js";
 
@@ -42,13 +43,16 @@ export function preloadDialoguePortraits(cards){
 // the newest request after decoding. Closing the dialogue cancels pending UI.
 export function createPortraitPresenter(image,box){
   let revision=0,displayed=null;
-  const hide=()=>{image.style.visibility="hidden";};
+  const motion=portraitMotion(image);
+  const host=image.parentElement||image;
+  const hide=()=>{motion.stop();image.style.visibility="hidden";};
   function clear(group=false){
     revision++;displayed=null;
     hide();image.hidden=group;
     box.classList.remove("portrait-fallback");
   }
-  function show(source,alt){
+  function show(source,alt,line){
+    motion.speak(line);
     const url=displayPortraitUrl(source),request=++revision;
     image.alt=alt;
     if(displayed===url&&url&&image.style.visibility==="visible")return;
@@ -59,8 +63,9 @@ export function createPortraitPresenter(image,box){
       if(request!==revision)return;
       displayed=loaded;image.style.visibility="visible";
       if(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
-        image.animate?.([{opacity:.2,translate:"-8px 4px"},{opacity:1,translate:"0 0"}],
-          {duration:185,easing:"ease-out"});
+        motion.play(loaded);
+        host.animate?.([{opacity:0,translate:"-11px 6px"},{opacity:1,translate:"0 0"}],
+          {duration:275,easing:"cubic-bezier(.18,.72,.25,1)"});
       }
     };
     const fallback=()=>{

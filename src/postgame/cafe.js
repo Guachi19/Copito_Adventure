@@ -1,8 +1,10 @@
+import {withFlash} from "../combat/impact.js";
 import {pose,tag,FLOOR} from "./keepsakes.js?v=1";
 
+export const LUZ_HP=14;
 export function createLuz(){
   return {id:"luz",kind:"cafeteria",x:696,y:FLOOR-68,width:48,height:68,direction:-1,
-    health:14,alive:true,vx:0,vy:0,hurtTimer:0,mode:"walk",timer:1.1,turn:0,time:0,shots:[]};
+    health:LUZ_HP,alive:true,vx:0,vy:0,hurtTimer:0,mode:"walk",timer:1.1,turn:0,time:0,shots:[]};
 }
 function phase(b,mode,t){b.mode=mode;b.timer=t;}
 export function interruptHug(b){phase(b,"rest",1.1);}
@@ -10,7 +12,7 @@ export const foodBox=p=>({x:p.x-12,y:p.y-8,width:24,height:16});
 export function stepLuz(b,actors,dt,hit){
   if(!b.alive)return;
   b.time+=dt;b.timer-=dt;b.hurtTimer=Math.max(0,b.hurtTimer-dt);
-  const hot=b.health<=7,mid=b.x+24;
+  const hot=b.health<=LUZ_HP/2,mid=b.x+24;
   const gap=a=>a.x+a.width/2-mid;
   const target=actors.reduce((a,c)=>Math.abs(gap(a))<Math.abs(gap(c))?a:c);
   if(b.mode==="walk"){
@@ -46,7 +48,7 @@ export function stepLuz(b,actors,dt,hit){
 }
 export function drawLuz(c,b){
   const frame={serve:1,open:2,hug:2,rest:3}[b.mode]??0;
-  pose(c,"luz",frame,4,b.x+24,FLOOR,95,92+Math.sin(b.time*8)*2,-b.direction,b.hurtTimer?.6:1);
+  withFlash(c,b,()=>pose(c,"luz",frame,4,b.x+24,FLOOR,95,92+Math.sin(b.time*8)*2,-b.direction,b.hurtTimer?.6:1));
   if(b.mode==="open"||b.mode==="serve"){
     tag(c,b.x+24,FLOOR-103,b.mode==="open"?"¡Un abracito!":"¡Otra arepita!","#ffcf8d");
     c.fillStyle="#ff8558";c.fillRect(b.aim-16,FLOOR-4,32,4);

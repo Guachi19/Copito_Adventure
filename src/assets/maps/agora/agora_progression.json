@@ -1348,19 +1348,6 @@
       }
     },
     {
-      "id": "gate_suga",
-      "type": "abilityGate",
-      "x": 6208,
-      "y": 2208,
-      "width": 1408,
-      "height": 32,
-      "floor": 1,
-      "properties": {
-        "requires": "suga",
-        "opens": "when_flag_set"
-      }
-    },
-    {
       "id": "julian",
       "type": "npcShop",
       "x": 3824,
@@ -1376,32 +1363,6 @@
         "cost": 0,
         "shopId": "julian_agora",
         "once": true
-      }
-    },
-    {
-      "id": "gate_map",
-      "type": "abilityGate",
-      "x": 64,
-      "y": 1216,
-      "width": 1024,
-      "height": 32,
-      "floor": 2,
-      "properties": {
-        "requires": "world_map",
-        "opens": "when_flag_set"
-      }
-    },
-    {
-      "id": "gate_shortcut",
-      "type": "abilityGate",
-      "x": 6752,
-      "y": 1280,
-      "width": 864,
-      "height": 32,
-      "floor": 3,
-      "properties": {
-        "requires": "food",
-        "opens": "when_flag_set"
       }
     },
     {
