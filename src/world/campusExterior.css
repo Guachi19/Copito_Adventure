@@ -1,0 +1,8 @@
+#campus-overview{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated;border:1px solid #a8b58e}
+#campus-walk-controls[hidden]{display:none!important}
+#campus-walk-controls{display:none;justify-content:center;flex-wrap:wrap;gap:8px;padding:7px;background:#263d34;color:#fff4cf}
+#campus-walk-controls button{border:1px solid #9dad83;background:#344e41;color:#fff3d3;border-radius:3px;min-height:42px;min-width:44px;padding:6px 12px;touch-action:none;font:700 13px system-ui;cursor:pointer}
+#campus-walk-controls button.active{background:#9c885a}
+.campus-exterior-active #touch-controls{display:none!important}
+@media(max-width:850px),(pointer:coarse){#campus-walk-controls:not([hidden]){display:flex}}
+.canvas-wrap:fullscreen #campus-walk-controls:not([hidden]){position:absolute;left:0;right:0;bottom:0;background:#263d34dc;z-index:15}

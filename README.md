@@ -236,3 +236,8 @@ El bloqueo normal permanece activo hasta el 24 de diciembre de 2026.
 ## Tutorial independiente
 
 Desde el menú de título, **Tutorial** abre un patio de entrenamiento (`?tutorial=1`). Xamantha enseña movimiento, dash, olfato, Misty, Misky/Algodón y Suga; Julián explica mochila, los cinco gadgets, combinaciones, parry y pogo. Cada lección puede seleccionarse o repetirse; al finalizar, vuelve al título. Los gadgets son prestados y el maniquí es reutilizable. No se carga ni se escribe la partida normal o de desarrollo, no se desbloquean eventos de historia y no se comparte el progreso de entrenamiento. Las lecciones y el patio están definidos en `src/tutorial/training.js`.
+
+
+## Campus exterior caminable
+
+Las puertas interiores llevan a una vista superior del campus El Volador. Usa WASD o flechas para mover a Copito y E frente a una entrada para entrar. La vista muestra únicamente Ágora, bloques 14/16/19/20/21, Coliseo e Intercampus; M muestra el mismo diseño desde el mapa plegable. Los permisos de acceso se comprueban al entrar (comida, llave, manilla, pista, ruta Intercampus y permiso del Bloque 19). Los diálogos de llegada al 21, final del 21 y sugerencia del Coliseo se mantienen. No se concede ninguna habilidad ni permiso por caminar. Puedes regresar a la puerta de origen y guardar en el exterior. La distribución, puertas, colisiones y permisos se centralizan en `src/world/campusExterior.js`; añadir un edificio requiere también integrar su mapa interior. Con herramientas de desarrollo, `tp campus` abre el exterior desde el bloque cargado sin desbloquear edificios.

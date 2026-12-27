@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
     <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
     <link rel="stylesheet" href="./src/tutorial/training.css?v=1" />
+    <link rel="stylesheet" href="./src/world/campusExterior.css?v=1" />
   </head>
   <body>
     <main class="game-shell">
@@ -111,10 +112,7 @@
             <button id="close-world-map" class="world-map-close" type="button" aria-label="Cerrar mapa">×</button>
             <p class="eyebrow">MAPA EL VOLADOR</p>
             <h2 id="world-map-title">Campus</h2>
-            <div class="campus-map"><svg viewBox="0 0 1120 680" role="img" aria-label="Mapa esquemático del campus y estado de desbloqueo">
-              <g class="campus-paths" fill="none"><path d="M136 195H402V132H652H825V346H1000V580 M136 195V419H263V310H402V190 M263 419H371V438H487V580H660H825V346"/></g>
-              <g id="map-nodes"></g>
-            </svg></div>
+            <div class="campus-map"><canvas id="campus-overview" width="960" height="540" role="img" aria-label="Mapa del campus El Volador en pixel art con entradas y permisos"></canvas></div>
             <div id="world-map-status" class="world-map-status"></div>
           </div>
         </div>
@@ -185,6 +183,13 @@
             <strong id="unlock-countdown">Calculando...</strong>
           </div>
         </div>
+        <nav id="campus-walk-controls" aria-label="Controles del campus exterior" hidden>
+          <button type="button" data-key="KeyA" aria-label="Izquierda">◀</button>
+          <button type="button" data-key="KeyW" aria-label="Arriba">▲</button>
+          <button type="button" data-key="KeyS" aria-label="Abajo">▼</button>
+          <button type="button" data-key="KeyD" aria-label="Derecha">▶</button>
+          <button type="button" data-key="KeyE">Entrar (E)</button>
+        </nav>
         <div id="touch-controls" class="touch-controls" aria-label="Controles táctiles">
           <div id="touch-mice" class="touch-extra" hidden aria-label="Controles de Misky y Algodón">
             <button data-key="KeyA">Misky ◀</button><button data-key="KeyD">Misky ▶</button><button data-key="KeyW">Misky ↑</button><button data-key="KeyJ">Misky ataque</button><button data-key="KeyK">Misky dash</button><button data-key="KeyU">Alg. ataque</button><button data-key="KeyL">Alg. dash</button><button data-key="ArrowUp">Alg. ↑</button>
@@ -224,6 +229,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=57"></script>
+    <script type="module" src="./src/game.js?v=58"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import {CAMPUS_BUILDINGS,campusBuilding,campusCanEnter,makeCampusWalk,restoreCampusWalk,nearestCampusDoor,stepCampusWalk,drawCampusMap} from "./world/campusExterior.js?v=1";
 import {TRAINING_LESSONS,TRAINING_DUMMY_KIND,TRAINING_FLOOR,createTrainingLevel,createTrainingDummy,drawTrainingArena,drawTrainingDummy} from "./tutorial/training.js?v=1";
 import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js?v=2";
 import {rangedTactics,rangedCandidates} from "./combat/rangedTactics.js?v=2";
@@ -241,7 +242,9 @@ const quickSplit = document.querySelector("#quick-split");
 const quickFocus = document.querySelector("#quick-focus");
 const touchMice = document.querySelector("#touch-mice");
 const touchScout = document.querySelector("#touch-scout");
-const mapNodes = document.querySelector("#map-nodes");
+const campusOverview=document.querySelector("#campus-overview");
+const campusWalkControls=document.querySelector("#campus-walk-controls");
+const campusCopitoWalk=spriteAsset("copito_walk.png");
 const wrapAt = feet => currentArea === "bloque_21" || (currentArea === "bloque_14" && feet >= 1344);
 const wrapsActor = a => wrapAt(a.y+a.height);
 const wrap = () => scout ? wrapAt(camera.y+viewHeight()*.5) : wrapsActor(focusMouse&&partner?partner:player);
@@ -255,6 +258,9 @@ const deviceSprites=Object.fromEntries(["eye_active_0","eye_active_1","eye_activ
 let activeLevel = null;
 let loadingLevel = false;
 let saveCheckpointId = null;
+// The interior stays suspended while the exterior is active. The walk state
+// is saved separately, so old checkpoints and campaign progression still work.
+let campusWalk=null,campusSaveClock=0;
 let dropTimer = 0;
 const collectedCoins = new Set();
 let money = 0;
@@ -664,6 +670,7 @@ function loadSave() {
     // Legacy saves already holding the permit must not repeat the new boss.
     if(progression.b16_permit_b19)progression.b16_professor_defeated=true;
     saveCheckpointId = save.checkpointId || null;
+    campusWalk=restoreCampusWalk(save.campusWalk,currentArea);
     money = Math.max(0,Number(save.money)||0);
     equippedGadget=GADGET_IDS.includes(save.equippedGadget)&&ownedGadget(save.equippedGadget)?save.equippedGadget:null;
     equippedGadget2=progression.backpack_second_pocket&&GADGET_IDS.includes(save.equippedGadget2)&&ownedGadget(save.equippedGadget2)&&save.equippedGadget2!==equippedGadget?save.equippedGadget2:null;
@@ -680,7 +687,7 @@ function loadSave() {
     sugaCooldown = progression.suga ? Math.max(0, Math.min(stats().sugaCooldown, Number(save.sugaCooldown) || 0)) : 0;
     for (const id of save.collectedCoins || []) collectedCoins.add(id);
     // Old integration saved coordinates in the wrong coordinate system.
-    if (!saveCheckpointId) { currentArea = "agora"; progression.world_map = progression.map_gadget = progression.backpack = false; progression.dashGateOpened = false; }
+    if (!saveCheckpointId) { campusWalk=null;currentArea = "agora"; progression.world_map = progression.map_gadget = progression.backpack = false; progression.dashGateOpened = false; }
   } catch {
     if(!TUTORIAL_MODE&&saveSlot.isCurrent())localStorage.removeItem(ACTIVE_SAVE_KEY);
   }
@@ -698,6 +705,7 @@ function saveGame() {
       checkpointY: player.checkpointY,
       area: currentArea,
       checkpointId: saveCheckpointId,
+      campusWalk:campusWalk?{x:campusWalk.x,y:campusWalk.y,fromArea:campusWalk.fromArea,fromExit:campusWalk.fromExit}:null,
       money, equippedGadget, equippedGadget2, defeatedEnemies:[...defeatedEnemies], objectHits:{...objectHits}, barrierCooldown, pebbleCooldown, collectedCoins: [...collectedCoins], foodKills, sugaCooldown,
       progression: { ...progression }, visited:[...visited], mouseMode, mistyMode, split,
   });
@@ -863,6 +871,7 @@ async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
     activeLevel = next;
     securityCameras=createSecurityCameras(next.objects.securityCamera);
     currentArea = area;
+    if(!preserveCheckpoint)campusWalk=null;
     WORLD_WIDTH = next.width; WORLD_HEIGHT = next.height;
     professorFight=null;alcidesFight=null;
     levelEnemies = (next.objects.enemy || []).map(item => ({
@@ -2002,24 +2011,73 @@ function interactMap() {
   for (const exit of activeLevel.objects.worldExit || []) {
     if (!activeActors().some(a=>actorNear(a,exit,24)) || !pressed.has("KeyE")) continue;
     if(trappedTeam){showMessage("Libera al equipo antes de salir");continue;}
-    if (!requirementsMet(exit.properties.requires)) { showMessage("Salida todavía bloqueada"); continue; }
-    const target = exit.properties.targetArea;
-    if(target==="bloque_19"&&!progression.b16_permit_b19){showMessage("Primero consigue los permisos del Bloque 19");continue;}
-    if(currentArea==="agora"&&target==="coliseo"&&!progression.b14_coliseo_clue){showMessage("Primero sigue las pistas de Xamantha");continue;}
-    if(LEVEL_PATHS[target]){
-      if(!activeActors().every(a=>actorNear(a,exit,64))){showMessage("Reúne al equipo antes de salir");continue;}
-      if(currentArea==="agora"&&target==="bloque_21"&&playStory("b21Arrival","story_b21_arrival",()=>switchLevel(target,exit.properties.targetSpawn)))return;
-      if(currentArea==="bloque_21"&&target==="bloque_20"&&playStory("b21End","story_b21_end",()=>switchLevel(target,exit.properties.targetSpawn)))return;
-      if(currentArea==="bloque_14"&&target==="coliseo"&&!progression.coliseo_suggestion_seen){
-        if(playColiseoSuggestion(()=>switchLevel(target,exit.properties.targetSpawn)))return;
-      }
-      if(target==="bloque_19"){selectCharacter("copito",true);if(mouseMode||mistyMode)return;}
-      switchLevel(target,exit.properties.targetSpawn); return;
-    }
-    showMessage("Salida a "+String(target).replaceAll("_"," ")+" · pendiente de integración",4);
+    if(professorFight||alcidesFight){showMessage("Termina el combate antes de salir");continue;}
+    if(!campusBuilding(currentArea)||!LEVEL_PATHS[exit.properties.targetArea])continue;
+    if(!activeActors().every(a=>actorNear(a,exit,64))){showMessage("Reúne al equipo antes de salir");continue;}
+    // The door now opens onto the exterior, even if its former destination
+    // is locked. The actual building entry, not the exit, enforces progress.
+    openCampusExterior(exit);
+    return;
   }
 }
 
+function openCampusExterior(exit){
+  if(TUTORIAL_MODE||campusWalk||loadingLevel)return;
+  const walk=makeCampusWalk(currentArea,exit.id);
+  if(!walk)return;
+  clearCombatVisuals();sugaCast=null;barrierTimer=0;scout=false;scentGuideTime=0;scentGuide=null;
+  campusWalk=walk;campusSaveClock=0;
+  // Preserve the door as the actual interior return point, also on reload.
+  saveCheckpointId=exit.id;player.checkpointX=exit.x-player.width/2;player.checkpointY=exit.y-player.height;
+  keys.clear();pressed.clear();messageTimer=0;
+  saveGame();syncQuickActions();
+}
+function chooseCampusEntry(building){
+  if(!campusWalk||!building||loadingLevel||activeDialogue)return;
+  if(!campusCanEnter(building.id,progression,campusWalk.fromArea)){
+    showMessage(building.reason,3);return;
+  }
+  const route=campusWalk;
+  const oldExit=(activeLevel.objects.worldExit||[]).find(o=>o.id===route.fromExit);
+  const target=building.id;
+  const spawn=target===route.fromArea?route.fromExit:
+    oldExit?.properties.targetArea===target?oldExit.properties.targetSpawn:
+    target==="agora"?"exit_21":null;
+  const enter=()=>{
+    if(!campusWalk||loadingLevel)return;
+    // Check again after any dialogue; a route hint never grants permission.
+    if(!campusCanEnter(target,progression,campusWalk.fromArea)){showMessage(building.reason,3);return;}
+    if(target==="bloque_19"&&(mouseMode||mistyMode)){
+      // The finale requires Copito. The group was already reunited at the
+      // exit, but the suspended interior may no longer be next to a checkpoint.
+      mouseMode=false;mistyMode=false;split=false;partner=null;setBody(false);resetActorDash(player);
+    }
+    void switchLevel(target,spawn||null);
+  };
+  if(target!==route.fromArea){
+    if(target==="bloque_21"&&playStory("b21Arrival","story_b21_arrival",enter))return;
+    if(target==="bloque_20"&&playStory("b21End","story_b21_end",enter))return;
+    if(target==="coliseo"&&playColiseoSuggestion(enter))return;
+  }
+  enter();
+}
+function updateCampusExterior(dt){
+  const dx=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"));
+  const dy=Number(keys.has("KeyS")||keys.has("ArrowDown"))-Number(keys.has("KeyW")||keys.has("ArrowUp"));
+  stepCampusWalk(campusWalk,dx,dy,dt);
+  if(pressed.has("KeyE")){
+    const building=nearestCampusDoor(campusWalk);
+    if(building)chooseCampusEntry(building);else showMessage("Acércate a la entrada de un bloque",2);
+  }
+  if(campusWalk){
+    campusSaveClock+=dt;
+    if(campusSaveClock>=1.5){campusSaveClock=0;saveGame();}
+  }
+  messageTimer=Math.max(0,messageTimer-dt);
+  // Cooldowns should continue to recover while walking outdoors.
+  sugaCooldown=Math.max(0,sugaCooldown-dt);barrierCooldown=Math.max(0,barrierCooldown-dt);pebbleCooldown=Math.max(0,pebbleCooldown-dt);
+  syncQuickActions();pressed.clear();
+}
 function updatePlayer(dt) {
   if (!activeLevel || loadingLevel || activeDialogue) return;
   if(scout){if(pressed.has("KeyQ"))toggleScout();else updateScout(dt);return;}
@@ -2090,8 +2148,10 @@ function update(dt) {
     pressed.clear();
     return;
   }
+  if(campusWalk){updateCampusExterior(dt);return;}
   if(initialPetAnnouncement){initialPetAnnouncement=false;announcePet();}
   updatePlayer(dt);
+  if(campusWalk){syncQuickActions();pressed.clear();return;}
   if(activeDialogue){syncQuickActions();pressed.clear();return;}
   if(scout){syncQuickActions();messageTimer=Math.max(0,messageTimer-dt);pressed.clear();return;}
   copitoAnimator.update(player, dt);
@@ -2398,7 +2458,7 @@ function drawMapObjects() {
   }
   for(const o of activeLevel.objects.worldExit||[]) {
     ctx.fillStyle="#374e50";ctx.fillRect(o.x-13,o.y-32,26,32);
-    label(o.x,o.y-38,requirementsMet(o.properties.requires)?"E · "+o.properties.targetArea.replaceAll("_"," ").toUpperCase():"BLOQUEADO");
+    label(o.x,o.y-38,"E · SALIR AL CAMPUS");
   }
 }
 
@@ -2653,6 +2713,12 @@ function drawHud() {
 }
 
 function render() {
+  if(campusWalk&&!titleScreenActive){
+    const sprite=campusWalk.moving&&campusCopitoWalk.complete&&campusCopitoWalk.naturalWidth===384?campusCopitoWalk:spriteCopito;
+    drawCampusMap(ctx,VIEW_WIDTH,VIEW_HEIGHT,{flags:progression,visited,walk:campusWalk,origin:campusWalk.fromArea,sprite,frameWidth:sprite===campusCopitoWalk?96:80,
+      message:loadingLevel?"Entrando al edificio…":messageTimer>0?message:""});
+    return;
+  }
   drawWorld();
   if(activeLevel&&player.health===1&&!titleScreenActive)drawCriticalDanger(ctx,VIEW_WIDTH,VIEW_HEIGHT,criticalTime,Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
   drawHud();
@@ -2732,9 +2798,12 @@ function syncActionGuide(available){
 function syncQuickActions() {
   const available = !!activeLevel && !loadingLevel && !locked && !titleScreenActive &&
     !activeDialogue && gameMenu.hidden && inventoryBox.hidden && worldMapBox.hidden;
-  quickActions.hidden = !available;
+  gameViewport.classList.toggle("campus-exterior-active",!!campusWalk&&!titleScreenActive);
+  quickActions.hidden = !available||!!campusWalk;
+  if(campusWalkControls)campusWalkControls.hidden=!campusWalk||!available||paused;
   if(tutorialPanel)tutorialPanel.hidden=!TUTORIAL_MODE||currentArea!=="tutorial"||!available||paused||scout;
-  syncActionGuide(available);
+  syncActionGuide(available&&!campusWalk);
+  if(campusWalk){fullscreenPause.hidden=!available;agoraControls.hidden=true;return;}
   if (currentArea === "agora" && activeLevel) agoraFloor = agoraFloorAt(player, agoraSurfaces, activeLevel.tileSize, agoraFloor);
   agoraControls.hidden = !available || paused || currentArea !== "agora" || agoraFloor !== 1 || mouseMode || scout;
   quickBarrier.hidden=!equipped("barrier");quickBarrier.disabled=barrierCooldown>0;setRecharge(quickBarrier,barrierCooldown,15);
@@ -2766,6 +2835,7 @@ function syncQuickActions() {
   if(!inventoryBox.hidden)syncGadgets();
 }
 function openInventory(shop=false) {
+  if(campusWalk){showMessage("Los gadgets se utilizan dentro de los bloques",2);return;}
   if (locked || titleScreenActive || activeDialogue || !activeLevel || loadingLevel) return;
   if (!progression.backpack) { showMessage("Encuentra a Julián para obtener la mochila"); return; }
   gameMenu.hidden=true; worldMapBox.hidden=true; inventoryBox.hidden=false; paused=true;
@@ -2777,7 +2847,7 @@ function closeInventory() {
   syncQuickActions();
 }
 function useQuickAction(action) {
-  if (scout || locked || titleScreenActive || activeDialogue || paused || !activeLevel || loadingLevel) return;
+  if (campusWalk || scout || locked || titleScreenActive || activeDialogue || paused || !activeLevel || loadingLevel) return;
   action(); syncQuickActions();
 }
 
@@ -2918,7 +2988,7 @@ function closeDialogue(complete = true) {
 function openWorldMap() {
   if (locked || titleScreenActive || activeDialogue) return;
   if(TUTORIAL_MODE){showMessage("El mapa de El Volador está disponible en la aventura",2.5);return;}
-  if (!progression.world_map && !progression.map_gadget) {
+  if (!campusWalk && !progression.world_map && !progression.map_gadget) {
     showMessage("Aún no tienes el mapa de El Volador", 2.5);
     return;
   }
@@ -2928,10 +2998,12 @@ function openWorldMap() {
   paused = true;
   keys.clear();
   pressed.clear();
-  const nodes=[["intercampus","Intercampus",136,195,progression.intercampus_unlocked],["bloque_16","Bloque 16",402,190,progression.b14_coliseo_clue],["bloque_19","Bloque 19",652,132,progression.b16_permit_b19],["bloque_14","Bloque 14",263,419,progression.b20_clue],["bloque_20","Bloque 20",487,438,progression.b21_key],["bloque_21","Bloque 21",660,580,progression.food],["agora","Ágora",825,346,true],["coliseo","Coliseo",1000,580,progression.b14_coliseo_clue]];
-  const status=([id,,x,y,unlocked])=>id===currentArea?"current":visited.has(id)?"visited":unlocked?"unlocked":"locked";
-  mapNodes.innerHTML=nodes.map(n=>`<g class="campus-node ${status(n)}" transform="translate(${n[2]} ${n[3]})"><circle r="19"/><text y="39">${n[1]}</text><text y="56" class="node-status">${({current:"Estás aquí",visited:"Visitado",unlocked:"Desbloqueado",locked:"Bloqueado"})[status(n)]}</text></g>`).join("");
-  worldMapStatus.textContent="Zona actual: "+nodes.find(n=>n[0]===currentArea)?.[1]+" · Verde: visitado · Dorado: desbloqueado · Gris: bloqueado";
+  if(campusOverview){
+    const c=campusOverview.getContext("2d");
+    drawCampusMap(c,campusOverview.width,campusOverview.height,{flags:progression,visited,origin:campusWalk?.fromArea||currentArea,
+      walk:campusWalk,displayArea:currentArea,sprite:spriteCopito,frameWidth:80,overview:true});
+  }
+  worldMapStatus.textContent=campusWalk?"Zona actual: campus exterior":"Zona actual: "+(campusBuilding(currentArea)?.label||"Campus");
   closeWorldMapButton.focus();
 }
 
@@ -3125,6 +3197,7 @@ async function enterGame(fromSave) {
   const loaded = await switchLevel(currentArea, null, fromSave);
   if(resetPending||!saveSlot.isCurrent())return;
   if (!loaded) { introActive = false; paused = false; return; }
+  if(campusWalk){introActive=false;paused=false;syncQuickActions();return;}
   initialPetAnnouncement=true;
   if(currentArea==="agora"&&!progression.story_agora_intro&&playStory("farewell","story_farewell",()=>playAgoraStory("intro","story_agora_intro")))return;
   if (playAgoraStory("intro", "story_agora_intro")) return;
@@ -3256,7 +3329,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scoutZoom,scoutZoomTarget,scentMarkers:currentScentMarkers(),upgrades:[...collectedUpgrades],upgradeStats:stats(),scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,furniture:(activeLevel?.furniture||[]).map(f=>({...f})),progression:{...progression},checkpoint:saveCheckpointId,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scoutZoom,scoutZoomTarget,scentMarkers:currentScentMarkers(),upgrades:[...collectedUpgrades],upgradeStats:stats(),scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,furniture:(activeLevel?.furniture||[]).map(f=>({...f})),progression:{...progression},checkpoint:saveCheckpointId,campusExterior:campusWalk?{...campusWalk}:null,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateCombatVisuals(dt);if(!activeDialogue)updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     audio:()=>campusAudio.snapshot(),
@@ -3381,6 +3454,12 @@ if (DEV_ENABLED) {
     if(!parts.length)return "Uso: tp <mapa|objeto|x,y> [floor|room|spawn]";
     devEnableGame();
     const first=parts[0];
+    if(first==="campus"){
+      if(campusWalk)return "Ya estás en el campus exterior";
+      const exit=activeLevel?.objects.worldExit?.[0];
+      if(!exit)throw new Error("Carga primero un bloque del campus");
+      openCampusExterior(exit);return "Campus exterior (permisos sin modificar)";
+    }
     if(DEV_MAPS[first]){
       await devMap(first);
       if(parts[1]&&/^\d+$/.test(parts[1])){
@@ -3396,10 +3475,12 @@ if (DEV_ENABLED) {
       snapCamera();return "Teletransporte a "+first+(parts[1]?"/"+parts[1]:"");
     }
     if(first.includes(",")){
+      if(campusWalk)throw new Error("Usa tp <bloque> para volver al mapa interior");
       const [x,y]=first.split(",").map(Number);
       if(!Number.isFinite(x)||!Number.isFinite(y))throw new Error("Coordenadas inválidas");
       placeAt({x,y});snapCamera();return `Teletransporte a ${x},${y}`;
     }
+    if(campusWalk)throw new Error("Usa tp <bloque> para volver al mapa interior");
     const point=activeLevel&&Object.values(activeLevel.objects).flat().find(o=>o.id===first);
     if(!point)throw new Error("Mapa, punto o coordenada desconocida: "+first);
     placeAt(point);snapCamera();return "Teletransporte a "+first;
