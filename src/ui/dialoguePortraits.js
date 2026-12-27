@@ -1,4 +1,4 @@
-import {portraitMotion} from "./portraitMotion.js";
+import {portraitMotion,preloadPortraitSpeech} from "./portraitMotion.js?v=2";
 // Keep source art intact; use small versions for the in-game dialogue cards.
 import {optimizedPortraits} from "../data/optimizedPortraits.js";
 
@@ -17,6 +17,7 @@ export function displayPortraitUrl(source){
 export function preloadPortrait(source){
   if(!source)return;
   const url=displayPortraitUrl(source);
+  void preloadPortraitSpeech(url);
   if(cache.has(url))return cache.get(url).ready;
   const image=new Image();
   image.decoding="async";

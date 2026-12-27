@@ -1,4 +1,4 @@
-import {animateGroup} from "./ui/portraitMotion.js";
+import {animateGroup} from "./ui/portraitMotion.js?v=2";
 import {markImpact,withFlash,recentImpact} from "./combat/impact.js";
 import * as gifts from "./postgame/keepsakes.js?v=1";
 import * as cafe from "./postgame/cafe.js?v=2";
@@ -20,7 +20,7 @@ import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./wo
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=4";
 import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campusUpgrades.js?v=2";
 import {createSaveSlot} from "./core/saveLifecycle.js?v=1";
-import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js?v=3";
+import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js?v=4";
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
 import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=2";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=4";
