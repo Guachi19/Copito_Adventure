@@ -20,12 +20,20 @@ el("#continue-game-button").events.click();await d.waitLevel();await new Promise
 assert.equal(state().area,"agora");
 const enter=i=>{el("#open-side-missions").events.click();const card=el("#side-mission-list").children[i];assert(card,"board has mission");card.children.at(-1).events.click();};
 enter(0);assert.equal(state().area,"mission_archive");assert.equal(JSON.parse(localStorage.getItem(KEY)).area,"agora");
-d.pos(185,704);d.step(["KeyW"]);for(let i=0;i<48;i++)d.step([]);d.step(["KeyW"]);for(let i=0;i<55;i++)d.step([]);
-assert.equal(state().sideMission.flags.jump,true,"real double jump marks route");
-d.pos(600,500);d.step(["KeyD","KeyK"]);for(let i=0;i<100&&!state().sideMission.flags.dash;i++)d.step(["KeyD"]);
-assert.equal(state().sideMission.flags.dash,true,"actual long dash crosses gap");
-for(const enemy of state().enemies)for(let i=0;i<30;i++)d.hitEnemy(enemy.id);
-d.pos(1500,368);d.step(["KeyE"]);await d.waitLevel();await new Promise(r=>setImmediate(r));
+const x=()=>state().player.x+state().player.width/2,feet=()=>Math.round(state().player.y+state().player.height);
+const frames=(n,keys=[])=>{for(let i=0;i<n;i++)d.frame(keys);};
+const exitDone=async()=>{assert(state().exiting);d.render();frames(50);assert(state().exiting);frames(60);await d.waitLevel();await new Promise(r=>setImmediate(r));};
+const exitEnd=async()=>{d.go("side_end");d.frame(["KeyE"]);await exitDone();};
+const killAll=()=>{for(const e of state().enemies)for(let i=0;i<30;i++)d.hitEnemy(e.id);};
+const changeGear=(...ids)=>{el("#inventory-button").events.click();for(const g of ids)el("#gadget-"+g).events.click();el("#close-inventory").events.click();};
+const jumpTwice=(keys=[])=>{d.frame([...keys,"KeyW"]);frames(50,keys);d.frame([...keys,"KeyW"]);};
+killAll();
+d.pos(185,704);d.frame(["KeyW"]);frames(118);assert.equal(feet(),704);
+jumpTwice();frames(98);assert.equal(feet(),548);
+d.pos(530,548);jumpTwice();frames(98);assert.equal(feet(),392);
+d.pos(646,392);jumpTwice(["KeyD"]);frames(42,["KeyD"]);d.frame(["KeyD","KeyK"]);frames(150,["KeyD"]);frames(25);
+assert(x()>1410&&feet()===392,"reached architecture balcony with movement alone");
+await exitEnd();
 assert.equal(state().area,"agora");assert.deepEqual(state().completedMissions,["archive"]);assert(state().progression.gadget_owned_rc_car);assert.equal(state().money,200);
 assert.equal(JSON.parse(localStorage.getItem(KEY)).checkpointId,"spawn_agora");
 assert.equal(JSON.parse(localStorage.getItem(KEY)).completedMissions[0],"archive");
@@ -41,9 +49,9 @@ assert.equal(state().sideMission.flags.claw,true);
 for(const enemy of state().enemies)for(let i=0;i<30;i++)d.hitEnemy(enemy.id);
 el("#inventory-button").events.click();el("#gadget-long_dash").events.click();el("#gadget-barrier").events.click();el("#close-inventory").events.click();
 d.pos(1000,536);d.step(["KeyW"]);for(let i=0;i<48;i++)d.step([]);d.step(["KeyW"]);for(let i=0;i<55;i++)d.step([]);
-assert(state().sideMission.flags.art_jump);
+frames(42);assert.equal(feet(),368);
 d.pos(1275,368);d.step(["KeyB"]);d.step(["KeyD"]);assert(state().sideMission.flags.art_shield);
-d.pos(1485,368);d.step(["KeyE"]);await d.waitLevel();await new Promise(r=>setImmediate(r));
+frames(60);assert.equal(state().sideMission.doors[2],1);await exitEnd();
 assert.equal(state().area,"agora");assert(state().completedMissions.includes("garden"));
 assert.equal(state().money,320);
 console.log("Game integration: real mission traversal, mouse plates, Misty claw, unique rewards and campaign checkpoint return OK.");
@@ -60,7 +68,7 @@ assert.equal(state().sideMission.flags.shield,true);
 for(const enemy of state().enemies)for(let i=0;i<30;i++)d.hitEnemy(enemy.id);
 d.pos(900,536);d.step(["KeyD","KeyX"]);for(let i=0;i<25;i++)d.tick(.025);
 assert.equal(state().sideMission.flags.relay,true);
-d.pos(1490,536);d.step(["KeyE"]);await d.waitLevel();await new Promise(r=>setImmediate(r));
+frames(60);await exitEnd();
 assert.equal(state().area,"agora");assert(state().completedMissions.includes("electronics"));assert.equal(state().money,470);
 assert.equal(state().upgradeStats.sugaCooldown,8.5);
 assert(state().progression.gadget_owned_emp);assert(state().progression.gadget_owned_magnet);
@@ -78,37 +86,45 @@ assert.equal(el('[data-result="missions"]').textContent,"3/5");
 el("#victory-continue").events.click();assert(el("#victory-dashboard").hidden);
 console.log("Victory dashboard shows persisted, actual stats and current completion.");
 
-// Library: drive the real top-down character through the maze, using the
-// barrier and the projectile at their respective physical tiles.
 enter(3);assert.equal(state().area,"mission_library");
-el("#inventory-button").events.click();el("#gadget-rc_car").events.click();el("#gadget-barrier").events.click();el("#close-inventory").events.click();
-assert(state().equippedGadget==="barrier"||state().equippedGadget2==="barrier");
-const drive=(goal,allowRelay=false)=>{
- const m=state().sideMission.maze,start=[Math.floor(m.x),Math.floor(m.y)],key=(x,y)=>x+","+y,q=[start],prev=new Map([[key(...start),null]]);
- for(let i=0;i<q.length;i++){const [x,y]=q[i];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=key(nx,ny);
- if(m.cells[ny]?.[nx]||(!allowRelay&&!m.relayOn&&nx===m.relayGate.x&&ny===m.relayGate.y)||prev.has(k))continue;
- prev.set(k,[x,y]);q.push([nx,ny]);}}
- assert(prev.has(key(goal.x,goal.y)),"maze route exists");const route=[];for(let c=[goal.x,goal.y];c;c=prev.get(key(...c)))route.unshift(c);
- for(const [x,y] of route.slice(1)){
-   if(!state().sideMission)break;
-   for(let j=0;j<60;j++){const a=state().sideMission?.maze;if(!a)break;const dx=x+.5-a.x,dy=y+.5-a.y;
-     if(Math.abs(dx)<.045&&Math.abs(dy)<.045)break;
-     const input=[];if(Math.abs(dx)>=.045)input.push(dx>0?"KeyD":"KeyA");if(Math.abs(dy)>=.045)input.push(dy>0?"KeyS":"KeyW");
-     if(x===m.shieldGate.x&&y===m.shieldGate.y&&!a.shieldPassed)input.push("KeyB");d.frame(input,.01);
-   }
- }
+changeGear("rc_car","double_jump","pebble","barrier");
+// No debug movement in the library. Every branch starts at the previous landing.
+const walkTo=target=>{
+ const key=x()>target?"KeyA":"KeyD";
+ for(let i=0;i<800&&Math.abs(target-x())>1.1;i++)d.frame([key]);
+ assert(Math.abs(target-x())<=1.1,"blocked at "+x()+","+feet()+" on the way to "+target);
 };
-for(let i=0;i<650;i++)d.frame([], .025);
-let maze=state().sideMission.maze;
-drive(maze.relay);assert(state().sideMission.flags.shield);
-d.frame(["KeyX"]);assert(state().sideMission.flags.relay);
-for(const b of maze.books)drive(b,true);
-drive(maze.exit,true);await d.waitLevel();await new Promise(r=>setImmediate(r));
+const climb=(target,y)=>{
+ const key=target>x()?"KeyD":"KeyA";
+ if(Math.abs(target-x())>115)jumpTwice([key]);else jumpTwice();
+ walkTo(target);frames(100);
+ assert.equal(feet(),y,"landing x="+x());
+};
+walkTo(376);
+climb(376,1156);climb(376,1000);climb(376,844);
+walkTo(130);assert(state().sideMission.flags.west);
+d.frame(["KeyS"]);frames(140);assert.equal(feet(),1312);
+for(const takeoff of [600,890]){
+ walkTo(takeoff);d.frame(["KeyD","KeyW"]);frames(115,["KeyD"]);assert.equal(feet(),1312);
+}
+walkTo(1360);frames(700);frames(55,["KeyD"]);assert(x()<1450);
+d.frame(["KeyB"]);frames(20,["KeyD"]);assert(x()<1450&&state().sideMission.doors[0]>0);
+walkTo(2270);assert(state().sideMission.flags.archive);
+walkTo(1210);
+changeGear("barrier","long_dash");
+climb(1210,1156);walkTo(1300);climb(1480,1000);
+walkTo(1550);climb(1720,844);walkTo(1800);climb(1800,688);climb(1650,532);climb(1650,376);
+walkTo(1695);jumpTwice(["KeyD"]);frames(42,["KeyD"]);d.frame(["KeyD","KeyK"]);frames(155,["KeyD"]);frames(25);
+assert.equal(feet(),376);assert(x()>2448);
+walkTo(2850);d.frame(["KeyD","KeyW"]);frames(117,["KeyD"]);walkTo(3460);
+assert(state().sideMission.flags.loft);d.render();
+walkTo(3500);d.frame(["KeyS"]);frames(140);assert.equal(feet(),844);
+walkTo(3624);d.frame(["KeyE"]);await exitDone();
 assert(state().completedMissions.includes("library"));assert(state().progression.gadget_owned_drone);assert.equal(state().money,570);
-console.log("Library: actual maze movement, shield, remote shot, three books and drone reward OK.");
+console.log("Library: jumping, high gallery dash, shield, three books and drone reward OK.");
 el("#close-side-board").events.click();
 el("#inventory-button").events.click();
-for(const id of ["barrier","pebble","drone","emp"])el("#gadget-"+id).events.click();
+for(const id of ["double_jump","long_dash","drone","emp"])el("#gadget-"+id).events.click();
 el("#close-inventory").events.click();
 enter(0);const before=state().player.health;
 d.pos(120,704);d.frame(["KeyZ"]);assert(state().drone&&state().drone.hp===2);assert(state().droneCooldown>59);
@@ -118,12 +134,46 @@ console.log("Drone control/2 HP/exit and EMP actual activation OK.");
 el("#open-side-missions").events.click();el("#leave-side-mission").events.click();await d.waitLevel();await new Promise(r=>setImmediate(r));
 enter(4);assert.equal(state().area,"mission_pool");assert.equal(state().enemies.length,0);
 el("#inventory-button").events.click();for(const id of ["drone","emp","double_jump","long_dash"])el("#gadget-"+id).events.click();el("#close-inventory").events.click();
-d.frame(["KeyE"]);assert(state().sideMission.racing);
-d.pos(600,725);d.frame([]);assert(!state().sideMission.racing);
-d.frame(["KeyE"]);assert(state().sideMission.racing);
-d.pos(330,640);d.frame(["KeyD","KeyK"]);for(let i=0;i<90;i++)d.frame(["KeyD"]);
-assert(state().sideMission.flags.dash);
-d.pos(900,640);d.frame(["KeyW"]);for(let i=0;i<48;i++)d.frame([]);d.frame(["KeyW"]);for(let i=0;i<10;i++)d.frame([]);
-assert(state().sideMission.flags.jump);
-d.pos(8680,640);d.frame([]);await d.waitLevel();await new Promise(r=>setImmediate(r));assert(state().completedMissions.includes("pool"));
-console.log("Pool: no enemies, equipment, water reset, actual double jump and long dash, speed reward OK.");
+const start=()=>{
+ d.frame(["KeyE"]);assert.equal(state().sideMission.phase,"ready");
+ frames(55,["KeyD"]);assert.equal(state().sideMission.phase,"intro");
+ assert.equal(el("#dialogue-text").textContent,"¡Ánimo, Copito! No me vencerás en esta carrera.");
+ el("#dialogue-button").events.click();frames(90);d.render();
+ assert.equal(state().sideMission.elapsed,0);assert.equal(state().sideMission.phase,"dive");
+ frames(45);assert(state().sideMission.racing);d.render();
+};
+for(const [i,id] of ["copito","misty","misky","algodon","suga"].entries()){
+ d.frame(["Digit"+(i+1)]);assert.equal(state().playerId,id);d.render();
+}
+start();frames(150,["KeyD"]);assert.equal(state().sideMission.phase,"ready");
+start();for(let i=0;i<1501;i++)d.frame([],.03);assert.equal(state().sideMission.phase,"ready");
+start();
+const platforms=(await import("../src/postgame/missions.js")).createMissionLevel("pool").solid.filter(r=>r.width>100);
+const runTo=goal=>{
+ for(let i=0;i<500&&x()<goal;i++)d.frame(["KeyD"]);
+ assert(x()>=goal,"could not run to "+goal+" reached "+x()+" y="+feet());
+};
+for(let i=1;i<platforms.length;i++){
+ const prev=platforms[i-1],next=platforms[i],edge=prev.x+prev.width;
+ if(next.x-edge>700){
+   runTo(edge-34);jumpTwice(["KeyD"]);frames(50,["KeyD"]);
+   d.frame(["KeyD","KeyK"]);frames(112,["KeyD"]);
+ }else if(next.x-edge>300){
+   runTo(edge-112);d.frame(["KeyD","KeyK"]);
+   if(i===1){d.frame(["Digit4"]);assert.equal(state().playerId,"algodon");assert(!state().player.dashReady);}
+   frames(86);
+ }else{
+   runTo(edge-60);jumpTwice(["KeyD"]);runTo(next.x+72);
+ }
+ frames(80);
+ assert.equal(feet(),next.y,"landing "+i+" x="+x());
+ assert(x()>next.x&&x()<next.x+next.width,"missed landing "+i);
+}
+runTo(8660);assert(state().sideMission.elapsed<45);
+console.log("Race without teleporting:",state().sideMission.elapsed.toFixed(2),"seconds");
+await exitDone();assert(state().completedMissions.includes("pool"));
+assert.equal(state().playerId,"misty","race choice does not overwrite the campaign character");
+el("#close-side-board").events.click();
+d.go("agora_entry");d.frame(["KeyE"]);await exitDone();assert(state().campusExterior);
+d.frame(["KeyE"]);await d.waitLevel();assert.equal(state().checkpoint,"agora_entry");
+console.log("Swimming, dialogue, roster, retries, exit animation and return to campus OK.");

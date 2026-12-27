@@ -49,6 +49,13 @@
           <span class="action-icon tutorial-fall"><kbd>S</kbd> Pogo</span>
           <span class="action-icon tutorial-hit"><kbd>J</kbd> Atacar</span>
         </aside>
+        <div id="pool-team" hidden style="position:absolute;z-index:5;top:12%;right:1%;padding:4px;background:#162639dd;border-radius:8px">
+          <select id="pool-racer" aria-label="Mascota para la carrera" style="background:#243550;color:#fff4d8;padding:5px;border-radius:6px">
+            <option value="copito">1 · Copito</option><option value="misty">2 · Misty</option>
+            <option value="misky">3 · Misky</option><option value="algodon">4 · Algodón</option>
+            <option value="suga">5 · Suga</option>
+          </select>
+        </div>
         <nav id="quick-actions" class="quick-actions" aria-label="Objetos y habilidades" hidden>
           <button id="inventory-button" type="button" title="Mochila (I)" aria-label="Abrir mochila (I)" hidden>
             <img src="./src/assets/items/dog_backpack.png" alt=""><span>Mochila <kbd>I</kbd></span>
@@ -278,7 +285,7 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=60"></script>
+    <script type="module" src="./src/game.js?v=61"></script>
   </body>
 </html>
 

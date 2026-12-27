@@ -148,16 +148,14 @@
   },
   "initialSpawn": "spawn_b21",
   "entry": {
-    "from": "agora",
+    "from": "campus",
     "require": "agora_completed_or_food",
     "inheritFlags": true,
-    "allowReturnDuringFirstRun": false
+    "allowReturnDuringFirstRun": true
   },
   "exit": {
     "id": "exit_20",
-    "targetArea": "bloque_20",
-    "requires": "b21_key",
-    "keyPersistent": true
+    "targetArea": "campus"
   },
   "rooms": [
     {
@@ -1754,16 +1752,25 @@
       }
     },
     {
-      "id": "exit_20",
+      "id": "b21_entry",
       "type": "worldExit",
       "x": 176,
       "y": 3456,
       "floor": 1,
       "properties": {
-        "targetArea": "bloque_20",
-        "requires": "b21_key",
-        "consumes": false,
-        "completion": true
+        "targetArea": "campus",
+        "endpoint": "start"
+      }
+    },
+    {
+      "id": "exit_20",
+      "type": "worldExit",
+      "x": 640,
+      "y": 800,
+      "floor": 4,
+      "properties": {
+        "targetArea": "campus",
+        "endpoint": "end"
       }
     },
     {
@@ -2818,8 +2825,7 @@
     "Anillo de comedores",
     "Anillo de electrónica y circuito doble",
     "Llave B20",
-    "Descender por huecos alineados o escaleras al vestíbulo",
-    "Pasillo Bloque 20"
+    "Volver al campus desde la salida más cercana"
   ],
   "character": {
     "id": "misky",

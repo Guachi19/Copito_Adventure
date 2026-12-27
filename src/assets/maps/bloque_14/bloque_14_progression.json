@@ -54,13 +54,12 @@
     "tileSize": 32
   },
   "entry": {
-    "fromArea": "bloque_20",
+    "fromArea": "campus",
     "spawn": "spawn_b14"
   },
   "exit": {
-    "toArea": "coliseo",
-    "point": "b14_exit_coliseo",
-    "requires": "b14_coliseo_clue"
+    "toArea": "campus",
+    "point": "b14_exit_coliseo"
   },
   "surfaces": [
     {
@@ -1585,9 +1584,19 @@
       "y": 3456,
       "floor": 1,
       "properties": {
-        "targetArea": "bloque_20",
-        "targetSpawn": "b20_exit_b14",
-        "requires": "b20_clue"
+        "targetArea": "campus",
+        "endpoint": "start"
+      }
+    },
+    {
+      "id": "b14_exit_coliseo",
+      "type": "worldExit",
+      "x": 7152,
+      "y": 800,
+      "floor": 4,
+      "properties": {
+        "targetArea": "campus",
+        "endpoint": "end"
       }
     },
     {
@@ -1816,29 +1825,6 @@
         "requires": "b14_coliseo_clue",
         "final": true,
         "sugaHeal": true
-      }
-    },
-    {
-      "id": "b14_exit_b16",
-      "type": "worldExit",
-      "x": 560,
-      "y": 3456,
-      "floor": 1,
-      "properties": {
-        "targetArea": "bloque_16",
-        "requires": "b14_coliseo_clue",
-        "targetStatus": "pending_level"
-      }
-    },
-    {
-      "id": "b14_exit_coliseo",
-      "type": "worldExit",
-      "x": 7472,
-      "y": 3456,
-      "floor": 1,
-      "properties": {
-        "targetArea": "coliseo",
-        "requires": "b14_coliseo_clue"
       }
     },
     {
@@ -2511,7 +2497,7 @@
     "Regresar al piso tres y subir al ala derecha",
     "Romper caja fuerte con garras de Misty",
     "Leer pista Coliseo",
-    "Descender al piso 1 y salir"
+    "Volver al campus desde la salida más cercana"
   ],
   "rules": {
     "arena": {

@@ -8,47 +8,46 @@ function stages(area,f){
       stage("cp_dash","Orbe de dash",f.hasDash),stage("cp_suga","Encontrar a Suga",f.suga,f.hasDash),
       stage("julian","Julián · mochila y mapa",f.backpack,f.suga),
       stage("food","Desbloquear comida",f.food,f.backpack&&f.world_map),
-      stage("exit_21","Salida al Bloque 21",false,f.food)];
+      stage("exit_21","Campus → Bloque 21",false,f.food)];
     case "bloque_21":return [
       stage("mouse_unlock","Rescatar a Misky y Algodón",f.mouse_roster),
       stage(["plate_m1_a","plate_m1_b"],"Prensa doble",f.b21_press,f.mouse_roster),
       stage(["plate_e_a","plate_e_b"],"Circuito de electrónica",f.b21_circuit,f.b21_press),
       stage("b21_key","Llave del Bloque 20",f.b21_key,f.b21_circuit),
-      stage("exit_20","Salida al Bloque 20",false,f.b21_key)];
+      stage("exit_20","Campus → Bloque 20",false,f.b21_key)];
     case "bloque_20":return [
       stage("b20_alcides","Hablar con Alcides",f.story_b20_alcides||f.b20_clue),
       stage("b20_clue","Manilla XKHC",f.b20_clue),
-      stage("b20_exit_b14","Salida al Bloque 14",false,f.b20_clue)];
+      stage("b20_exit_b14","Campus → Bloque 14",false,f.b20_clue)];
     case "bloque_14":return [
       stage("b14_arena","Arena · derrota los 12 robots",f.b14_arena_clear||f.misty_roster,true,{point:{x:1600,y:800}}),
       stage("b14_misty","Rescatar a Misty",f.misty_roster,f.b14_arena_clear),
       stage("b14_safe","Abrir caja fuerte con Misty",f.b14_safe_broken||f.b14_coliseo_clue,f.misty_roster),
       stage("b14_coliseo_clue","Mochila de Xamantha",f.b14_coliseo_clue,f.b14_safe_broken),
-      stage("b14_exit_coliseo","Salida al Coliseo",false,f.b14_coliseo_clue)];
+      stage("b14_exit_coliseo","Campus → Coliseo",false,f.b14_coliseo_clue)];
     case "coliseo":return [
       stage("coliseo_laugh_event","Recuerdo del Coliseo",f.coliseo_scene_seen),
       stage("coliseo_julian","Julián · mejorar mochila y mapa",f.coliseo_julian_seen,f.coliseo_scene_seen),
-      stage("coliseo_exit_b16","Salida al Bloque 16",false,f.coliseo_julian_seen)];
+      stage("coliseo_exit_b16","Campus → Bloque 16",false,f.coliseo_julian_seen)];
     case "intercampus":return [
       stage("intercampus_scent_terminal","Rastro de Nachito · Copito",f.intercampus_scent),
       stage(["intercampus_plate_algodon","intercampus_plate_misky"],"Circuito de Nachito",f.intercampus_mice,f.intercampus_scent),
       stage("intercampus_crate","Caja de Nachito · Misty",f.intercampus_claw,f.intercampus_mice),
       stage("intercampus_nachito","Nachito y carta",f.intercampus_nachito,f.intercampus_claw),
-      stage("intercampus_exit_b16","Salida al Bloque 16",false,f.intercampus_nachito)];
+      stage("intercampus_exit_b16","Campus → Bloque 16",false,f.intercampus_nachito)];
     case "bloque_16":return [
       ...[1,2,3].flatMap(i=>[
         stage(["b16_plate_sun_"+i,"b16_plate_moon_"+i],"Desactivar cámaras "+i,f["b16_eye_"+i+"_off"]||f["b16_alarm_"+i+"_broken"],i===1||f["b16_alarm_"+(i-1)+"_broken"]),
         stage("b16_alarmbot_"+i,"Romper seguro "+i+" · Misty",f["b16_alarm_"+i+"_broken"],f["b16_eye_"+i+"_off"])]),
       stage("b16_professor_arena","Profesor · combate",f.b16_professor_defeated||f.b16_permit_b19,f.b16_alarm_3_broken),
       stage("b16_permits_b19","Permisos del Bloque 19",f.b16_permit_b19,f.b16_professor_defeated),
-      stage("b16_exit_b19","Salida al Bloque 19",false,f.b16_permit_b19)];
+      stage("b16_exit_b19","Campus → Bloque 19",false,f.b16_permit_b19)];
     case "bloque_19":return [
       stage("b19_alcides_arena","Alcides · azotea",f.b19_alcides_defeated),
       stage("b19_xamantha","Reencuentro con Xamantha",f.story_b19_reunion,f.b19_alcides_defeated)];
     default:return [];
   }
 }
-const areaLabel={agora:"Ágora",bloque_21:"Bloque 21",bloque_20:"Bloque 20",bloque_14:"Bloque 14",bloque_16:"Bloque 16",bloque_19:"Bloque 19",coliseo:"Coliseo",intercampus:"Intercampus"};
 function pointFor(o,override){
   return override||{x:o.x+(o.id.endsWith("_arena")?40:0),y:o.y+(o.id.endsWith("_arena")?o.height:0)};
 }
@@ -90,9 +89,7 @@ export function scentMarkers(area,objects,f,checkpoint,actor,dx,collected=[]){
   };
   for(const o of objects.checkpoint||[])add(o,o.id===checkpoint?"Checkpoint actual":"Checkpoint","checkpoint",!met(f,o.properties?.requires));
   for(const o of objects.worldExit||[]){
-    const target=o.properties?.targetArea;
-    const locked=!met(f,o.properties?.requires)||(target==="bloque_19"&&!f.b16_permit_b19)||(target==="coliseo"&&area==="agora"&&!f.b14_coliseo_clue);
-    add(o,target==="intercampus"&&area==="coliseo"?"Intercampus · Nachito (opcional)":"Salida · "+(areaLabel[target]||target), "exit",locked);
+    add(o,"Salida al campus","exit");
   }
   for(const o of objects.storyNpc||[])if(!f[o.properties?.flag])add(o,o.properties?.npc==="julian"?"Julián":"Alcides","story",!met(f,o.properties?.requires));
   for(const o of objects.npcShop||[])if(!met(f,o.properties?.grants))add(o,"Julián · mochila","story",!met(f,o.properties?.requires));

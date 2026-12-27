@@ -37,16 +37,14 @@
   },
   "entry": {
     "fromAreas": [
-      "bloque_14",
-      "coliseo"
+      "campus"
     ],
     "spawn": "spawn_b16",
     "requires": "b14_coliseo_clue"
   },
   "exit": {
-    "toArea": "bloque_19",
-    "point": "b16_exit_b19",
-    "requires": "b16_permit_b19"
+    "toArea": "campus",
+    "point": "b16_exit_b19"
   },
   "surfaces": [
     {
@@ -1082,20 +1080,19 @@
       "y": 3200,
       "floor": 1,
       "properties": {
-        "targetArea": "bloque_14",
-        "targetSpawn": "b14_exit_b16"
+        "targetArea": "campus",
+        "endpoint": "start"
       }
     },
     {
-      "id": "b16_return_coliseo",
+      "id": "b16_exit_b19",
       "type": "worldExit",
-      "x": 176,
-      "y": 3200,
-      "floor": 1,
+      "x": 496,
+      "y": 896,
+      "floor": 4,
       "properties": {
-        "targetArea": "coliseo",
-        "targetSpawn": "coliseo_exit_b16",
-        "requires": "b14_coliseo_clue"
+        "targetArea": "campus",
+        "endpoint": "end"
       }
     },
     {
@@ -1389,19 +1386,6 @@
         "safe": true,
         "canSwitch": true,
         "requires": "b16_permit_b19"
-      }
-    },
-    {
-      "id": "b16_exit_b19",
-      "type": "worldExit",
-      "x": 368,
-      "y": 3200,
-      "floor": 1,
-      "properties": {
-        "targetArea": "bloque_19",
-        "requires": "b16_permit_b19",
-        "rejoin": "copito",
-        "targetSpawn": "spawn_b19"
       }
     },
     {
@@ -1907,7 +1891,7 @@
     "Piso 4: resolver circuito final",
     "Archivo: derrota al profesor y evita los reactivos y cámaras de recuerdo retardado",
     "Recoger pase de B19 en archivo ficticio",
-    "Regresar al vestíbulo, reunir equipo y salir a B19"
+    "Volver al campus desde la salida más cercana"
   ],
   "rules": {
     "fictional": true,

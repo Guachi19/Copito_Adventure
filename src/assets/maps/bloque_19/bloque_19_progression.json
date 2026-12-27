@@ -22,9 +22,19 @@
       "y": 2176,
       "floor": 1,
       "properties": {
-        "targetArea": "bloque_16",
-        "targetSpawn": "b16_exit_b19",
-        "floor": 1
+        "targetArea": "campus",
+        "endpoint": "start"
+      }
+    },
+    {
+      "id": "b19_roof_exit",
+      "type": "worldExit",
+      "x": 2224,
+      "y": 384,
+      "floor": 5,
+      "properties": {
+        "targetArea": "campus",
+        "endpoint": "end"
       }
     },
     {

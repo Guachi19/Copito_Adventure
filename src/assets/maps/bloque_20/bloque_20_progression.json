@@ -32,13 +32,12 @@
     "tileSize": 32
   },
   "entry": {
-    "fromArea": "bloque_21",
+    "fromArea": "campus",
     "spawn": "spawn_b20"
   },
   "exit": {
-    "toArea": "bloque_14",
-    "point": "b20_exit_b14",
-    "requires": "b20_clue"
+    "toArea": "campus",
+    "point": "b20_exit_b14"
   },
   "surfaces": [
     {
@@ -504,9 +503,19 @@
       "y": 1760,
       "floor": 1,
       "properties": {
-        "targetArea": "bloque_21",
-        "targetSpawn": "exit_20",
-        "requires": "b21_key"
+        "targetArea": "campus",
+        "endpoint": "start"
+      }
+    },
+    {
+      "id": "b20_exit_b14",
+      "type": "worldExit",
+      "x": 11120,
+      "y": 1120,
+      "floor": 2,
+      "properties": {
+        "targetArea": "campus",
+        "endpoint": "end"
       }
     },
     {
@@ -565,17 +574,6 @@
         "interact": true,
         "sets": "b20_clue",
         "text": "Copito reconoce el olor de Xamantha en una cinta lila. El rastro continúa hacia el Bloque 14."
-      }
-    },
-    {
-      "id": "b20_exit_b14",
-      "type": "worldExit",
-      "x": 11088,
-      "y": 1760,
-      "floor": 1,
-      "properties": {
-        "targetArea": "bloque_14",
-        "requires": "b20_clue"
       }
     },
     {
@@ -684,8 +682,7 @@
     "Descansar e invocar a Julián",
     "Subir por una escalera lateral; cruzar al islote opcional con dash largo",
     "Recoger pista de Xamantha",
-    "Bajar con S o flecha abajo",
-    "Salir al B14"
+    "Volver al campus desde la salida más cercana"
   ],
   "rules": {
     "lowerSafe": true,

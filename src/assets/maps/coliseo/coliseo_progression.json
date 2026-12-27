@@ -20,13 +20,12 @@
     "tileSize": 32
   },
   "entry": {
-    "fromArea": "bloque_14",
+    "fromArea": "campus",
     "spawn": "spawn_coliseo"
   },
   "exit": {
-    "toArea": "bloque_16",
-    "point": "coliseo_exit_b16",
-    "requires": "b14_coliseo_clue"
+    "toArea": "campus",
+    "point": "coliseo_exit_b16"
   },
   "surfaces": [
     {
@@ -174,8 +173,8 @@
       "y": 864,
       "floor": 1,
       "properties": {
-        "targetArea": "bloque_14",
-        "targetSpawn": "b14_exit_coliseo"
+        "targetArea": "campus",
+        "endpoint": "start"
       }
     },
     {
@@ -185,9 +184,8 @@
       "y": 864,
       "floor": 1,
       "properties": {
-        "targetArea": "bloque_16",
-        "requires": "b14_coliseo_clue",
-        "targetStatus": "pending_level"
+        "targetArea": "campus",
+        "endpoint": "end"
       }
     }
   ],
@@ -196,7 +194,7 @@
     "Acercarse a evento central",
     "Reproducir retratos y diálogo interno",
     "Recibir segundo bolsillo una sola vez",
-    "Regresar o ir a B16 cuando exista"
+    "Volver al campus desde la salida más cercana"
   ],
   "rules": {
     "safe": true,

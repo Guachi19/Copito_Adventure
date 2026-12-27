@@ -8,12 +8,18 @@ Desde cualquier momento de la aventura, pulsa **N** para consultar o entrar a lo
 | Encargo | Ubicación | Pruebas | Premio |
 |---|---|---|---|
 | Planos perdidos | Bloque 24, Arquitectura | Tres plantas, doble salto y dash largo, enemigos | Carro RC y 100 monedas |
-| Taller de arte invadido | Bloque 25, Artes | Placas de ratones, garras de Misty, galería de doble salto y arco con barrera, enemigos | Imán, collar de cuarzo, −15% recarga de ataque básico, 120 monedas |
+| Taller de arte invadido | Bloque 25, Artes | Placas de ratones, garras de Misty, galería de doble salto y sensor de barrera, enemigos | Imán, collar de cuarzo, −15% recarga de ataque básico, 120 monedas |
 | Cortocircuito | Portería | Barrera, relé con pedrada o minidron, enemigos | EMP, −15% recarga de Suga, +20% alcance de pedrada, 150 monedas |
-| Libros extraviados | Biblioteca | Laberinto, arco con barrera, disparar al relé, tres libros | Minidron y 100 monedas |
+| Libros extraviados | Biblioteca | Galerías de plataformas, sensor de barrera, tres libros, doble salto y dash largo | Minidron y 100 monedas |
 | Carrera contra Xamantha | Piscina | Parkour con doble salto y dash largo, avanzar sin caer al agua en menos de 45 s | +15% velocidad de desplazamiento |
 
-El encargo de piscina no tiene enemigos; E comienza la carrera y perder devuelve al punto de partida sin quitar monedas ni vidas. La biblioteca usa WASD o flechas, B para atravesar el arco amarillo con escudo y X para disparar al relé rojo. La puerta verde indica una salida desbloqueada. N permite abandonar cualquiera de los encargos. El progreso temporal de los retos no altera eventos de historia. Los premios se registran una sola vez, incluso si repites una misión. Se conservan los desbloqueos de guardados antiguos.
+## Recorridos y puertas
+
+Cada mapa de la campaña y cada encargo tiene una puerta de entrada y otra al final. Pulsa **E** junto a una puerta para salir. Reúne a los ratones si están separados. El campus conserva los permisos de la historia. En los encargos, la puerta final entrega el premio si cumpliste los objetivos. **N** permite abandonar un intento. La partida conserva el punto de regreso, las recompensas y los desbloqueos previos. Cada premio se entrega una vez.
+
+- **Sensores.** En Artes, Portería y Biblioteca, coloca la barrera activa dentro del haz azul con **B**. La persiana se recoge y el paso queda libre durante ese intento. En Portería, usa además una pedrada o un disparo del minidron para activar el relé.
+- **Biblioteca.** Recorre los estantes con los controles habituales. Puedes buscar los libros en cualquier orden. Sube por la izquierda hacia la sala oeste, entra en el archivo inferior por el sensor y encadena dos saltos y un dash largo desde la galería central para llegar al altillo este. Usa **S** para bajar por las plataformas. Cambia los gadgets con **I**. La salida final está debajo del altillo.
+- **Piscina.** Acércate a la bandera a cuadros para hablar con Xamantha. El reloj de 45 segundos empieza después del clavado. Puedes elegir a Copito, Misty, Misky, Algodón o Suga con **1–5** o con el selector durante la carrera. Cambiar de mascota conserva el impulso y los saltos gastados. El agua y el tiempo agotado reinician el intento sin coste. Cruza la meta para cobrar la mejora automáticamente.
 
 ## Gadgets
 
@@ -37,4 +43,4 @@ node tests/postgame_regression.mjs
 node tests/postgame_game_regression.mjs
 ```
 
-Las pruebas ejecutan lógica de colisiones, desbloqueo, rutas, recompensas y el juego con un DOM simulado. Se recomienda jugar el parkour completo para ajustar la dificultad manualmente.
+Las pruebas ejecutan lógica de colisiones, desbloqueo, rutas, recompensas y el juego con un DOM simulado. La prueba de integración recorre la biblioteca y la carrera completa usando los controles del juego.

@@ -1335,21 +1335,6 @@
       }
     },
     {
-      "id": "gate_dash",
-      "type": "abilityGate",
-      "x": 4352,
-      "y": 2144,
-      "width": 64,
-      "height": 1024,
-      "floor": 1,
-      "properties": {
-        "requires": "dash",
-        "opens": "on_dash_interaction",
-        "safeReturn": true,
-        "designGapTiles": 8
-      }
-    },
-    {
       "id": "cp_suga",
       "type": "checkpoint",
       "x": 6192,
@@ -1449,15 +1434,14 @@
       }
     },
     {
-      "id": "exit_19",
+      "id": "agora_entry",
       "type": "worldExit",
-      "x": 400,
-      "y": 864,
-      "floor": 3,
+      "x": 160,
+      "y": 2400,
+      "floor": 1,
       "properties": {
-        "targetArea": "bloque_19",
-        "requires": "food",
-        "proposal": true
+        "targetArea": "campus",
+        "endpoint": "start"
       }
     },
     {
@@ -1467,21 +1451,8 @@
       "y": 672,
       "floor": 3,
       "properties": {
-        "targetArea": "bloque_21",
-        "requires": "food",
-        "proposal": true
-      }
-    },
-    {
-      "id": "exit_coliseo",
-      "type": "worldExit",
-      "x": 6512,
-      "y": 800,
-      "floor": 3,
-      "properties": {
-        "targetArea": "coliseo",
-        "requires": "food",
-        "proposal": true
+        "targetArea": "campus",
+        "endpoint": "end"
       }
     },
     {
