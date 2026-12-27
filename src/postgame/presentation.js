@@ -1,5 +1,5 @@
 import {formatTime} from "./stats.js";
-const labels={agora:"Ágora",bloque_21:"Bloque 21",bloque_20:"Bloque 20",bloque_14:"Bloque 14",coliseo:"Coliseo",intercampus:"Intercampus",bloque_16:"Bloque 16",bloque_19:"Bloque 19"};
+const labels={agora:"Ágora",bloque_21:"Bloque 21",bloque_20:"Bloque 20",bloque_14:"Bloque 14",coliseo:"Coliseo",intercampus:"Intercampus",bloque_16:"Bloque 16",bloque_19:"Bloque 19",bloque_24:"Bloque 24",bloque_25:"Bloque 25",biblioteca:"Biblioteca",piscina:"Piscina",porteria:"Portería"};
 const art=name=>new URL("../assets/postgame/"+name+".webp",import.meta.url).href;
 export function unlockedPets(flags){
   return ["copito",...(flags.suga?["suga"]:[]),...(flags.misty_roster?["misty"]:[]),...(flags.mouse_roster?["misky","algodon"]:[])];
@@ -38,7 +38,7 @@ export function fillVictory(stats,summary){
   if(!panel)return;
   const values={time:formatTime(stats.finishedSeconds??stats.seconds),bosses:summary.bosses+"/2",enemies:stats.kills,
     deaths:stats.deaths,parries:stats.parries,pogos:stats.pogos,areas:summary.areas+"/8",hearts:summary.hearts+"/4",
-    powers:summary.powers+"/2",gadgets:summary.gadgets+"/6",missions:summary.missions+"/3",coins:summary.coins};
+    powers:summary.powers+"/2",gadgets:summary.gadgets+"/9",missions:summary.missions+"/5",coins:summary.coins};
   for(const [key,value] of Object.entries(values))panel.querySelector('[data-result="'+key+'"]').textContent=String(value);
   panel.hidden=false;
 }

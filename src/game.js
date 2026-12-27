@@ -1,8 +1,9 @@
-import {MISSIONS,missionById,TASK_LABELS,createMissionRun,createMissionLevel,missionReady,checkMissionMovement,hitMissionRelay,drawMissionWorld,drawMissionMarkers} from "./postgame/missions.js?v=1";
+import {stepMaze,shootMazeRelay,raceStatus,RACE_LIMIT,WATER_Y} from "./postgame/challenges.js?v=1";
+import {MISSIONS,missionById,missionForArea,missionUnlocked,drawMissionAsset,TASK_LABELS,createMissionRun,createMissionLevel,missionReady,checkMissionMovement,hitMissionRelay,drawMissionWorld,drawMissionMarkers} from "./postgame/missions.js?v=2";
 import {createRcCar,stepRcCar,RC_DAMAGE,RC_COOLDOWN} from "./postgame/rcCar.js?v=1";
-import {loadRunStats,rewardModifiers} from "./postgame/stats.js?v=1";
-import {startEntry,fillVictory} from "./postgame/presentation.js?v=1";
-import {CAMPUS_BUILDINGS,campusBuilding,campusCanEnter,makeCampusWalk,restoreCampusWalk,nearestCampusDoor,stepCampusWalk,drawCampusMap} from "./world/campusExterior.js?v=1";
+import {loadRunStats,rewardModifiers} from "./postgame/stats.js?v=2";
+import {startEntry,fillVictory} from "./postgame/presentation.js?v=2";
+import {CAMPUS_BUILDINGS,campusBuilding,campusCanEnter,makeCampusWalk,restoreCampusWalk,nearestCampusDoor,stepCampusWalk,drawCampusMap} from "./world/campusExterior.js?v=2";
 import {TRAINING_LESSONS,TRAINING_DUMMY_KIND,TRAINING_FLOOR,createTrainingLevel,createTrainingDummy,drawTrainingArena,drawTrainingDummy} from "./tutorial/training.js?v=1";
 import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js?v=2";
 import {rangedTactics,rangedCandidates} from "./combat/rangedTactics.js?v=2";
@@ -135,14 +136,15 @@ const spriteAlcidesCombat=spriteAsset("alcides_combat.png"), spriteAlcidesCapsul
 const puzzleAtlas = spriteAsset("puzzle_atlas.png","effects");
 const MELEE_COOLDOWN=.5;
 const completedMissions=new Set();
-let runStats=loadRunStats(),statSaveClock=0,sideRun=null,sideOrigin=null,rcCar=null,rcCooldown=0;
+let runStats=loadRunStats(),statSaveClock=0,sideRun=null,sideOrigin=null,rcCar=null,rcCooldown=0,drone=null,droneCooldown=0,empCooldown=0,droneTargeting=false,empFlash=0;
+const missionRewards={archive:"rc_car",garden:"magnet",electronics:"emp",library:"drone"};
 const modifiers=()=>rewardModifiers(completedMissions);
 const meleeCooldown=()=>MELEE_COOLDOWN*modifiers().melee;
 const pebbleRange=()=>PEBBLE_RANGE*modifiers().pebbleRange;
 const foodSprite=spriteAsset("food.webp","postgame"),rcSprite=spriteAsset("rc_car.webp","postgame");
-const sideBoard=document.querySelector("#side-board"),missionList=document.querySelector("#side-mission-list"),victoryPanel=document.querySelector("#victory-dashboard"),dragonPanel=document.querySelector("#dragon-art-panel");
+const sideBoard=document.querySelector("#side-board"),missionList=document.querySelector("#side-mission-list"),victoryPanel=document.querySelector("#victory-dashboard");
 const missionMenuButton=document.querySelector("#open-side-missions"),victoryMenuButton=document.querySelector("#open-victory"),quickRc=document.querySelector("#quick-rc-car");
-const postPanelOpen=()=>!sideBoard.hidden||!victoryPanel.hidden||!dragonPanel.hidden;
+const postPanelOpen=()=>!sideBoard.hidden||!victoryPanel.hidden;
 let scentGuideTime=0,scentGuide=null;
 const collectedUpgrades=new Set();
 const stats=()=>{const base=upgradeStats(collectedUpgrades);return {...base,sugaCooldown:base.sugaCooldown*modifiers().suga};};
@@ -189,7 +191,7 @@ const GRAVITY = 896;
 const ZOOM = 1.65;
 const CAM_W = VIEW_WIDTH / ZOOM, CAM_H = VIEW_HEIGHT / ZOOM;
 let scoutZoom=ZOOM,scoutZoomTarget=ZOOM;
-const viewZoom=()=>scout?scoutZoom:ZOOM;
+const viewZoom=()=>scout?scoutZoom:drone?ZOOM*.72:ZOOM;
 const viewWidth=()=>VIEW_WIDTH/viewZoom(),viewHeight=()=>VIEW_HEIGHT/viewZoom();
 const SCOUT_MIN_ZOOM=ZOOM*.45;
 const SAVE_KEY = "copito-adventure-save-v1";
@@ -275,13 +277,13 @@ let saveCheckpointId = null;
 // is saved separately, so old checkpoints and campaign progression still work.
 let campusWalk=null,campusSaveClock=0;
 let dropTimer = 0;
-const collectedCoins = new Set();
+const collectedCoins = new Set(), magnetCoins=new Map();
 let money = 0;
-const GADGET_IDS = ["double_jump","long_dash","wall_grip","pebble","barrier","rc_car"];
+const GADGET_IDS = ["double_jump","long_dash","wall_grip","pebble","barrier","rc_car","drone","emp","magnet"];
 const gadgetDescriptions = {
   double_jump:"Un segundo salto en el aire",long_dash:"Dash más rápido y largo; termina al agotarse o chocar",
   wall_grip:"Deslízate por muros y salta desde ellos",pebble:"X / Y (Algodón): pedrada y parry · recarga compartida de 2 s",
-  barrier:"B: escudo compartido de 2 s (15 s de recarga)",rc_car:"G: carro a control remoto · 5 de daño por enemigo hasta chocar · recarga 8 s"
+  barrier:"B: escudo compartido de 2 s (15 s de recarga)",rc_car:"G: carro a control remoto · 5 de daño por enemigo hasta chocar · recarga 8 s",drone:"Z: pilotar · WASD / flechas · J disparar · 15 s, 2 corazones, recarga 60 s",emp:"1: desactivar robots en radio de 960 px · 6 s · recarga 60 s",magnet:"Equipado: atrae monedas a 360 px"
 };
 let gadgetCatalog=[], equippedGadget=null, equippedGadget2=null, shopMode=false, barrierTimer=0, barrierCooldown=0;
 const quickBarrier=document.querySelector("#quick-barrier");
@@ -388,7 +390,7 @@ function currentHazards(){
   const list=[];
   for(const c of securityCameras)if(cameraEnabled(c,progression)&&cameraFiring(c))list.push(securityHazard(c));
   for(const e of levelEnemies){
-    if(!e.alive||e.hurtTimer>0)continue;
+    if(!e.alive||e.hurtTimer>0||e.empTimer>0)continue;
     if(meleePhase(e)==="active"){const box=enemyMeleeHitbox(e);if(box.width>0)list.push(enemyHazard(e,rectAttack(box),()=>cancelEnemyMelee(e,true)));}
     if(e.laserAttack&&botLaserPhase(e.laserAttack)==="fire")list.push(enemyHazard(e,beamAttack(e.laserAttack.origin,e.laserAttack.target,5),()=>cancelBotLaser(e)));
     if(e.whipAttack&&e.whipAttack.time>0)list.push(enemyHazard(e,beamAttack(e.whipAttack.origin,e.whipAttack.target,4),()=>cancelWhip(e)));
@@ -442,7 +444,7 @@ function resolvePlayerStrike(a){
 }
 function clearCombatVisuals(){
   campusAudio.stopEffects();wallSoundContacts=new WeakSet();
-  combatEffects=[];pebbles=[];rcCar=null;
+  combatEffects=[];pebbles=[];rcCar=null;drone=null;empFlash=0;magnetCoins.clear();
   for(const c of securityCameras)if(c.shot)cancelSecurityShot(c);
   for(const a of activeActors()){a.throwTimer=0;a.rootTrap=null;a.trailTimer=0;a.wallEffectTimer=0;a.pogoTimer=0;a.manualPogo=false;a.manualPogoAge=0;a.pogoEnemyId=null;a.strike=null;a.attackTimer=0;a.attackCooldown=0;}
 }
@@ -469,7 +471,7 @@ function actorVisualMotion(a,dt){
 // The victim is carried by the reeling velocity, never by input.
 const ROOT_REEL_SPEED=220, ROOT_REEL_GAP=1.5;
 function trapActor(actor,bot,wasGrounded){
-  if(actor.rootTrap)return false;
+  if(actor===drone||actor.rootTrap)return false;
   const side=Math.sign(deltaX(centerX(actor),centerX(bot),bot.y+bot.height))||bot.direction||1;
   actor.rootTrap={botId:bot.id,side,age:0,reeling:true,stalled:0};
   actor.facing=side; // face away from the bot and struggle against the pull
@@ -672,7 +674,8 @@ function loadSave() {
       player.hasDash = Boolean(save.hasDash || progression.hasDash);
       progression.hasDash = player.hasDash || Boolean(progression.dash);
     }
-    if(completedMissions.has("archive"))progression.gadget_owned_rc_car=true;
+    for(const [mission,id] of Object.entries(missionRewards))if(completedMissions.has(mission))progression["gadget_owned_"+id]=true;
+    droneCooldown=Math.max(0,Math.min(60,Number(save.droneCooldown)||0));empCooldown=Math.max(0,Math.min(60,Number(save.empCooldown)||0));
     player.hasDash = progression.hasDash;
     syncCompanionDashFlags();
     if(progression.mouse_roster&&!("story_misky_rescue" in (save.progression||{})))progression.story_misky_rescue=true;
@@ -725,7 +728,7 @@ function saveGame() {
       area: sideOrigin?.area??currentArea,
       checkpointId: sideOrigin?.checkpoint??saveCheckpointId,
       campusWalk:sideOrigin?sideOrigin.walk:campusWalk?{x:campusWalk.x,y:campusWalk.y,fromArea:campusWalk.fromArea,fromExit:campusWalk.fromExit}:null,
-      runStats:{...runStats},completedMissions:[...completedMissions],rcCooldown,
+      runStats:{...runStats},completedMissions:[...completedMissions],rcCooldown,droneCooldown,empCooldown,
       money, equippedGadget, equippedGadget2, defeatedEnemies:[...defeatedEnemies], objectHits:{...objectHits}, barrierCooldown, pebbleCooldown, collectedCoins: [...collectedCoins], foodKills, sugaCooldown,
       progression: { ...progression }, visited:[...visited], mouseMode, mistyMode, split,
   });
@@ -749,12 +752,13 @@ function rectsOverlap(a, b) {
 // Misky is the persistent primary mouse; R creates/rejoins Algodón.
 const PRIMARY_MOUSE = "misky", CLONE_MOUSE = "algodon";
 const ACTOR_NAMES = {copito:"Copito",misty:"Misty",misky:"Misky",algodon:"Algodón"};
-function activeActors() { return partner ? [player, partner] : [player]; }
+function activeActors() { return droneTargeting&&drone?[drone]:partner ? [player, partner] : [player]; }
 function actorId(actor) {
+  if(actor===drone)return "drone";
   if(actor===partner&&partner)return CLONE_MOUSE;
   return mouseMode?PRIMARY_MOUSE:mistyMode?"misty":"copito";
 }
-function actorName(actor) { return ACTOR_NAMES[actorId(actor)]; }
+function actorName(actor) { return ACTOR_NAMES[actorId(actor)]||"Minidron"; }
 function mouseActor(id) { return mouseMode?(id===PRIMARY_MOUSE?player:id===CLONE_MOUSE?partner:null):null; }
 function centerX(actor) { return actor.x + actor.width / 2; }
 function soundPoint(actor){return {x:centerX(actor),y:actor.y+actor.height/2};}
@@ -1094,7 +1098,7 @@ if(e.meleeAttack)cancelEnemyMelee(e);
     if (currentArea === "agora" && e.id === "enemy_1" && !progression.backpack) {
       playAgoraStory("firstHuskyDefeated", "story_agora_husky_defeated");
     }
-    checkArena();saveGame();
+    if(!drone)checkArena();saveGame();
   }
   return true;
 }
@@ -1276,6 +1280,7 @@ function updateSupport(dt) {
 
 function damagePlayer(actor=player, source=null) {
   // One pool and one immunity timer: simultaneous contacts cost only one heart.
+  if(actor===drone){if(!drone||drone.invulnerable>0)return false;drone.hp--;drone.invulnerable=.8;if(!drone.hp)drone.destroyed=true;return false;}
   if (devOverlay.invincible) return false;
   if (player.invulnerable > 0) return false;
   if(barrierTimer>0){barrierTimer=0;player.invulnerable=.8;playGameSound("barrier",[],.7,1.22);emitEffect("barrier",actor,{duration:.4});showMessage("¡Barrera bloqueó el golpe!");return false;}
@@ -1372,6 +1377,7 @@ function updateLevelEnemies(dt) {
       }
       continue;
     }
+    if(e.empTimer>0){e.empTimer=Math.max(0,e.empTimer-dt);e.vx=0;e.vy=Math.min(1056,e.vy+GRAVITY*dt);moveAndCollide(e,dt);continue;}
     const laserBot=e.kind===LASER_BOT_KIND,planter=e.kind===PLANTER_KIND;
     const distanceX=(a,b)=>deltaX(a,b,e.y+e.height);
     e.parriedTimer=Math.max(0,(e.parriedTimer||0)-dt);
@@ -1654,7 +1660,7 @@ function beginScentGuide(){
   scentGuideTime=scentGuide?5:0;
 }
 function toggleScout(){
-  if(sideRun){showMessage("Consulta las señales del encargo",2);return;}
+  if(sideRun||drone){showMessage("Consulta las señales del encargo",2);return;}
   if(alcidesFight||professorFight||!progression.copito_scent||!activeLevel)return;
   if(!scout&&teamRooted()){showMessage("Libera las raíces antes de buscar pistas");return;}
   if(!scout&&activeActors().some(a=>!a.grounded||a.dashTimer>0)){showMessage("Detente en el suelo para buscar pistas");return;}
@@ -1751,7 +1757,7 @@ function updatePartner(dt){
     const h=dt/n; a.dropTimer=Math.max(0,a.dropTimer-h);
     if(a.rootTrap){moveRootedActor(a,h);continue;}
     const dash=a.dashTimer>0;
-    a.vx=a.hurtTimer>0?a.knockback:dash?a.facing*actorDashSpeed():move*player.speed;
+    a.vx=a.hurtTimer>0?a.knockback:dash?a.facing*actorDashSpeed():move*player.speed*modifiers().speed;
     a.hurtTimer=Math.max(0,a.hurtTimer-h);
     a.vy=dash?0:Math.min(touchingWall(a,move)?85:1056,a.vy+GRAVITY*h);moveAndCollide(a,h);
     updateActorDash(a,dash,h);
@@ -1917,7 +1923,7 @@ function checkColiseoScene(){
   return startColiseoPunchline(event);
 }
 
-function interactMap() {
+function interactMap(dt=1/60) {
   if(sideRun){interactMission();return;}
   if(currentArea==="tutorial"){
     for(const cp of activeLevel.objects.checkpoint||[]){
@@ -2029,7 +2035,15 @@ function interactMap() {
   }
   for (const coin of activeLevel.objects.coin || []) {
     const id = currentArea+":"+coin.id;
-    if ((near(coin,20)||(partner&&actorNear(partner,coin,20))) && !collectedCoins.has(id)) { collectedCoins.add(id); money += coin.properties.value || 1; saveGame(); }
+    if(collectedCoins.has(id))continue;
+    let pos=magnetCoins.get(id)||{x:coin.x,y:coin.y};
+    if(equipped("magnet")){
+      const distance=a=>Math.hypot(deltaX(centerX(a),pos.x,a.y+a.height),a.y+a.height-pos.y);
+      const target=activeActors().filter(a=>distance(a)<=WHIP_RANGE).sort((a,b)=>distance(a)-distance(b))[0];
+      if(target){const dx=deltaX(centerX(target),pos.x,target.y+target.height),dy=target.y+target.height-pos.y,len=Math.hypot(dx,dy)||1,step=Math.min(1,840*dt/len);
+        pos={x:pos.x+dx*step,y:pos.y+dy*step};if(wrapAt(pos.y))pos.x=mod(pos.x,WORLD_WIDTH);magnetCoins.set(id,pos);}
+    }
+    if(activeActors().some(a=>actorNear(a,pos,20))){magnetCoins.delete(id);collectedCoins.add(id);money+=coin.properties.value||1;saveGame();}
   }
   // The B20 clue is the objective that unlocks the next area. It is persistent,
   // and either playable mouse can collect it without requiring the camera.
@@ -2073,6 +2087,7 @@ function chooseCampusEntry(building){
   if(!campusCanEnter(building.id,progression,campusWalk.fromArea)){
     showMessage(building.reason,3);return;
   }
+  const side=missionForArea(building.id);if(side){enterSideMission(side.id,true);return;}
   const route=campusWalk;
   const oldExit=(activeLevel.objects.worldExit||[]).find(o=>o.id===route.fromExit);
   const target=building.id;
@@ -2100,7 +2115,7 @@ function chooseCampusEntry(building){
 function updateCampusExterior(dt){
   const dx=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft"));
   const dy=Number(keys.has("KeyS")||keys.has("ArrowDown"))-Number(keys.has("KeyW")||keys.has("ArrowUp"));
-  stepCampusWalk(campusWalk,dx,dy,dt);
+  stepCampusWalk(campusWalk,dx,dy,dt,modifiers().speed);
   if(pressed.has("KeyE")){
     const building=nearestCampusDoor(campusWalk);
     if(building)chooseCampusEntry(building);else showMessage("Acércate a la entrada de un bloque",2);
@@ -2117,9 +2132,9 @@ function updateCampusExterior(dt){
 function updatePlayer(dt) {
   if (!activeLevel || loadingLevel || activeDialogue) return;
   if(scout){if(pressed.has("KeyQ"))toggleScout();else updateScout(dt);return;}
-  if(pressed.has("KeyT"))toggleMice();
-  if(pressed.has("KeyV"))toggleMisty();
-  if(pressed.has("KeyR"))toggleSplit();
+  if(sideRun?.mission.id!=="pool"&&pressed.has("KeyT"))toggleMice();
+  if(sideRun?.mission.id!=="pool"&&pressed.has("KeyV"))toggleMisty();
+  if(sideRun?.mission.id!=="pool"&&pressed.has("KeyR"))toggleSplit();
   if(pressed.has("KeyC")&&partner){focusMouse=!focusMouse;snapCamera();}
   if(pressed.has("KeyQ"))toggleScout();
   if(scout){updateScout(dt);return;}
@@ -2146,7 +2161,7 @@ function updatePlayer(dt) {
     dropTimer=Math.max(0,dropTimer-h);
     if(player.rootTrap){moveRootedActor(player,h);continue;}
     const dashing = player.dashTimer > 0;
-    player.vx = player.hurtTimer>0 ? player.knockback : dashing ? player.facing*actorDashSpeed() : move*player.speed;
+    player.vx = player.hurtTimer>0 ? player.knockback : dashing ? player.facing*actorDashSpeed() : move*player.speed*modifiers().speed;
     player.hurtTimer=Math.max(0,player.hurtTimer-h);
     player.vy = dashing ? 0 : Math.min(touchingWall(player,move)?85:1056,player.vy+GRAVITY*h);
     moveAndCollide(player,h);
@@ -2155,6 +2170,12 @@ function updatePlayer(dt) {
   }
   actorVisualMotion(player,dt);
   if(!wrapsActor(player))player.x = Math.max(0,Math.min(WORLD_WIDTH-player.width,player.x));
+  if(sideRun?.mission.id==="pool"){
+    const result=raceStatus(sideRun,dt,player.y+player.height,centerX(player),activeLevel.goal.x);
+    if(result==="lost"){resetPoolRace("¡Xamantha ganó! E para volver a intentarlo.");return;}
+    if(result==="won"){sideRun.flags.race=true;finishMission();return;}
+    if(centerX(player)>=activeLevel.goal.x){resetPoolRace("Usa doble salto y dash largo durante el recorrido.");return;}
+  }
   if (player.y + player.height >= WORLD_HEIGHT-(wrapsActor(player)?0:96) || player.y < -player.height ||
       (activeLevel.objects.hazard||[]).some(h=>rectsOverlap(player,h))) { respawn(); return; }
   if (currentArea === "agora" && !mouseMode && !progression.backpack && !progression.story_agora_husky_encounter) {
@@ -2170,7 +2191,7 @@ function updatePlayer(dt) {
   if (pressed.has("KeyG"))launchRcCar(player);
   if (activeDialogue) return;
   updatePartner(dt);if(activeDialogue)return;updatePuzzles(dt);
-  interactMap();
+  interactMap(dt);
   if (!activeDialogue && inventoryBox.hidden) {
     if (pressed.has("KeyB")) activateBarrier();
     if (pressed.has("KeyH")) consumeFood();
@@ -2185,13 +2206,20 @@ function update(dt) {
     pressed.clear();
     return;
   }
+  droneCooldown=Math.max(0,droneCooldown-dt);empCooldown=Math.max(0,empCooldown-dt);empFlash=Math.max(0,empFlash-dt);
   if(!TUTORIAL_MODE){
     runStats.seconds+=dt;statSaveClock+=dt;
     if(statSaveClock>=15){statSaveClock=0;saveGame();}
   }
   if(campusWalk){updateCampusExterior(dt);return;}
+  if(sideRun?.mission.id==="library"){updateLibrary(dt);syncQuickActions();pressed.clear();return;}
+  if(drone){updateDrone(dt);syncQuickActions();pressed.clear();return;}
+  if(pressed.has("KeyZ")&&toggleDrone()){syncQuickActions();pressed.clear();return;}
+  if(pressed.has("Digit1"))activateEMP();
+  if(sideRun?.mission.id==="pool"&&!sideRun.racing){if(pressed.has("KeyE"))startPoolRace();syncQuickActions();pressed.clear();return;}
   if(initialPetAnnouncement){initialPetAnnouncement=false;announcePet();}
   updatePlayer(dt);
+  if(loadingLevel){pressed.clear();return;}
   if(campusWalk){syncQuickActions();pressed.clear();return;}
   if(activeDialogue){syncQuickActions();pressed.clear();return;}
   if(scout){syncQuickActions();messageTimer=Math.max(0,messageTimer-dt);pressed.clear();return;}
@@ -2332,6 +2360,11 @@ function drawWorld() {
 function drawMapObjects() {
   const label=(x,y,t)=>{ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#15202b";ctx.strokeText(t,x,y);ctx.fillStyle="#fff6e3";ctx.fillText(t,x,y);ctx.textAlign="left";};
   if(sideRun)drawMissionMarkers(ctx,activeLevel,sideRun,label,missionReady(sideRun,levelEnemies));
+  if(drone){drawMissionAsset(ctx,"drone",drone.x-9,drone.y-7,drone.width+18,drone.height+14);
+    if(drone.beam){ctx.strokeStyle="#a6f9ff";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(centerX(drone),drone.y+drone.height/2);ctx.lineTo(drone.beam.x,drone.beam.y);ctx.stroke();}
+  }
+  if(empFlash){ctx.strokeStyle="#b9e7ff";ctx.globalAlpha=empFlash/.5;ctx.lineWidth=5;ctx.beginPath();ctx.arc(centerX(player),player.y+player.height/2,2*LASER_BOT_RANGE*(1-empFlash/.5),0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+  for(const e of levelEnemies)if(e.alive&&e.empTimer>0){ctx.fillStyle="#8ce7ff";ctx.fillRect(e.x,e.y-8,e.width,3);label(centerX(e),e.y-13,"EMP");}
   if(currentArea==="tutorial"){
     const teacher=TRAINING_LESSONS[tutorialLessonIndex].teacher;
     const im=teacher==="Xamantha"?spriteXamanthaLab:spriteJulian;
@@ -2491,7 +2524,7 @@ function drawMapObjects() {
   for(const u of activeLevel.objects.upgrade||[])if(!collectedUpgrades.has(u.id))drawUpgrade(ctx,u,performance.now());
   for(const o of activeLevel.objects.coin||[]) {
     if(collectedCoins.has(currentArea+":"+o.id))continue;
-    ctx.fillStyle="#bb8434";ctx.fillRect(o.x-4,o.y-8,8,10);ctx.fillStyle="#f5d278";ctx.fillRect(o.x-2,o.y-7,4,7);
+    const p=magnetCoins.get(currentArea+":"+o.id)||o;ctx.fillStyle="#bb8434";ctx.fillRect(p.x-4,p.y-8,8,10);ctx.fillStyle="#f5d278";ctx.fillRect(p.x-2,p.y-7,4,7);
   }
   if(currentArea==="bloque_14"){
     for(const [x,y,t] of [[6080,3456,"↑ PISO 2"],[864,2656,"↑ PISO 3"],[640,1728,"↑ ARENA · MISTY"],[7040,1728,"↑ CAJA FUERTE"]])label(x,y-90,t);
@@ -2693,20 +2726,20 @@ function drawLevelEnemies() {
 
 function drawHud() {
   ctx.save();
-  const areaName=sideRun?sideRun.mission.name.toUpperCase():({tutorial:"ENTRENAMIENTO",agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",bloque_19:"BLOQUE 19",coliseo:"COLISEO",intercampus:"INTERCAMPUS"})[currentArea]||"CAMPUS";
-  const objective=sideRun?("Robots "+levelEnemies.filter(e=>!e.alive).length+"/"+levelEnemies.length+" · Pruebas "+sideRun.mission.tasks.filter(t=>sideRun.flags[t]).length+"/"+sideRun.mission.tasks.length):currentArea==="bloque_19"?(progression.story_b19_reunion?"Aventura completada":progression.b19_alcides_defeated?"Encuentra a Xamantha":alcidesFight?"Combate · azotea":player.y+player.height<=420?"Azotea":"Piso "+Math.max(1,Math.min(4,1+Math.round((2176-player.y-player.height)/448)))):currentArea==="bloque_14"&&!progression.misty_roster
+  const areaName=sideRun?sideRun.mission.location.toUpperCase():({tutorial:"ENTRENAMIENTO",agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",bloque_19:"BLOQUE 19",coliseo:"COLISEO",intercampus:"INTERCAMPUS"})[currentArea]||"CAMPUS";
+  const objective=drone?("MINIDRON · "+Math.ceil(drone.time)+" s · "+drone.hp+"/2 corazones"):sideRun?.mission.id==="pool"?(sideRun.racing?"Xamantha · "+Math.max(0,RACE_LIMIT-sideRun.elapsed).toFixed(1)+" s":"E · Iniciar carrera"):sideRun?("Robots "+levelEnemies.filter(e=>!e.alive).length+"/"+levelEnemies.length+" · Pruebas "+sideRun.mission.tasks.filter(t=>sideRun.flags[t]).length+"/"+sideRun.mission.tasks.length):currentArea==="bloque_19"?(progression.story_b19_reunion?"Aventura completada":progression.b19_alcides_defeated?"Encuentra a Xamantha":alcidesFight?"Combate · azotea":player.y+player.height<=420?"Azotea":"Piso "+Math.max(1,Math.min(4,1+Math.round((2176-player.y-player.height)/448)))):currentArea==="bloque_14"&&!progression.misty_roster
     ?"Arena · "+levelEnemies.filter(e=>e.persistent&&!e.alive).length+"/12"
     :currentArea==="bloque_16"?(professorFight?"Combate · archivo":progression.b16_professor_defeated?"Profesor derrotado":"Circuitos · "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3"):"";
   const w=mouseMode?248:225,h=objective?133:110;
   ctx.fillStyle="#1b3027";ctx.fillRect(15,15,w,h);
   ctx.fillStyle="#dcae58";ctx.fillRect(15,15,w,3);ctx.fillRect(15,18,3,h-3);
   ctx.fillStyle="#fff0cd";ctx.font="700 13px system-ui";
-  ctx.fillText(mouseMode?(split?"MISKY + ALGODÓN":"MISKY"):mistyMode?"MISTY":"COPITO",28,36);
+  ctx.fillText(drone?"MINIDRON":mouseMode?(split?"MISKY + ALGODÓN":"MISKY"):mistyMode?"MISTY":"COPITO",28,36);
   ctx.fillStyle="#e5c17a";ctx.font="700 11px system-ui";ctx.fillText(areaName,28,51);
   // Pixel hearts remain unmistakable against the much brighter scene.
   const pixels=["0110110","1111111","1111111","0111110","0011100","0001000"];
-  for(let i=0;i<player.maxHealth;i++){
-    ctx.fillStyle=i<player.health?"#ee8277":"#596d60";
+  for(let i=0;i<(drone?2:player.maxHealth);i++){
+    ctx.fillStyle=i<(drone?drone.hp:player.health)?"#ee8277":"#596d60";
     for(let y=0;y<pixels.length;y++)for(let x=0;x<7;x++){
       if(pixels[y][x]==="1")ctx.fillRect(28+i*21+x*2,61+y*2,2,2);
     }
@@ -2764,8 +2797,9 @@ function render() {
       message:loadingLevel?"Entrando al edificio…":messageTimer>0?message:""});
     return;
   }
+  if(sideRun?.mission.id==="library"){drawLibrary();return;}
   drawWorld();
-  if(activeLevel&&player.health===1&&!titleScreenActive)drawCriticalDanger(ctx,VIEW_WIDTH,VIEW_HEIGHT,criticalTime,Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
+  if(activeLevel&&!drone&&player.health===1&&!titleScreenActive)drawCriticalDanger(ctx,VIEW_WIDTH,VIEW_HEIGHT,criticalTime,Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
   drawHud();
 }
 
@@ -2802,30 +2836,27 @@ function unlockAudio(){
 
 function clearPostKeys(){keys.clear();pressed.clear();lastTime=performance.now();}
 function openMissionBoard(){
-  if(TUTORIAL_MODE||locked||titleScreenActive||!activeLevel||activeDialogue||loadingLevel||professorFight||alcidesFight||teamRooted()||!victoryPanel.hidden||!dragonPanel.hidden)return;
+  if(TUTORIAL_MODE||drone||locked||titleScreenActive||!activeLevel||activeDialogue||loadingLevel||professorFight||alcidesFight||teamRooted()||!victoryPanel.hidden)return;
   inventoryBox.hidden=true;worldMapBox.hidden=true;gameMenu.hidden=true;shopMode=false;scout=false;paused=true;
   missionList.replaceChildren();
   for(const m of MISSIONS){
     const card=document.createElement("article");card.className="mission-card";
-    const heading=document.createElement("h3");heading.textContent=m.name+" · "+m.floors+" plantas";
+    const heading=document.createElement("h3");heading.textContent=m.location+" · "+m.name;
     const desc=document.createElement("p");desc.textContent=m.teacher+": "+m.brief;
     const needs=document.createElement("small");needs.textContent="Necesitas usar: "+m.needs;
     const reward=document.createElement("p");reward.textContent="Recompensa: "+m.reward;
     const button=document.createElement("button");button.type="button";
-    button.textContent=completedMissions.has(m.id)?"Completado":sideRun?.mission.id===m.id?"En curso":"Entrar al encargo";
-    button.disabled=completedMissions.has(m.id)||Boolean(sideRun);
+    button.textContent=!missionUnlocked(m,progression)?"Completa la historia":sideRun?.mission.id===m.id?"En curso":completedMissions.has(m.id)?"Repetir encargo":"Entrar al encargo";
+    button.disabled=!missionUnlocked(m,progression)||Boolean(sideRun);
     button.addEventListener("click",()=>enterSideMission(m.id));
     for(const el of [heading,desc,needs,reward,button])card.appendChild(el);
     missionList.appendChild(card);
   }
-  for(const [id,done] of [["reward-car",completedMissions.has("archive")],["reward-quartz",completedMissions.has("garden")],["reward-watch",completedMissions.has("garden")||completedMissions.has("electronics")],["reward-sling",completedMissions.has("electronics")]])document.querySelector("#"+id).classList.toggle("locked",!done);
-  document.querySelector("#open-dragon-art").hidden=!completedMissions.has("electronics");
+  for(const [id,done] of [["reward-drone",completedMissions.has("library")],["reward-emp",completedMissions.has("electronics")],["reward-magnet",completedMissions.has("garden")],["reward-car",completedMissions.has("archive")],["reward-quartz",completedMissions.has("garden")],["reward-watch",completedMissions.has("garden")||completedMissions.has("electronics")],["reward-sling",completedMissions.has("electronics")]])document.querySelector("#"+id).classList.toggle("locked",!done);
   document.querySelector("#leave-side-mission").hidden=!sideRun;
   sideBoard.hidden=false;clearPostKeys();syncQuickActions();
 }
-function closeMissionBoard(){sideBoard.hidden=true;dragonPanel.hidden=true;paused=false;pauseButton.textContent="Menu";clearPostKeys();syncQuickActions();}
-function openDragon(){if(!completedMissions.has("electronics"))return;sideBoard.hidden=true;dragonPanel.hidden=false;clearPostKeys();}
-function closeDragon(){dragonPanel.hidden=true;sideBoard.hidden=false;clearPostKeys();}
+function closeMissionBoard(){sideBoard.hidden=true;paused=false;pauseButton.textContent="Menu";clearPostKeys();syncQuickActions();}
 function showVictoryDashboard(){
   if(TUTORIAL_MODE||!progression.story_b19_reunion)return;
   if(!activeLevel||activeDialogue)return;
@@ -2835,24 +2866,26 @@ function showVictoryDashboard(){
   fillVictory(runStats,summary);syncQuickActions();
 }
 function closeVictory(){victoryPanel.hidden=true;paused=false;clearPostKeys();syncQuickActions();}
-function enterSideMission(id){
-  if(TUTORIAL_MODE||sideRun||loadingLevel||!activeLevel||completedMissions.has(id)||!missionById(id))return;
+function enterSideMission(id,fromCampus=false){
+  if(TUTORIAL_MODE||drone||sideRun||loadingLevel||!activeLevel||!missionById(id)||!missionUnlocked(missionById(id),progression))return;
   sideOrigin={area:currentArea,checkpoint:saveCheckpointId,x:player.checkpointX,y:player.checkpointY,walk:campusWalk?{...campusWalk}:null};
   sideRun=createMissionRun(id);clearCombatVisuals();sugaCast=null;barrierTimer=0;campusWalk=null;
   currentArea="mission_"+id;activeLevel=createMissionLevel(id);WORLD_WIDTH=activeLevel.width;WORLD_HEIGHT=activeLevel.height;
   securityCameras=[];professorFight=null;alcidesFight=null;scout=false;focusMouse=false;puzzleHold={};checkpointContacts.clear();
   levelEnemies=activeLevel.objects.enemy.map(item=>({x:item.x-12,y:item.y-26,width:24,height:26,kind:item.properties.kind,vx:45,vy:0,health:enemyHealth(item.properties.kind),alive:true,persistent:false,
     spawnX:item.x-12,spawnY:item.y-26,id:item.id,respawnSeconds:0,respawnTimer:0,direction:1,mode:"patrol",hurtTimer:0,turnTimer:0,knockback:0,reward:0,patrolMin:item.x-48,patrolMax:item.x+48}));
+  if(id==="pool"){mouseMode=mistyMode=split=false;}
   setBody(mouseMode);partner=null;placeAt(activeLevel.objects.spawn[0]);if(split)createPartner();
   player.checkpointX=player.x;player.checkpointY=player.y;saveCheckpointId="mission_start";
   snapCamera();closeMissionBoard();saveGame();showMessage(sideRun.mission.teacher+": "+sideRun.mission.needs,5);
+  if(fromCampus&&new URLSearchParams(location.search).get("debugLevel")!=="1"){paused=true;const entry=startEntry(sideRun.mission.area,progression);void entry.finish().then(()=>{if(sideRun?.mission.id===id){paused=false;clearPostKeys();}});}
 }
 async function leaveSideMission(){
   if(!sideRun||!sideOrigin||loadingLevel)return false;
   // A full campaign load restores the original checkpoint. Unfinished
   // challenges are intentionally replayable, never saved as campaign flags.
   const origin=sideOrigin,run=sideRun,missionCheckpoint=saveCheckpointId;
-  sideBoard.hidden=true;dragonPanel.hidden=true;paused=true;sideRun=null;
+  sideBoard.hidden=true;paused=true;sideRun=null;
   saveCheckpointId=origin.checkpoint;
   const ok=await switchLevel(origin.area,origin.checkpoint,true);
   if(!ok){sideRun=run;saveCheckpointId=missionCheckpoint;paused=false;showMessage("No se pudo regresar al campus",4);return false;}
@@ -2877,16 +2910,90 @@ function interactMission(){
     if(cp.id===saveCheckpointId||!activeActors().some(a=>a.grounded&&actorNear(a,cp,24)))continue;
     saveCheckpointId=cp.id;player.checkpointX=cp.x-player.width/2;player.checkpointY=cp.y-player.height;showMessage("Checkpoint del encargo",2);
   }
-  if(!pressed.has("KeyE"))return;
+  if(!pressed.has("KeyE")||sideRun.mission.id==="pool")return;
+  const teacher=activeLevel.objects.teacher?.[0];if(teacher&&near(teacher,32)){openDialogue({name:sideRun.mission.teacher,portrait:"./src/assets/postgame/"+sideRun.mission.sprite+".webp",lines:[sideRun.mission.brief,sideRun.mission.needs]});return;}
   if(activeActors().every(a=>actorNear(a,activeLevel.objects.spawn[0],55))){void leaveSideMission();return;}
   if(!activeActors().every(a=>actorNear(a,activeLevel.goal,60)))return;
   if(!missionReady(sideRun,levelEnemies)){const missing=sideRun.mission.tasks.filter(t=>!sideRun.flags[t]).map(t=>TASK_LABELS[t]);showMessage(missing.length?"Falta: "+missing.join(" · "):"Derrota a todos los enemigos",5);return;}
-  const mission=sideRun.mission;
-  if(completedMissions.has(mission.id))return;
-  completedMissions.add(mission.id);money+=mission.coins;
-  if(mission.id==="archive"){progression.gadget_owned_rc_car=true;if(!equippedGadget)equippedGadget="rc_car";}
-  saveGame();showMessage("¡Encargo completado! "+mission.reward,6);
-  void leaveSideMission().then(ok=>{if(ok){showMessage("¡"+mission.name+" completado! "+mission.reward,6);openMissionBoard();}});
+  finishMission();
+}
+function finishMission(){
+  if(!sideRun||!missionReady(sideRun,levelEnemies))return;
+  const mission=sideRun.mission,fresh=!completedMissions.has(mission.id);
+  if(fresh){completedMissions.add(mission.id);money+=mission.coins;const gadget=missionRewards[mission.id];
+    if(gadget){progression["gadget_owned_"+gadget]=true;if(!equippedGadget)equippedGadget=gadget;}
+  }
+  saveGame();void leaveSideMission().then(ok=>{if(ok){showMessage("¡"+mission.name+" completado! "+(fresh?mission.reward:"Encargo repetido"),6);openMissionBoard();}});
+}
+function startPoolRace(){
+  if(!equipped("double_jump")||!equipped("long_dash")||!player.hasDash){showMessage("Equipa doble salto y dash largo antes de comenzar.",4);return;}
+  sideRun.flags={};sideRun.elapsed=0;sideRun.racing=true;showMessage("¡Ya! Tienes 45 segundos.",3);
+}
+function resetPoolRace(message){sideRun.elapsed=0;sideRun.racing=false;sideRun.flags={};respawn();showMessage(message,5);}
+function updateLibrary(dt){
+  const m=sideRun.maze,dx=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft")),dy=Number(keys.has("KeyS")||keys.has("ArrowDown"))-Number(keys.has("KeyW")||keys.has("ArrowUp"));
+  if(pressed.has("KeyB"))activateBarrier();
+  barrierTimer=Math.max(0,barrierTimer-dt);barrierCooldown=Math.max(0,barrierCooldown-dt);pebbleCooldown=Math.max(0,pebbleCooldown-dt);
+  const won=stepMaze(m,dx,dy,dt,4.5*modifiers().speed,barrierTimer>0);
+  if(pressed.has("KeyX")&&equipped("pebble")&&pebbleCooldown<=0){pebbleCooldown=stats().pebbleCooldown;shootMazeRelay(m);}
+  if(m.shot){m.shot.time-=dt;if(m.shot.time<=0)m.shot=null;}
+  sideRun.flags.shield=m.shieldPassed;sideRun.flags.relay=m.relayOn;
+  if(won){sideRun.flags.maze=true;finishMission();}
+}
+function drawLibrary(){
+  const m=sideRun.maze,cell=Math.min((VIEW_WIDTH-48)/m.cells[0].length,(VIEW_HEIGHT-96)/m.cells.length),ox=(VIEW_WIDTH-m.cells[0].length*cell)/2,oy=65;
+  ctx.fillStyle="#302d3c";ctx.fillRect(0,0,VIEW_WIDTH,VIEW_HEIGHT);
+  for(let y=0;y<m.cells.length;y++)for(let x=0;x<m.cells[y].length;x++){
+    const px=ox+x*cell,py=oy+y*cell;ctx.fillStyle=m.cells[y][x]?"#664836":(x+y)%2?"#baaa91":"#c6b99d";ctx.fillRect(px,py,cell,cell);
+    if(m.cells[y][x])drawMissionAsset(ctx,"bookshelf",px+2,py+1,cell-4,cell-2);
+  }
+  for(const b of m.books)if(!b.found){ctx.fillStyle="#ebc36f";ctx.fillRect(ox+(b.x+.2)*cell,oy+(b.y+.25)*cell,cell*.6,cell*.5);ctx.fillStyle="#814e63";ctx.fillRect(ox+(b.x+.26)*cell,oy+(b.y+.29)*cell,cell*.43,cell*.42);}
+  ctx.fillStyle=m.books.every(b=>b.found)?"#7bdca0":"#bd8077";ctx.fillRect(ox+(m.exit.x+.15)*cell,oy+(m.exit.y+.15)*cell,cell*.7,cell*.7);
+  for(const [g,open,color] of [[m.shieldGate,m.shieldPassed,"#e4a74f"],[m.relayGate,m.relayOn,"#e46d88"]]){ctx.fillStyle=open?"#76ba87":color;ctx.fillRect(ox+g.x*cell+2,oy+g.y*cell+2,cell-4,cell-4);}
+  ctx.fillStyle=m.relayOn?"#7bdca0":"#d45470";ctx.fillRect(ox+(m.relay.x+.34)*cell,oy+(m.relay.y+.34)*cell,cell*.32,cell*.32);
+  const px=ox+m.x*cell,py=oy+m.y*cell;
+  if(m.shot){ctx.strokeStyle="#fff2b3";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(ox+m.shot.x*cell,oy+m.shot.y*cell);ctx.stroke();}
+  if(barrierTimer>0){ctx.strokeStyle="#7ee4ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,cell*.36,0,Math.PI*2);ctx.stroke();}drawMissionAsset(ctx,"copito",px-cell*.32,py-cell*.43,cell*.64,cell*.70);
+  drawMissionAsset(ctx,"librarian",10,5,34,52);ctx.fillStyle="#fff1d5";ctx.font="bold 18px system-ui";ctx.fillText("Biblioteca · Libros recuperados "+m.books.filter(b=>b.found).length+"/"+m.books.length,53,25);ctx.font="13px system-ui";ctx.fillText("WASD / flechas · B: escudo amarillo · X: interruptor rojo · N: salir",53,46);
+}
+function toggleDrone(){
+  if(drone){drone=null;snapCamera();showMessage("Minidron recuperado",2);return true;}
+  if(!equipped("drone")||droneCooldown>0||scout||sideRun?.mission.id==="pool"||sideRun?.mission.id==="library"||professorFight||alcidesFight||teamRooted())return false;
+  drone={x:centerX(player)-10,y:Math.max(0,player.y-20),width:20,height:16,facing:player.facing,time:15,hp:2,invulnerable:0,fireCooldown:0,beam:null,grounded:false};
+  droneCooldown=60;saveGame();showMessage("Minidron · WASD / J disparar / Z volver",3);return true;
+}
+function updateDrone(dt){
+  const d=drone;if(pressed.has("KeyZ")){toggleDrone();return;}
+  d.time-=dt;d.invulnerable=Math.max(0,d.invulnerable-dt);d.fireCooldown=Math.max(0,d.fireCooldown-dt);
+  if(d.beam){d.beam.time-=dt;if(d.beam.time<=0)d.beam=null;}
+  const dx=Number(keys.has("KeyD")||keys.has("ArrowRight"))-Number(keys.has("KeyA")||keys.has("ArrowLeft")),dy=Number(keys.has("KeyS")||keys.has("ArrowDown"))-Number(keys.has("KeyW")||keys.has("ArrowUp"));
+  const len=Math.hypot(dx,dy)||1,surfaces=colliders(d);
+  const move=(x,y)=>{const n={...d,x,y};return x>=0&&x+d.width<=WORLD_WIDTH&&y>=0&&y+d.height<=WORLD_HEIGHT&&!surfaces.some(r=>rectsOverlap(n,r));};
+  const x=d.x+dx*320*dt/len,y=d.y+dy*320*dt/len;if(move(x,d.y))d.x=x;if(move(d.x,y))d.y=y;if(dx)d.facing=Math.sign(dx);
+  if((pressed.has("KeyJ")||keys.has("KeyJ"))&&!d.fireCooldown){
+    d.fireCooldown=.45;const origin={x:centerX(d),y:d.y+d.height/2},range=LASER_BOT_RANGE*1.15;
+    const targets=levelEnemies.filter(e=>e.alive&&isAlcidesBot(e)).map(e=>({e,x:centerX(e),y:e.y+e.height/2}));
+    if(sideRun?.mission.id==="electronics"&&sideRun.flags.shield&&!sideRun.flags.relay)targets.push({relay:true,x:1000,y:518});
+    const target=targets.filter(t=>Math.hypot(t.x-origin.x,t.y-origin.y)<=range&&!clipLaser(origin,t,surfaces).blocked).sort((a,b)=>Math.hypot(a.x-origin.x,a.y-origin.y)-Math.hypot(b.x-origin.x,b.y-origin.y))[0];
+    const end=target||clipLaser(origin,{x:origin.x+d.facing*range,y:origin.y},surfaces);
+    d.beam={x:end.x,y:end.y,time:.12};
+    if(target?.relay){sideRun.flags.relay=true;showMessage("¡Relé remoto activado!",3);}
+    if(target?.e){const e=target.e; // Story-critical kills are reserved for the pets.
+      if(!e.persistent||e.health>1)hurtEnemy(e,1,Math.sign(e.x-d.x)||d.facing);}
+  }
+  droneTargeting=true;try{updateLevelEnemies(dt);}finally{droneTargeting=false;}
+  const w=viewWidth(),h=viewHeight();camera.x=Math.max(0,Math.min(WORLD_WIDTH-w,centerX(d)-w/2));camera.y=Math.max(0,Math.min(WORLD_HEIGHT-h,d.y-h/2));
+  messageTimer=Math.max(0,messageTimer-dt);
+  if(d.time<=0||d.destroyed){drone=null;snapCamera();showMessage(d.destroyed?"Minidron destruido":"Tiempo de vuelo agotado",3);}
+}
+function activateEMP(){
+  if(!equipped("emp")||empCooldown>0||drone||scout||sideRun?.mission.id==="pool"||sideRun?.mission.id==="library")return false;
+  empCooldown=60;empFlash=.5;
+  for(const e of levelEnemies)if(e.alive&&isAlcidesBot(e)&&Math.hypot(deltaX(centerX(e),centerX(player),e.y+e.height),e.y+e.height/2-player.y-player.height/2)<=2*LASER_BOT_RANGE){
+    e.empTimer=6;e.mode="disabled";e.hurtTimer=0;e.vx=0;cancelBotLaser(e);cancelWhip(e);if(e.meleeAttack)cancelEnemyMelee(e);
+    for(const a of activeActors())if(a.rootTrap?.botId===e.id)releaseRootTrap(a);
+  }
+  showMessage("¡Pulso electromagnético!",3);saveGame();return true;
 }
 function launchRcCar(actor){
   if(!equipped("rc_car")||rcCooldown>0||!actor||actor.rootTrap||actor.hurtTimer||!actor.grounded)return false;
@@ -2908,8 +3015,6 @@ missionMenuButton.addEventListener("click",openMissionBoard);
 victoryMenuButton.addEventListener("click",showVictoryDashboard);
 document.querySelector("#close-side-board").addEventListener("click",closeMissionBoard);
 document.querySelector("#leave-side-mission").addEventListener("click",()=>void leaveSideMission());
-document.querySelector("#open-dragon-art").addEventListener("click",openDragon);
-document.querySelector("#close-dragon-art").addEventListener("click",closeDragon);
 document.querySelector("#victory-continue").addEventListener("click",closeVictory);
 document.querySelector("#victory-title-menu").addEventListener("click",()=>{closeVictory();returnToTitleScreen();});
 
@@ -2965,6 +3070,7 @@ function syncQuickActions() {
   if(campusWalk){fullscreenPause.hidden=!available;agoraControls.hidden=true;return;}
   if (currentArea === "agora" && activeLevel) agoraFloor = agoraFloorAt(player, agoraSurfaces, activeLevel.tileSize, agoraFloor);
   agoraControls.hidden = !available || paused || currentArea !== "agora" || agoraFloor !== 1 || mouseMode || scout;
+  for(const [id,cooldown] of [["drone",droneCooldown],["emp",empCooldown]]){const b=document.querySelector("#quick-"+id);b.hidden=!equipped(id);b.disabled=id==="drone"&&drone?false:cooldown>0;document.querySelector("#"+id+"-status").textContent=id==="drone"&&drone?"Volver":cooldown>0?Math.ceil(cooldown)+" s":"Listo";}
   quickRc.hidden=!equipped("rc_car");quickRc.disabled=rcCooldown>0;document.querySelector("#rc-status").textContent=rcCooldown>0?"Recarga":"Listo";
   quickBarrier.hidden=!equipped("barrier");quickBarrier.disabled=barrierCooldown>0;setRecharge(quickBarrier,barrierCooldown,15);
   quickPebble.hidden=!equipped("pebble");quickPebbleClone.hidden=!equipped("pebble")||!partner;
@@ -2996,7 +3102,7 @@ function syncQuickActions() {
 }
 function openInventory(shop=false) {
   if(campusWalk){showMessage("Los gadgets se utilizan dentro de los bloques",2);return;}
-  if (locked || titleScreenActive || activeDialogue || !activeLevel || loadingLevel) return;
+  if (drone || locked || titleScreenActive || activeDialogue || !activeLevel || loadingLevel) return;
   if (!progression.backpack) { showMessage("Encuentra a Julián para obtener la mochila"); return; }
   gameMenu.hidden=true; worldMapBox.hidden=true; inventoryBox.hidden=false; paused=true;
   shopMode=shop===true;gadgetInfo.textContent=shopMode?"¡Hola! Elige un gadget. El mapa queda actualizado gratis.":progression.backpack_second_pocket?"Puedes equipar dos gadgets.":"Puedes equipar un gadget a la vez.";
@@ -3008,6 +3114,9 @@ function closeInventory() {
 }
 function useQuickAction(action) {
   if (campusWalk || scout || locked || titleScreenActive || activeDialogue || paused || !activeLevel || loadingLevel) return;
+  if(drone&&action!==toggleDrone)return;
+  if(sideRun?.mission.id==="library"&&action!==activateBarrier)return;
+  if(sideRun?.mission.id==="pool")return;
   action(); syncQuickActions();
 }
 
@@ -3161,7 +3270,7 @@ function openWorldMap() {
   if(campusOverview){
     const c=campusOverview.getContext("2d");
     drawCampusMap(c,campusOverview.width,campusOverview.height,{flags:progression,visited,origin:campusWalk?.fromArea||currentArea,
-      walk:campusWalk,displayArea:currentArea,sprite:spriteCopito,frameWidth:80,overview:true});
+      walk:campusWalk,displayArea:sideRun?.mission.area||currentArea,sprite:spriteCopito,frameWidth:80,overview:true});
   }
   worldMapStatus.textContent=campusWalk?"Zona actual: campus exterior":"Zona actual: "+(campusBuilding(currentArea)?.label||"Campus");
   closeWorldMapButton.focus();
@@ -3187,7 +3296,7 @@ window.addEventListener("keydown", (event) => {
   }
   if (titleScreenActive || locked || devConsoleVisible || event.defaultPrevented || event.code === "F2") return;
   if(postPanelOpen()){
-    if(event.code==="Escape"){event.preventDefault();if(!dragonPanel.hidden)closeDragon();else if(!victoryPanel.hidden)closeVictory();else closeMissionBoard();}
+    if(event.code==="Escape"){event.preventDefault();if(!victoryPanel.hidden)closeVictory();else closeMissionBoard();}
     return;
   }
   if(loadingLevel)return;
@@ -3252,6 +3361,8 @@ quickSugaClone.addEventListener("click", ()=>useQuickAction(()=>summonSuga(partn
 quickScout.addEventListener("click",()=>{if(locked||titleScreenActive||activeDialogue||paused||!activeLevel||loadingLevel)return;toggleScout();syncQuickActions();});
 quickBarrier.addEventListener("click",()=>useQuickAction(activateBarrier));
 quickRc.addEventListener("click",()=>useQuickAction(()=>launchRcCar(player)));
+document.querySelector("#quick-drone").addEventListener("click",()=>useQuickAction(toggleDrone));
+document.querySelector("#quick-emp").addEventListener("click",()=>useQuickAction(activateEMP));
 quickPebble.addEventListener("click",()=>useQuickAction(()=>throwPebble(player)));
 quickPebbleClone.addEventListener("click",()=>useQuickAction(()=>throwPebble(partner)));
 quickMice.addEventListener("click",()=>useQuickAction(toggleMice));
@@ -3338,7 +3449,7 @@ function startTitleScreen() {
 function returnToTitleScreen() {
   if(sideRun){void leaveSideMission().then(ok=>{if(ok)returnToTitleScreen();});return;}
   if(TUTORIAL_MODE){navigateTutorial(false);return;}
-  saveGame();
+  drone=null;saveGame();
   devConsoleVisible = false;
   const devConsole=document.querySelector("#dev-console");
   if(devConsole)devConsole.hidden=true;
@@ -3401,7 +3512,7 @@ function startTrainingLesson(index){
   levelEnemies=createTrainingDummy(lesson);securityCameras=[];professorFight=null;alcidesFight=null;
   // These are temporary training capabilities, not campaign unlocks.
   for(const flag of ["hasDash","backpack","backpack_second_pocket","copito_scent","suga","food","mouse_roster","mouse_split","mouse_charge","mouse_pogo","mouse_dash","misty_roster","misty_claw","misty_dash"])progression[flag]=true;
-  for(const id of GADGET_IDS)progression["gadget_owned_"+id]=id!=="rc_car";
+  for(const id of GADGET_IDS)progression["gadget_owned_"+id]=!Object.values(missionRewards).includes(id);
   progression.tutorial_crate_open=false;progression.tutorial_circuit=false;
   for(const id of Object.keys(objectHits))delete objectHits[id];
   puzzleAnimations.clear();puzzleHold={};checkpointContacts.clear();
@@ -3497,7 +3608,7 @@ requestAnimationFrame(loop);
 // Diagnostic interface is opt-in; not available during normal gameplay.
 if (DEV_UNLOCK && new URLSearchParams(location.search).get("debugLevel")==="1") {
   window.__copitoDebug = {
-    state:()=>({runStats:{...runStats},completedMissions:[...completedMissions],sideMission:sideRun&&{id:sideRun.mission.id,flags:{...sideRun.flags},clawHits:sideRun.clawHits},rcCar:rcCar&&{...rcCar},rcCooldown,player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scoutZoom,scoutZoomTarget,scentMarkers:currentScentMarkers(),upgrades:[...collectedUpgrades],upgradeStats:stats(),scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,furniture:(activeLevel?.furniture||[]).map(f=>({...f})),progression:{...progression},checkpoint:saveCheckpointId,campusExterior:campusWalk?{...campusWalk}:null,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
+    state:()=>({runStats:{...runStats},completedMissions:[...completedMissions],sideMission:sideRun&&{id:sideRun.mission.id,flags:{...sideRun.flags},clawHits:sideRun.clawHits,elapsed:sideRun.elapsed,racing:sideRun.racing,maze:sideRun.maze},rcCar:rcCar&&{...rcCar},rcCooldown,drone:drone&&{...drone},droneCooldown,empCooldown,player:{...player},partner:partner&&{...partner},playerId:actorId(player),partnerId:partner?actorId(partner):null,mouseMode,mistyMode,split,scout,scoutZoom,scoutZoomTarget,scentMarkers:currentScentMarkers(),upgrades:[...collectedUpgrades],upgradeStats:stats(),scentGuide:scentGuide&&{...scentGuide},scentGuideTime,puzzleAnimations:[...puzzleAnimations],visited:[...visited],area:currentArea,furniture:(activeLevel?.furniture||[]).map(f=>({...f})),progression:{...progression},checkpoint:saveCheckpointId,campusExterior:campusWalk?{...campusWalk}:null,loadingLevel,levelLoadError,paused,money,equippedGadget,equippedGadget2,objectHits:{...objectHits},shopMode,barrierTimer,pebbleCooldown,criticalTime,camera:{...camera},foodKills,sugaCooldown,cast:sugaCast?.type||null,castActor:sugaCast?.actorName||null,castStage:sugaCast?.stage||null,castX:sugaCast?.x??null,castFeet:sugaCast?.feet??null,castTarget:sugaCast?.target?.id||null,securityCameras:JSON.parse(JSON.stringify(securityCameras)),combatEffects:combatEffects.map(f=>({...f})),pebbles:pebbles.map(p=>({...p})),professorFight:professorFight&&JSON.parse(JSON.stringify(professorFight)),alcidesFight:alcidesFight&&JSON.parse(JSON.stringify(alcidesFight)),enemies:levelEnemies.map(e=>({...e}))}),
     tick(dt=1/120){updateCombatVisuals(dt);if(!activeDialogue)updateLevelEnemies(dt);updateSupport(dt);syncQuickActions();},
     hurtPlayer(hp){player.health=hp;},
     audio:()=>campusAudio.snapshot(),

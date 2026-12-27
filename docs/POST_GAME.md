@@ -1,32 +1,34 @@
-# Post-game y encargos de profesores
+# Encargos, nuevas zonas y post-game
+Rama de prueba: `post-game`. La historia principal y sus permisos no cambian.
 
-Rama de prueba: `post-game`.
+## Acceso
 
-## Entradas y final
+Desde cualquier momento de la aventura, pulsa **N** para consultar o entrar a los encargos, o camina a su puerta en el campus exterior y pulsa E. Bloques 24 y 25, Biblioteca y Portería están abiertos incluso antes de conseguir la mochila; los obstáculos interiores exigen el uso real de las habilidades. La Piscina es la única excepción: requiere derrotar a Alcides y reunirse con Xamantha.
 
-Al entrar desde el mapa exterior a cualquiera de las ocho áreas, se muestra una transición ilustrada de hasta 2,4 s (botón Omitir). Se compone el grupo a partir de las banderas de mascotas rescatadas, no de la mascota activa. Hay fondo independiente por área. Los Bloques 14 y 20, Coliseo e Intercampus son interpretaciones del campus; los otros cuatro fondos siguen las referencias fotográficas. También aparece al empezar una partida nueva.
+| Encargo | Ubicación | Pruebas | Premio |
+|---|---|---|---|
+| Planos perdidos | Bloque 24, Arquitectura | Tres plantas, doble salto y dash largo, enemigos | Carro RC y 100 monedas |
+| Taller de arte invadido | Bloque 25, Artes | Placas de ratones, garras de Misty, galería de doble salto y arco con barrera, enemigos | Imán, collar de cuarzo, −15% recarga de ataque básico, 120 monedas |
+| Cortocircuito | Portería | Barrera, relé con pedrada o minidron, enemigos | EMP, −15% recarga de Suga, +20% alcance de pedrada, 150 monedas |
+| Libros extraviados | Biblioteca | Laberinto, arco con barrera, disparar al relé, tres libros | Minidron y 100 monedas |
+| Carrera contra Xamantha | Piscina | Parkour con doble salto y dash largo, avanzar sin caer al agua en menos de 45 s | +15% velocidad de desplazamiento |
 
-La reunión final con Xamantha, después de Alcides, abre el resumen de aventura: tiempo activo hasta la reunión, jefes, enemigos, muertes, parries, pogos, zonas, corazones, mejoras, gadgets, encargos y monedas. Se puede volver a consultar desde el menú. Los contadores empiezan a registrarse con esta versión: no es posible reconstruir las estadísticas históricas de una partida anterior.
+El encargo de piscina no tiene enemigos; E comienza la carrera y perder devuelve al punto de partida sin quitar monedas ni vidas. La biblioteca usa WASD o flechas, B para atravesar el arco amarillo con escudo y X para disparar al relé rojo. La puerta verde indica una salida desbloqueada. N permite abandonar cualquiera de los encargos. El progreso temporal de los retos no altera eventos de historia. Los premios se registran una sola vez, incluso si repites una misión. Se conservan los desbloqueos de guardados antiguos.
 
-## Tienda
+## Gadgets
 
-Los cinco gadgets de Julián cuestan 100 monedas cada uno. Mapa y mochila siguen gratuitos. El nuevo coche no está a la venta: se consigue como recompensa.
+- **G · Carro RC:** 5 de daño por enemigo, avanza hasta chocar o llegar a un borde; 8 s de recarga.
+- **Z · Minidron:** vuelo de 15 s, dos corazones independientes; WASD/flechas para pilotar, J para disparar, Z para volver. Radio del disparo: 552 px (1,15 × láser), 1 de daño y 0,45 s entre disparos. Activa relés secundarios expuestos, no activa diálogos, recogidas, puertas ni eventos de historia; no puede dar el golpe final a enemigos persistentes de la campaña. Recarga 60 s.
+- **1 · Granada EMP:** deshabilita los Alcidesbots dentro de 960 px (2 × láser) durante 6 s, recarga 60 s. Cancela láseres y látigos; no afecta jefes ni animales.
+- **Imán:** equipado, atrae monedas en un radio de 360 px (alcance del látigo), sin botón ni recarga.
 
-## Encargos
+Todos los gadgets de Julián siguen costando 100 monedas. Los cuatro nuevos se conceden por encargos, no se venden.
 
-Pulsa N (o Menú → Encargos de profesores) desde que puedes jugar, incluso sin haber conseguido la mochila. Los mapas son opcionales y no desbloquean eventos de la historia. Dentro del encargo, E en el punto de salida regresa al campus; también se puede abandonar desde el tablero. El regreso conserva el checkpoint y, si se entró desde el exterior, la posición en el campus. Un encargo abandonado antes de finalizar vuelve a empezar; no se cobran recompensas repetidas. Los robots de los encargos no dan monedas individualmente.
+## Arte, final y guardado
 
-| Encargo | Plantas | Obstáculos reales | Premio |
-|---|---:|---|---|
-| Planos perdidos | 3 | Doble salto sobre el desnivel y cruzar el puente roto con dash largo | Carro RC + 100 monedas |
-| Invernadero invadido | 2 | Mantener ambas placas con los dos ratones y cortar la barrera con tres garras de Misty | Collar de cuarzo, −15% recarga del ataque básico, 120 monedas |
-| Cortocircuito | 2 | Barrera activa en el arco y una pedrada que impacte físicamente el relé | Ilustración Jinetes del viento, −15% recarga de Suga, +20% alcance de pedrada, 150 monedas |
+Las transiciones ilustradas incluyen las cinco zonas nuevas y muestran la lista de mascotas rescatadas. Misty tiene una nueva pose trasera anatómica y Suga una pose trasera actualizada. Se ha eliminado la ilustración de jinetes. Los profesores/vigilante, estanterías, maquetas, caballetes, esculturas y Xamantha nadando tienen sus propios sprites.
 
-Tras superar las pruebas y derrotar a los enemigos, interactúa con E en el marcador de premio. Las recompensas y coleccionables quedan en el tablero. La ilustración de Xamantha y Copito se puede abrir desde el mismo tablero.
-
-### Carro RC
-
-Equípalo en uno de los bolsillos de la mochila y pulsa G (o el botón Carro RC). Requiere estar sobre una plataforma. Avanza en la dirección del personaje, atraviesa y causa 5 de daño a cada enemigo una sola vez por activación; se detiene frente a paredes, puertas, borde de plataforma o tras un recorrido máximo preventivo para mapas anillados. Recarga: 8 segundos. No hereda bonificaciones de daño.
+Al reencontrarse con Xamantha se abre el resumen final; puedes seguir explorando y verlo nuevamente desde el menú. Los contadores son del guardado actual. Las misiones se guardan como recompensas y progreso independiente; al abandonar se restaura el bloque y checkpoint de origen. Las estadísticas históricas anteriores a su implementación no se pueden reconstruir.
 
 ## Pruebas
 
@@ -35,4 +37,4 @@ node tests/postgame_regression.mjs
 node tests/postgame_game_regression.mjs
 ```
 
-La segunda prueba usa el juego real con un DOM de prueba, un guardado previo y las entradas del tablero, comprobando los obstáculos, recompensas, progreso persistente y retorno. Se recomienda probar visualmente las transiciones y el balance de combate en una partida de desarrollo.
+Las pruebas ejecutan lógica de colisiones, desbloqueo, rutas, recompensas y el juego con un DOM simulado. Se recomienda jugar el parkour completo para ajustar la dificultad manualmente.

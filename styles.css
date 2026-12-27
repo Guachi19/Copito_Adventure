@@ -1025,7 +1025,7 @@ button.inventory-slot:hover { border-color:#477a66; background:#e6edd2; }
 .mission-card{background:#304842;padding:10px 12px;border-left:3px solid #d5ad6b;margin:8px 0;display:grid;gap:5px}
 .mission-card h3{margin:0}.mission-card p{margin:0;font-size:13px;line-height:1.4}.mission-card small{color:#d8c3a0}.mission-card button{justify-self:start}
 .reward-icons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.reward-icons img{width:45px;height:45px;object-fit:contain;image-rendering:pixelated}.reward-icons img.locked{filter:grayscale(1);opacity:.35}
-.dragon-card img{width:100%;display:block;max-height:calc(100% - 40px);object-fit:contain}.dragon-card{max-width:850px}
+
 .victory-dashboard{display:grid;grid-template-columns:54% 46%;background:#102a24}
 .victory-art{background:url("./src/assets/postgame/victory.webp") center/cover no-repeat;image-rendering:pixelated}
 .victory-results{padding:4%;overflow:auto;display:flex;flex-direction:column;justify-content:center;gap:7px;box-sizing:border-box}

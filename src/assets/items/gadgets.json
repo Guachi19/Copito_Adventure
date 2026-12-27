@@ -89,6 +89,36 @@
       "description": "Avanza, causa 5 de daño por enemigo y se detiene al chocar o perder piso.",
       "stock": "mission_reward",
       "tentativePrice": false
+    },
+    {
+      "id": "drone",
+      "name": "Minidron",
+      "icon": "../postgame/drone.webp",
+      "price": 0,
+      "ability": "drone",
+      "description": "15 s de vuelo, 2 corazones, disparo y relés; 60 s de recarga.",
+      "stock": "mission_reward",
+      "tentativePrice": false
+    },
+    {
+      "id": "emp",
+      "name": "Granada electromagnética",
+      "icon": "../postgame/emp.webp",
+      "price": 0,
+      "ability": "emp",
+      "description": "Desactiva robots a 960 px durante 6 s; recarga de 60 s.",
+      "stock": "mission_reward",
+      "tentativePrice": false
+    },
+    {
+      "id": "magnet",
+      "name": "Imán",
+      "icon": "../postgame/magnet.webp",
+      "price": 0,
+      "ability": "magnet",
+      "description": "Atrae monedas en un radio de 360 px al equiparlo.",
+      "stock": "mission_reward",
+      "tentativePrice": false
     }
   ],
   "shop": {

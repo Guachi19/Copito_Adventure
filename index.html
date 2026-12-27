@@ -9,7 +9,7 @@
     />
     <title>Copito Adventure</title>
     <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/ui/xamantha_butterfly.png" />
-    <link rel="stylesheet" href="./styles.css?v=59" />
+    <link rel="stylesheet" href="./styles.css?v=60" />
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
     <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
     <link rel="stylesheet" href="./src/tutorial/training.css?v=1" />
@@ -67,6 +67,8 @@
           </button>
           <button id="quick-pebble" type="button" class="action-icon recharge" title="Pedrada (X)" hidden><kbd>X</kbd></button>
           <button id="quick-pebble-algodon" type="button" class="action-icon recharge" title="Pedrada de Algodón (Y)" hidden><kbd>Y</kbd></button>
+          <button id="quick-drone" type="button" hidden><img src="./src/assets/postgame/drone.webp" alt=""><span>Minidron <kbd>Z</kbd><small id="drone-status">Listo</small></span></button>
+          <button id="quick-emp" type="button" hidden><img src="./src/assets/postgame/emp.webp" alt=""><span>Granada EMP <kbd>1</kbd><small id="emp-status">Listo</small></span></button>
           <button id="quick-rc-car" type="button" title="Carro RC (G)" hidden><img src="./src/assets/postgame/rc_car.webp" alt=""><span>Carro RC <kbd>G</kbd><small id="rc-status">Listo</small></span></button>
           <button id="quick-barrier" type="button" class="action-icon recharge barrier-icon" title="Barrera (B)" hidden><kbd>B</kbd></button>
           <button id="quick-scout" class="action-icon scent-icon" type="button" hidden>Olfato (Q)</button>
@@ -103,6 +105,9 @@
               <button id="gadget-long_dash" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/long_dash.png" alt=""><strong id="gadget-name-long_dash"></strong><small id="gadget-desc-long_dash"></small><span id="gadget-status-long_dash"></span></button>
               <button id="gadget-wall_grip" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/wall_grip.png" alt=""><strong id="gadget-name-wall_grip"></strong><small id="gadget-desc-wall_grip"></small><span id="gadget-status-wall_grip"></span></button>
               <button id="gadget-pebble" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/pebble.png" alt=""><strong id="gadget-name-pebble"></strong><small id="gadget-desc-pebble"></small><span id="gadget-status-pebble"></span></button>
+              <button id="gadget-drone" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/postgame/drone.webp" alt=""><strong id="gadget-name-drone"></strong><small id="gadget-desc-drone"></small><span id="gadget-status-drone"></span></button>
+              <button id="gadget-emp" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/postgame/emp.webp" alt=""><strong id="gadget-name-emp"></strong><small id="gadget-desc-emp"></small><span id="gadget-status-emp"></span></button>
+              <button id="gadget-magnet" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/postgame/magnet.webp" alt=""><strong id="gadget-name-magnet"></strong><small id="gadget-desc-magnet"></small><span id="gadget-status-magnet"></span></button>
               <button id="gadget-rc_car" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/postgame/rc_car.webp" alt=""><strong id="gadget-name-rc_car"></strong><small id="gadget-desc-rc_car"></small><span id="gadget-status-rc_car"></span></button>
               <button id="gadget-barrier" type="button" class="inventory-slot gadget-slot" hidden><img src="./src/assets/items/barrier.png" alt=""><strong id="gadget-name-barrier"></strong><small id="gadget-desc-barrier"></small><span id="gadget-status-barrier"></span></button>
             </div>
@@ -191,13 +196,10 @@
               <img id="reward-quartz" src="./src/assets/postgame/quartz.webp" alt="Collar de cuarzo" title="Collar de cuarzo para Xamantha">
               <img id="reward-watch" src="./src/assets/postgame/stopwatch.webp" alt="Mejora de recarga" title="Recarga de ataque y Suga">
               <img id="reward-sling" src="./src/assets/postgame/slingshot.webp" alt="Mejora de alcance" title="Alcance de pedrada">
-              <button id="open-dragon-art" type="button" hidden>Ver ilustración: Jinetes del viento</button>
+              <img id="reward-drone" src="./src/assets/postgame/drone.webp" alt="Minidron" title="Minidron">
+              <img id="reward-emp" src="./src/assets/postgame/emp.webp" alt="Granada EMP" title="Granada EMP">
+              <img id="reward-magnet" src="./src/assets/postgame/magnet.webp" alt="Imán" title="Imán">
             </div></section>
-          </div>
-        </section>
-        <section id="dragon-art-panel" class="postgame-modal" role="dialog" aria-modal="true" aria-label="Ilustración exclusiva" hidden>
-          <div class="postgame-card dragon-card"><header><h2>Jinetes del viento</h2><button id="close-dragon-art" type="button">Volver</button></header>
-            <img src="./src/assets/postgame/xamantha_dragon.webp" alt="Xamantha y Copito como jinete y dragón, al atardecer">
           </div>
         </section>
         <section id="victory-dashboard" class="victory-dashboard" role="dialog" aria-modal="true" aria-labelledby="victory-title" hidden>
@@ -276,7 +278,7 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=59"></script>
+    <script type="module" src="./src/game.js?v=60"></script>
   </body>
 </html>
 

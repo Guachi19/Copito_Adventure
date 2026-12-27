@@ -10,11 +10,16 @@ export const CAMPUS_BUILDINGS=[
   building("bloque_21","Bloque 21","21",196,162,55,34,"food","Desbloquea la comida en Ágora","glass"),
   building("agora","Ágora","ÁGORA",235,108,58,28,null,"","plaza"),
   building("coliseo","Coliseo","COLISEO",359,167,70,39,"b14_coliseo_clue","Sigue las pistas de Xamantha en el Bloque 14","arena"),
-  building("intercampus","Intercampus","BUS",254,210,53,20,"intercampus_unlocked","Desbloquea la ruta Intercampus","bus")
+  building("intercampus","Intercampus","BUS",254,210,53,20,"intercampus_unlocked","Desbloquea la ruta Intercampus","bus"),
+  building("bloque_24","Bloque 24","24",267,158,43,30,null,"","glass"),
+  building("bloque_25","Bloque 25","25",316,207,35,21,null,"","brick"),
+  building("biblioteca","Biblioteca","BIBLIO",299,91,50,32,null,"","library"),
+  building("piscina","Piscina","PISCINA",368,122,55,27,"story_b19_reunion","Completa la historia y reúnete con Xamantha","pool"),
+  building("porteria","Portería","ENTRADA",57,179,38,18,null,"","gate")
 ];
 const byId=new Map(CAMPUS_BUILDINGS.map(b=>[b.id,b]));
 export const campusBuilding=id=>byId.get(id);
-export const campusCanEnter=(id,flags,origin)=>{const b=byId.get(id);return !!b&&(id===origin||!b.gate||Boolean(flags[b.gate]));};
+export const campusCanEnter=(id,flags,origin)=>{const b=byId.get(id);return !!b&&(id==="piscina"?Boolean(flags.b19_alcides_defeated&&flags.story_b19_reunion):id===origin||!b.gate||Boolean(flags[b.gate]));};
 const boundary=[[37,146],[62,91],[121,24],[251,22],[330,51],[399,111],[462,184],[467,222],[374,245],[196,244],[84,212],[39,180]];
 function inPolygon(x,y){
   let inside=false;
@@ -43,11 +48,11 @@ export function nearestCampusDoor(w,radius=15){
   for(const b of CAMPUS_BUILDINGS){const d=Math.hypot(w.x-b.door.x,w.y-b.door.y);if(d<=best){nearest=b;best=d;}}
   return nearest;
 }
-export function stepCampusWalk(w,dx,dy,dt){
+export function stepCampusWalk(w,dx,dy,dt,speed=1){
   const len=Math.hypot(dx,dy);w.moving=!!len;
   if(!len)return;
   if(dx)w.facing=Math.sign(dx);
-  const move=86*Math.min(.05,Math.max(0,dt))/len;
+  const move=86*speed*Math.min(.05,Math.max(0,dt))/len;
   // Small independent axis steps slide along walls instead of tunnelling.
   const nx=w.x+dx*move,ny=w.y+dy*move;
   if(campusWalkable(nx,w.y))w.x=nx;
@@ -97,6 +102,12 @@ function drawBuilding(c,b){
     rect(c,x+6,y+6,w-12,h-15,"#a9a88b");
     rect(c,x+12,y+8,w-24,h-19,"#d8bf9a");
     for(let i=x+10;i<x+w-8;i+=8)rect(c,i,y+5,2,h-13,"#f0dbc0");
+  }else if(style==="pool"){
+    rect(c,x+4,y+4,w-8,h-13,"#329ab5");for(let i=y+6;i<y+h-9;i+=4)rect(c,x+6,i,w-12,1,"#ccebed");
+  }else if(style==="library"){
+    rect(c,x+3,y+3,w-6,h-12,"#77583e");for(let i=x+5;i<x+w-5;i+=6)rect(c,i,y+5,3,h-16,"#b69165");
+  }else if(style==="gate"){
+    rect(c,x+3,y+3,w-6,3,"#e6dbc2");rect(c,x+4,y+6,3,h-7,"#d6cbb0");rect(c,x+w-7,y+6,3,h-7,"#d6cbb0");
   }else if(style==="bus"){
     rect(c,x+5,y+4,27,10,"#8cb2bd");rect(c,x+7,y+5,21,4,"#314f60");rect(c,x+8,y+14,5,2,"#303b39");rect(c,x+24,y+14,5,2,"#303b39");
   }
