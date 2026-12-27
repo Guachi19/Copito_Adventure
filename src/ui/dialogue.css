@@ -11,7 +11,8 @@
   background:linear-gradient(180deg,#14122930,#120e2129 25%,#120d25bf);
   overflow:hidden;
 }
-#dialogue-box [hidden]{display:none!important}
+#dialogue-box[hidden],#dialogue-box [hidden]{display:none!important}
+#dialogue-box[hidden]{pointer-events:none}
 #dialogue-box.cat-dialogue {--accent:#ffce95;--glow:#e5826b4d;--ink:#291a29}
 #dialogue-box .dialogue-card {
   position:relative;
@@ -47,19 +48,20 @@
   box-shadow:0 0 0 3px #21172b,inset 0 0 0 3px #291e39,inset 0 0 0 4px #aa825766,0 6px 14px #10092070;
 }
 #dialogue-box .dialogue-portrait {
+  position:relative;grid-area:1 / 1;
   width:100%;height:54cqh;max-height:none;
   align-self:end;display:grid;grid-template:100% / 100%;min-width:0;
   padding:0 0.5cqw 4px;
   filter:drop-shadow(0 3px 0 #20172f9c) drop-shadow(0 0 12px #b681e53b);
 }
-#dialogue-box .dialogue-portrait img {
+#dialogue-box .dialogue-portrait > img {
   grid-area:1/1;width:100%;height:100%;min-width:0;min-height:0;
   max-width:none;max-height:none;object-fit:contain;object-position:center bottom;
   aspect-ratio:auto;image-rendering:auto;background:transparent;border:none;box-shadow:none;pointer-events:none;
 }
 #dialogue-box:is(.ensemble-dialogue,.portrait-fallback) .dialogue-portrait {display:none}
 @media (prefers-reduced-motion:no-preference) {
-  #dialogue-box .dialogue-portrait img,#dialogue-box .dialogue-ensemble .group-bust {
+  #dialogue-box .dialogue-portrait > img,#dialogue-box .dialogue-ensemble .group-bust {
     transform-origin:50% 100%;animation:portrait-breath 3.6s ease-in-out infinite;
   }
   #dialogue-box .dialogue-ensemble figure:nth-child(even) .group-bust {animation-delay:-1.3s}
@@ -70,7 +72,7 @@
 }
 #dialogue-box .dialogue-content {
   --pad:clamp(8px,1.65cqw,26px);
-  display:grid;
+  grid-area:1 / 2;display:grid;
   grid-template-rows:auto minmax(0,1fr) auto;
   align-items:center;
   height:var(--panel-height,39cqh);
@@ -129,8 +131,8 @@
   font:700 clamp(12px,2cqw,32px)/1.25 system-ui;
 }
 #dialogue-box .dialogue-memory {
-  top:0;left:29%;right:auto;width:12%;
-  transform:translateY(-23%);background:#d8bde8f5;border:2px solid #fff4db;
+  position:absolute;top:0;left:auto;right:-3%;width:40%;max-width:110px;
+  transform:none;background:#d8bde8f5;border:2px solid #fff4db;
 }
 #dialogue-box.portrait-fallback .dialogue-card {grid-template-columns:1fr}
 #dialogue-box.portrait-fallback .dialogue-content {grid-column:1/-1;padding-inline:3cqw}
@@ -150,11 +152,11 @@
   min-width:0;min-height:0;aspect-ratio:auto;image-rendering:auto;filter:drop-shadow(0 6px 8px #161a1777)
 }
 #dialogue-box.ensemble-dialogue figcaption {font-size:clamp(10px,1.55cqw,24px);color:#fff3d1}
-#dialogue-box.ensemble-dialogue .dialogue-content {grid-row:2;padding-inline:3cqw}
+#dialogue-box.ensemble-dialogue .dialogue-content {grid-area:2 / 1;padding-inline:3cqw}
 #dialogue-box.story-vignette .dialogue-card {grid-template-columns:24% minmax(0,1fr);grid-template-rows:38cqh auto}
 #dialogue-box.story-vignette .dialogue-vignette {grid-area:1 / 1 / 2 / -1;height:36cqh;align-self:start;background:#130f20}
 #dialogue-box.story-vignette .dialogue-portrait {grid-area:2 / 1;height:calc(var(--panel-height,39cqh) - 6px)}
-#dialogue-box.story-vignette .dialogue-content {grid-row:2}
+#dialogue-box.story-vignette .dialogue-content {grid-area:2 / 2}
 #dialogue-box.story-vignette .dialogue-scene,#dialogue-box.ensemble-dialogue .dialogue-scene {bottom:80cqh}
 @keyframes dialogue-arrive {from{opacity:0;translate:0 6px}}
 @keyframes dialogue-next {50%{transform:translateX(2px)}}
@@ -167,7 +169,7 @@
   #dialogue-box .dialogue-heading svg {font-size:11px}
   #dialogue-box .dialogue-content {--pad:clamp(7px,1.75cqw,12px);gap:3px;padding-right:3cqw}
   #dialogue-button {font-size:clamp(10px,2.7cqw,14px);padding:.27em .65em}
-  #dialogue-box .dialogue-memory {left:6%;top:-24%;width:15%}
+  #dialogue-box .dialogue-memory {top:-8%;right:-3%;width:45%}
   #dialogue-box .group-bust {height:26cqh}
   #dialogue-box.ensemble-dialogue .dialogue-scene,#dialogue-box.story-vignette .dialogue-scene {bottom:83cqh;padding:.2em .65em}
   #dialogue-box.story-vignette .dialogue-card {grid-template-rows:30cqh auto}

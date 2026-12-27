@@ -20,7 +20,7 @@ import {drawPuzzleSprite,circuitFrame,containerFrame,drawAlcidesPose} from "./wo
 import {scentTarget,scentMarkers,drawScentArrow,drawScentMarkers} from "./world/scentGuide.js?v=4";
 import {CAMPUS_UPGRADES,upgradesFor,upgradeStats,drawUpgrade} from "./data/campusUpgrades.js?v=2";
 import {createSaveSlot} from "./core/saveLifecycle.js?v=1";
-import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js?v=5";
+import {displayPortraitUrl,preloadDialoguePortraits,createPortraitPresenter} from "./ui/dialoguePortraits.js?v=6";
 import {ALCIDES_HP,createAlcidesFight,stepAlcidesFight,drawAlcidesHazards,rootHeight,drawAlcidesCombat} from "./combat/b19Alcides.js?v=5";
 import {CAPSULE_KIND,CAPSULE,createCapsule,advanceCapsule,destroyCapsule,capsuleFrame,drawCapsule} from "./combat/alcidesCapsule.js?v=2";
 import {PLANTER_KIND,WHIP_RANGE,startWhip,stepWhip,cancelWhip,whipFrame,drawWhip,whipOrigin} from "./combat/planterWhip.js?v=4";
@@ -2498,7 +2498,18 @@ function updatePlayer(dt) {
   }
 }
 
+// Keep the active pet above the dialogue panel without moving its collider.
+function frameDialoguePet(dt){
+  if(!activeDialogue||activeDialogue.vignette||activeDialogue.portraits?.length||
+     campusWalk||scout||interior||inPool()||loadingLevel||defeatMotion||!activeLevel)return;
+  const actor=focusMouse&&partner?partner:player;
+  const safeFeet=viewHeight()*.32;
+  const target=Math.max(0,Math.min(WORLD_HEIGHT-viewHeight(),actor.y+actor.height-safeFeet));
+  // Never pan away from a pet that is already above the card.
+  if(target>camera.y)camera.y+=(target-camera.y)*Math.min(1,Math.max(0,dt)*12);
+}
 function update(dt) {
+  if(activeDialogue)frameDialoguePet(dt);
   if (resetPending || paused || devConsoleVisible || introActive || activeDialogue || loadingLevel || !activeLevel) {
     syncQuickActions();
     pressed.clear();
@@ -2633,7 +2644,7 @@ function drawWorld() {
   for(const f of combatEffects.filter(f=>f.type==="dash"))drawCombatEffect(ctx,f);
   if(defeatMotion){
     if(deathView.phase==="collapse")paintDefeatedPets(deathView);
-  }else if(exitMotion){
+  }else if(exitMotion&&!activeDialogue){
     if(exitMotion.exit.temporary)drawExit(ctx,exitMotion.exit,exitMotion,()=>{},"");
     drawExiting(ctx,exitMotion,paintDoorPet);
   }else if(inPool()&&sideRun.swap){
@@ -3456,7 +3467,7 @@ document.querySelector("#victory-continue").addEventListener("click",closeVictor
 document.querySelector("#victory-title-menu").addEventListener("click",()=>{closeVictory();returnToTitleScreen();});
 
 function loop(now) {
-  const dt = Math.min((now - lastTime) / 1000, 0.033);
+  const dt = Math.max(0,Math.min((now - lastTime) / 1000, 0.033));
   devOverlay.fpsValue = dt > 0 ? devOverlay.fpsValue * 0.9 + (1/dt) * 0.1 : devOverlay.fpsValue;
   lastTime = now;
   update(dt);
@@ -3700,9 +3711,16 @@ function closeDialogue(complete = true) {
   activeDialogue = null;
   dialogueLineIndex = 0;
   dialogueBox.hidden = true;
-  dialogueBox.classList.remove("cat-dialogue");
+  dialogueBox.classList.remove("cat-dialogue","dialogue-long");
   renderDialogueEnsemble({});
   dialoguePortrait.hidden=false;
+  // The portrait layer is independent of the in-world pet. On return,
+  // refresh the animation immediately even if the dialogue paused a pose.
+  if(activeLevel&&!campusWalk&&!defeatMotion){
+    copitoAnimator.update(player,0);
+    const feet=player.y+player.height;
+    if(!interior&&!inPool()&&!scout&&(feet<camera.y||feet>camera.y+viewHeight()))snapCamera();
+  }
   introActive = false;
   paused = false;
   keys.clear();
@@ -3745,7 +3763,7 @@ function closeWorldMap() {
 
 window.addEventListener("keydown", (event) => {
   // Reload into the independent dev save; never modify the normal player's progress.
-  if(defeatMotion||exitMotion||event.target===poolRacer||TUTORIAL_MODE&&event.target===tutorialSelect)return;
+  if(defeatMotion||exitMotion&&!activeDialogue||event.target===poolRacer||TUTORIAL_MODE&&event.target===tutorialSelect)return;
   if(event.code==="F2"&&!event.repeat&&!TUTORIAL_MODE&&!DEV_ENABLED&&titleScreenActive){
     event.preventDefault();
     const url=new URL(window.location.href);

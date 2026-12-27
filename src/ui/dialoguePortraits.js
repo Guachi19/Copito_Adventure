@@ -43,7 +43,8 @@ export function preloadDialoguePortraits(cards){
 export function createPortraitPresenter(image,box){
   let revision=0,displayed=null;
   const host=image.parentElement||image;
-  const hide=()=>{image.style.visibility="hidden";image.style.opacity="";};
+  let revealAnimation=null;
+  const hide=()=>{revealAnimation?.cancel?.();revealAnimation=null;image.style.visibility="hidden";image.style.opacity="";};
   function clear(group=false){
     revision++;displayed=null;
     hide();image.hidden=group;
@@ -60,7 +61,7 @@ export function createPortraitPresenter(image,box){
       if(request!==revision)return;
       displayed=loaded;image.style.visibility="visible";
       if(!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
-        host.animate?.([{opacity:0,translate:"-11px 6px"},{opacity:1,translate:"0 0"}],
+        revealAnimation=host.animate?.([{opacity:0},{opacity:1}],
           {duration:275,easing:"cubic-bezier(.18,.72,.25,1)"});
       }
     };
