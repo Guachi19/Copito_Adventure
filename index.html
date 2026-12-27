@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="./styles.css?v=43" />
     <link rel="stylesheet" href="./src/world/campusArt.css?v=1" />
     <link rel="stylesheet" href="./src/world/coliseoScene.css?v=5" />
+    <link rel="stylesheet" href="./src/tutorial/training.css?v=1" />
   </head>
   <body>
     <main class="game-shell">
@@ -30,6 +31,17 @@
         <canvas id="game" width="960" height="540">
           Tu navegador no soporta Canvas.
         </canvas>
+        <aside id="tutorial-panel" aria-label="Lecciones de entrenamiento" hidden>
+          <label for="tutorial-lesson-select">Tutorial · patio de práctica</label>
+          <select id="tutorial-lesson-select" aria-label="Elegir lección"></select>
+          <p id="tutorial-hint"></p>
+          <div class="training-navigation">
+            <button id="tutorial-prev" type="button" aria-label="Lección anterior">‹</button>
+            <button id="tutorial-repeat" type="button">Repetir</button>
+            <button id="tutorial-next" type="button">Siguiente</button>
+            <button id="tutorial-exit" type="button">Salir</button>
+          </div>
+        </aside>
         <aside id="agora-controls" class="agora-controls" aria-label="Controles básicos" hidden>
           <span class="action-icon tutorial-walk"><kbd>A D</kbd> Mover</span>
           <span class="action-icon tutorial-jump"><kbd>W</kbd> Saltar</span>
@@ -135,6 +147,7 @@
             <div class="title-menu">
               <button id="new-game-button" type="button" class="title-primary">Iniciar juego</button>
               <button id="continue-game-button" type="button">Jugar partida anterior</button>
+              <button id="tutorial-button" type="button">Tutorial</button>
               <div class="title-options">
                 <button id="title-fullscreen-button" type="button">Pantalla completa</button>
                 <div class="title-sound">
@@ -211,6 +224,6 @@
       </section>
     </main>
 
-    <script type="module" src="./src/game.js?v=56"></script>
+    <script type="module" src="./src/game.js?v=57"></script>
   </body>
 </html>

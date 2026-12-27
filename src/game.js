@@ -1,3 +1,4 @@
+import {TRAINING_LESSONS,TRAINING_DUMMY_KIND,TRAINING_FLOOR,createTrainingLevel,createTrainingDummy,drawTrainingArena,drawTrainingDummy} from "./tutorial/training.js?v=1";
 import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js?v=2";
 import {rangedTactics,rangedCandidates} from "./combat/rangedTactics.js?v=2";
 import {enemyHealth} from "./combat/enemyHealth.js";
@@ -50,6 +51,13 @@ const titleFullscreenButton = document.querySelector("#title-fullscreen-button")
 const titleSoundVolume = document.querySelector("#title-sound-volume");
 const campusAudio=createCampusAudio();
 const titleResetButton = document.querySelector("#title-reset-button");
+const tutorialButton=document.querySelector("#tutorial-button");
+const tutorialPanel=document.querySelector("#tutorial-panel");
+const tutorialSelect=document.querySelector("#tutorial-lesson-select");
+const tutorialHint=document.querySelector("#tutorial-hint");
+const tutorialPrev=document.querySelector("#tutorial-prev"),tutorialNext=document.querySelector("#tutorial-next");
+const tutorialRepeat=document.querySelector("#tutorial-repeat"),tutorialExit=document.querySelector("#tutorial-exit");
+let tutorialLessonIndex=0;
 const openWorldMapButton = document.querySelector("#open-world-map");
 const worldMapBox = document.querySelector("#world-map");
 const closeWorldMapButton = document.querySelector("#close-world-map");
@@ -154,7 +162,8 @@ ctx.imageSmoothingEnabled = false;
 
 const UNLOCK_DATE = new Date(2026, 11, 24, 0, 0, 0);
 const DEV_UNLOCK = new URLSearchParams(window.location.search).get("unlock") === "1";
-const DEV_ENABLED = new URLSearchParams(window.location.search).get("dev") === "1";
+const TUTORIAL_MODE = new URLSearchParams(window.location.search).get("tutorial") === "1";
+const DEV_ENABLED = !TUTORIAL_MODE && new URLSearchParams(window.location.search).get("dev") === "1";
 const DEV_START = DEV_ENABLED && new URLSearchParams(window.location.search).get("devStart") === "1";
 const FRESH_START = new URLSearchParams(window.location.search).get("freshGame") === "1";
 
@@ -171,8 +180,10 @@ const viewWidth=()=>VIEW_WIDTH/viewZoom(),viewHeight=()=>VIEW_HEIGHT/viewZoom();
 const SCOUT_MIN_ZOOM=ZOOM*.45;
 const SAVE_KEY = "copito-adventure-save-v1";
 const DEV_SAVE_KEY = "copito-adventure-dev-save-v1";
-const ACTIVE_SAVE_KEY = DEV_ENABLED ? DEV_SAVE_KEY : SAVE_KEY;
-const saveSlot=createSaveSlot(localStorage,ACTIVE_SAVE_KEY);
+const ACTIVE_SAVE_KEY = TUTORIAL_MODE ? "copito-training-ephemeral" : DEV_ENABLED ? DEV_SAVE_KEY : SAVE_KEY;
+// Training runs in a separate document with a nonpersistent save adapter.
+const practiceStorage={getItem:()=>null,setItem:()=>{},removeItem:()=>{}};
+const saveSlot=createSaveSlot(TUTORIAL_MODE?practiceStorage:localStorage,ACTIVE_SAVE_KEY);
 const bootHadSave=Boolean(saveSlot.read());
 let resetPending=false,entryStarted=false;
 const LEVEL_PATHS = {
@@ -278,7 +289,7 @@ function syncGadgets(){
     document.querySelector("#gadget-name-"+id).textContent=item.name;
     document.querySelector("#gadget-desc-"+id).textContent=gadgetDescriptions[id];
     document.querySelector("#gadget-status-"+id).textContent=ownedGadget(id)
-      ? equipped(id)?"Equipado · retirar":"Comprado · equipar"
+      ? equipped(id)?"Equipado · retirar":TUTORIAL_MODE?"Prestado · equipar":"Comprado · equipar"
       : "Comprar · "+item.price+" monedas";
   }
 }
@@ -671,12 +682,12 @@ function loadSave() {
     // Old integration saved coordinates in the wrong coordinate system.
     if (!saveCheckpointId) { currentArea = "agora"; progression.world_map = progression.map_gadget = progression.backpack = false; progression.dashGateOpened = false; }
   } catch {
-    if(saveSlot.isCurrent())localStorage.removeItem(ACTIVE_SAVE_KEY);
+    if(!TUTORIAL_MODE&&saveSlot.isCurrent())localStorage.removeItem(ACTIVE_SAVE_KEY);
   }
 }
 
 function saveGame() {
-  if(resetPending||!saveSlot.isCurrent())return;
+  if(TUTORIAL_MODE||resetPending||!saveSlot.isCurrent())return;
   entryStarted=true;
   syncCompanionDashFlags();
   saveSlot.write({
@@ -819,7 +830,7 @@ function placeAt(point) {
   player.grounded = true; player.rootTrap=null; player.manualPogo=false; player.extraJump=false; resetActorDash(player); dropTimer = 0;
 }
 async function switchLevel(area, spawnId = null, preserveCheckpoint = false) {
-  if (resetPending||!saveSlot.isCurrent()||!LEVEL_PATHS[area] || loadingLevel) return false;
+  if (TUTORIAL_MODE||resetPending||!saveSlot.isCurrent()||!LEVEL_PATHS[area] || loadingLevel) return false;
   loadingLevel = true;
   scentGuideTime=0;scentGuide=null;puzzleAnimations.clear();
   preloadAreaPortraits(area);
@@ -992,6 +1003,9 @@ function checkArena(){
 }
 function hurtEnemy(e, amount, direction) {
   if (!e.alive) return false;
+  if(e.kind===TRAINING_DUMMY_KIND){
+    e.flashTimer=.18;showMessage("¡Golpe de práctica!",1);return true;
+  }
   if(e.kind===CAPSULE_KIND){
     if(!destroyCapsule(e))return false;
     playGameSound("robot_clank",[soundPoint(e)],.85,.86);
@@ -1056,6 +1070,7 @@ function bounceOnEnemy(actor,e){
   actor.dashReady=true;actor.extraJump=false;
   hurtEnemy(e,damage(1),actor.facing);
   emitEffect("pogo",actor,{y:e.y,duration:POGO_DURATION});
+  if(e.kind===TRAINING_DUMMY_KIND)showMessage("¡POGO! Impulso recuperado",1.3);
 }
 function stompProtects(actor,e){return actor.pogoEnemyId===e.id&&actor.pogoTimer>0;}
 
@@ -1070,7 +1085,7 @@ function clawObject(actor){
   const id=currentArea+":"+target.id;
   objectHits[id]=Math.min(p.hits,(objectHits[id]||0)+1);
   pulsePuzzle(target.id);
-  if(objectHits[id]===p.hits){grantFlags(p.sets);showMessage(target.id==="b14_safe"?"¡Caja abierta! Pulsa E para recoger la mochila.":target.id==="intercampus_crate"?"¡Caja abierta! Recupera a Nachito con E.":"¡Alarma de fantasía rota!",4);}
+  if(objectHits[id]===p.hits){grantFlags(p.sets);showMessage(target.id==="tutorial_crate"?"¡Caja de práctica abierta!":target.id==="b14_safe"?"¡Caja abierta! Pulsa E para recoger la mochila.":target.id==="intercampus_crate"?"¡Caja abierta! Recupera a Nachito con E.":"¡Alarma de fantasía rota!",4);}
   else showMessage("Garra de Misty · "+objectHits[id]+"/"+p.hits);
   saveGame();return true;
 }
@@ -1263,6 +1278,34 @@ function laserBotSurfaces(bot) {
   // Diagonal attacks must check the entire circle, not only the old horizontal band.
   return list.filter(c=>c.x<=x+radius&&c.x+c.width>=x-radius&&c.y<=y+radius&&c.y+c.height>=y-radius);
 }
+// A stationary, reusable opponent. Its strike uses the same timing, damage,
+// parry cancellation and hitbox as regular melee enemies.
+function updateTrainingDummy(e,dt){
+  e.flashTimer=Math.max(0,e.flashTimer-dt);
+  e.parriedTimer=Math.max(0,e.parriedTimer-dt);
+  e.meleeCooldown=Math.max(0,e.meleeCooldown-dt);
+  if(!e.attacks)return;
+  if(!e.meleeAttack&&!e.meleeCooldown&&!e.parriedTimer){
+    const a=activeActors().find(a=>a.grounded&&Math.abs(a.y+a.height-e.y-e.height)<2&&
+      Math.abs(centerX(a)-centerX(e))<e.width/2+ENEMY_REACH+a.width/2&&
+      !actorOverlap(a,e));
+    if(a){e.direction=Math.sign(centerX(a)-centerX(e))||e.direction;e.meleeAttack={time:0,hitIds:[]};}
+  }
+  const swing=e.meleeAttack;if(!swing)return;
+  const old=swing.time;swing.time+=dt;
+  if(old<ENEMY_WINDUP&&swing.time>=ENEMY_WINDUP)playGameSound("slash",[soundPoint(e)],.55,.9);
+  if(old<ENEMY_WINDUP+ENEMY_ACTIVE&&swing.time>=ENEMY_WINDUP){
+    const box=enemyMeleeHitbox(e);
+    if(box.width>0&&!tryParryHazard(enemyHazard(e,rectAttack(box),()=>cancelEnemyMelee(e,true)))){
+      for(const a of activeActors())if(!swing.hitIds.includes(actorId(a))&&!stompProtects(a,e)&&actorOverlap(box,a)){
+        swing.hitIds.push(actorId(a));damagePlayer(a,e);
+      }
+    }
+  }
+  if(e.meleeAttack&&swing.time>=ENEMY_WINDUP+ENEMY_ACTIVE+ENEMY_RECOVERY){
+    e.meleeAttack=null;e.meleeCooldown=.65;
+  }
+}
 function updateLevelEnemies(dt) {
   const surfaces = colliders();
   if(securityCameras.length){
@@ -1273,6 +1316,7 @@ function updateLevelEnemies(dt) {
     }
   }
   for (const e of levelEnemies) {
+    if(e.kind===TRAINING_DUMMY_KIND){updateTrainingDummy(e,dt);continue;}
     if(e.kind==="professor"){updateProfessor(dt,e);continue;}
     if(e.kind==="alcides"){updateAlcides(dt,e);continue;}
     if(e.kind===CAPSULE_KIND){
@@ -1552,9 +1596,21 @@ function toggleSplit(){
   saveGame();showMessage(split?"Misky (WASD) · Algodón (flechas)":"Misky reunida con Algodón");
 }
 const scentActor=()=>focusMouse&&partner?partner:player;
-function currentScentMarkers(){return activeLevel?scentMarkers(currentArea,activeLevel.objects,progression,saveCheckpointId,scentActor(),deltaX,collectedUpgrades):[];}
+function trainingAwareScentTarget(){
+  if(currentArea==="tutorial"){
+    const cp=activeLevel.objects.checkpoint?.find(p=>p.id==="practice_far"&&p.id!==saveCheckpointId);
+    return cp?{id:cp.id,x:cp.x,y:cp.y,label:"Checkpoint de práctica",kind:"checkpoint"}:null;
+  }
+  return scentTarget(currentArea,activeLevel.objects,progression,saveCheckpointId,scentActor(),deltaX);
+}
+function currentScentMarkers(){
+  if(!activeLevel)return [];
+  const markers=scentMarkers(currentArea,activeLevel.objects,progression,saveCheckpointId,scentActor(),deltaX,collectedUpgrades);
+  if(currentArea==="tutorial"){const goal=trainingAwareScentTarget();return markers.map(m=>({...m,primary:m.id===goal?.id}));}
+  return markers;
+}
 function beginScentGuide(){
-  scentGuide=scentTarget(currentArea,activeLevel.objects,progression,saveCheckpointId,scentActor(),deltaX);
+  scentGuide=trainingAwareScentTarget();
   scentGuideTime=scentGuide?5:0;
 }
 function toggleScout(){
@@ -1596,6 +1652,17 @@ function updatePuzzles(dt){
     if(!mouseMode||!split||!partner)return;
     for(const p of plates){const a=mouseActor(p.properties.acceptedActor||p.properties.acceptsActor);if(a?.grounded&&actorNear(a,p,18))a.circuitWork=.35;}
   };
+  if(currentArea==="tutorial"){
+    const plates=activeLevel.objects.switch||[];
+    animatePlates(plates);
+    if(progression.tutorial_circuit||plates.length!==2)return;
+    const held=mouseMode&&split&&partner&&plates.every(p=>{
+      const a=mouseActor(p.properties.acceptedActor);return a?.grounded&&actorNear(a,p,18);
+    });
+    puzzleHold.tutorial_circuit=held?(puzzleHold.tutorial_circuit||0)+dt:0;
+    if(puzzleHold.tutorial_circuit>=.5){pulsePuzzle("tutorial_circuit");progression.tutorial_circuit=true;showMessage("¡Circuito de práctica activado!",4);}
+    return;
+  }
   if(currentArea==="intercampus"){
     if(!progression.intercampus_scent||progression.intercampus_mice)return;
     const plates=(activeLevel.objects.switch||[]).filter(o=>o.properties.puzzleId==="intercampus_mice");
@@ -1807,6 +1874,16 @@ function checkColiseoScene(){
 }
 
 function interactMap() {
+  if(currentArea==="tutorial"){
+    for(const cp of activeLevel.objects.checkpoint||[]){
+      if(activeActors().some(a=>a.grounded&&actorNear(a,cp,24))&&saveCheckpointId!==cp.id){
+        saveCheckpointId=cp.id;player.checkpointX=cp.x-player.width/2;player.checkpointY=cp.y-player.height;
+        showMessage("Checkpoint de práctica",2);
+      }
+    }
+    if(pressed.has("KeyE")&&near({x:120,y:TRAINING_FLOOR},45))showTrainingDialogue();
+    return;
+  }
   const trappedTeam=teamRooted();
   if(startProfessorFight()||checkB19Story())return;
   if(checkColiseoScene())return;
@@ -1953,7 +2030,7 @@ function updatePlayer(dt) {
   if(pressed.has("KeyQ"))toggleScout();
   if(scout){updateScout(dt);return;}
   scentGuideTime=Math.max(0,scentGuideTime-dt);
-  if(scentGuideTime>0)scentGuide=scentTarget(currentArea,activeLevel.objects,progression,saveCheckpointId,scentActor(),deltaX);
+  if(scentGuideTime>0)scentGuide=trainingAwareScentTarget();
   tickPuzzleAnimations(dt);
   const left = (!split && keys.has("ArrowLeft")) || keys.has("KeyA");
   const right = (!split && keys.has("ArrowRight")) || keys.has("KeyD");
@@ -2060,7 +2137,8 @@ function drawWorld() {
   if(baseCameraX+camW<offset || baseCameraX>offset+WORLD_WIDTH)continue;
   ctx.save();ctx.translate(offset,0);camera.x=baseCameraX-offset;
   if(currentArea==="bloque_14"&&offset){ctx.beginPath();ctx.rect(0,1344,WORLD_WIDTH,WORLD_HEIGHT-1344);ctx.clip();}
-  if(!campusArtLoaded||!drawCampusArt(ctx,campusArtImage,campusPanoramas,activeLevel,currentArea,camera,camW,camH,offset)) for (const layer of activeLevel.tileLayers) {
+  if(currentArea==="tutorial")drawTrainingArena(ctx,activeLevel);
+  else if(!campusArtLoaded||!drawCampusArt(ctx,campusArtImage,campusPanoramas,activeLevel,currentArea,camera,camW,camH,offset)) for (const layer of activeLevel.tileLayers) {
     const x0=Math.max(0,Math.floor(camera.x/tile)), x1=Math.min(layer.width,Math.ceil((camera.x+camW)/tile)+1);
     const y0=Math.max(0,Math.floor(camera.y/tile)), y1=Math.min(layer.height,Math.ceil((camera.y+camH)/tile)+1);
     for(let row=y0;row<y1;row++) for(let col=x0;col<x1;col++) {
@@ -2150,6 +2228,12 @@ function drawWorld() {
 }
 function drawMapObjects() {
   const label=(x,y,t)=>{ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="#15202b";ctx.strokeText(t,x,y);ctx.fillStyle="#fff6e3";ctx.fillText(t,x,y);ctx.textAlign="left";};
+  if(currentArea==="tutorial"){
+    const teacher=TRAINING_LESSONS[tutorialLessonIndex].teacher;
+    const im=teacher==="Xamantha"?spriteXamanthaLab:spriteJulian;
+    if(im.complete&&im.naturalWidth)ctx.drawImage(im,103,TRAINING_FLOOR-78,34,78);
+    label(120,TRAINING_FLOOR-84,teacher+" · E");
+  }
   for(const cp of activeLevel.objects.checkpoint||[]) {
     if(!requirementsMet(cp.properties.requires))continue;
     const on=saveCheckpointId===cp.id || (cp.properties.grants && requirementsMet(cp.properties.grants));
@@ -2220,7 +2304,7 @@ function drawMapObjects() {
   }
   for(const o of activeLevel.objects.breakable||[]){
     const broken=requirementsMet(o.properties.sets);
-    const isNachito=o.id==="intercampus_crate";
+    const isNachito=o.id==="intercampus_crate"||o.id==="tutorial_crate";
     const frame=containerFrame(objectHits[currentArea+":"+o.id]||0,broken,puzzleAnimations.get(o.id));
     drawPuzzleSprite(ctx,puzzleAtlas,isNachito?"crate":"safe",frame,o.x,o.y+1,60,60);
     if(o.id==="b14_safe"&&broken&&!progression.b14_coliseo_clue){
@@ -2426,6 +2510,7 @@ function drawEnemyWalk(e){
 function drawLevelEnemies() {
   for (const currentEnemy of levelEnemies) {
     if (!currentEnemy.alive) continue;
+    if(currentEnemy.kind===TRAINING_DUMMY_KIND){drawTrainingDummy(ctx,currentEnemy);continue;}
     if(currentEnemy.kind==="alcides"){
       const feet=currentEnemy.y+currentEnemy.height, floor=alcidesFight?alcidesFight.arena.y+alcidesFight.arena.height:feet;
       ctx.save();ctx.globalAlpha=.25;ctx.fillStyle="#1c2928";ctx.beginPath();ctx.ellipse(centerX(currentEnemy),floor-2,24,3,0,0,Math.PI*2);ctx.fill();ctx.restore();
@@ -2503,7 +2588,7 @@ function drawLevelEnemies() {
 
 function drawHud() {
   ctx.save();
-  const areaName=({agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",bloque_19:"BLOQUE 19",coliseo:"COLISEO",intercampus:"INTERCAMPUS"})[currentArea]||"CAMPUS";
+  const areaName=({tutorial:"ENTRENAMIENTO",agora:"ÁGORA",bloque_21:"BLOQUE 21",bloque_20:"BLOQUE 20",bloque_14:"BLOQUE 14",bloque_16:"BLOQUE 16",bloque_19:"BLOQUE 19",coliseo:"COLISEO",intercampus:"INTERCAMPUS"})[currentArea]||"CAMPUS";
   const objective=currentArea==="bloque_19"?(progression.story_b19_reunion?"Aventura completada":progression.b19_alcides_defeated?"Encuentra a Xamantha":alcidesFight?"Combate · azotea":player.y+player.height<=420?"Azotea":"Piso "+Math.max(1,Math.min(4,1+Math.round((2176-player.y-player.height)/448)))):currentArea==="bloque_14"&&!progression.misty_roster
     ?"Arena · "+levelEnemies.filter(e=>e.persistent&&!e.alive).length+"/12"
     :currentArea==="bloque_16"?(professorFight?"Combate · archivo":progression.b16_professor_defeated?"Profesor derrotado":"Circuitos · "+[1,2,3].filter(i=>progression["b16_alarm_"+i+"_broken"]).length+"/3"):"";
@@ -2522,7 +2607,7 @@ function drawHud() {
     }
   }
   ctx.font="600 12px system-ui";ctx.fillStyle="#f5e6c6";
-  ctx.fillText("Monedas: "+money,28,91);
+  ctx.fillText(TUTORIAL_MODE?"Práctica sin guardar":"Monedas: "+money,28,91);
   if(stats().power){ctx.fillStyle="#eac7ff";ctx.fillText("Poder +"+stats().power,28+114,91);}
   if(player.health===1){ctx.fillStyle="#ff8585";ctx.fillText("PELIGRO",w-65,51);}
   ctx.fillStyle="#c9ddc5";
@@ -2532,8 +2617,8 @@ function drawHud() {
     ctx.fillStyle="#29463b";ctx.fillRect(15,15+h+4,265,65);
     ctx.fillStyle="#e3f4ce";ctx.fillText("OLFATO · "+Math.round(scoutZoom/ZOOM*100)+"% · WASD · − / + · Q",28,15+h+20);
     ctx.font="600 10px system-ui";ctx.fillStyle="#ffe08a";ctx.fillText("Amarillo: objetivo",28,15+h+37);ctx.fillStyle="#f5aafc";ctx.fillText("Rosa: mejora",132,15+h+37);ctx.fillStyle="#a3a4b3";ctx.fillText("Gris: bloqueo",209,15+h+37);
-    ctx.fillStyle="#ffe08a";const goal=scentTarget(currentArea,activeLevel.objects,progression,saveCheckpointId,scentActor(),deltaX);
-    ctx.fillText(goal?"Siguiente: "+goal.label:"Objetivos principales completados",28,15+h+54,240);
+    ctx.fillStyle="#ffe08a";const goal=trainingAwareScentTarget();
+    ctx.fillText(goal?"Siguiente: "+goal.label:TUTORIAL_MODE?"Patio de entrenamiento":"Objetivos principales completados",28,15+h+54,240);
   }
   if(messageTimer>0){
     ctx.font="700 14px system-ui";
@@ -2648,6 +2733,7 @@ function syncQuickActions() {
   const available = !!activeLevel && !loadingLevel && !locked && !titleScreenActive &&
     !activeDialogue && gameMenu.hidden && inventoryBox.hidden && worldMapBox.hidden;
   quickActions.hidden = !available;
+  if(tutorialPanel)tutorialPanel.hidden=!TUTORIAL_MODE||currentArea!=="tutorial"||!available||paused||scout;
   syncActionGuide(available);
   if (currentArea === "agora" && activeLevel) agoraFloor = agoraFloorAt(player, agoraSurfaces, activeLevel.tileSize, agoraFloor);
   agoraControls.hidden = !available || paused || currentArea !== "agora" || agoraFloor !== 1 || mouseMode || scout;
@@ -2831,6 +2917,7 @@ function closeDialogue(complete = true) {
 
 function openWorldMap() {
   if (locked || titleScreenActive || activeDialogue) return;
+  if(TUTORIAL_MODE){showMessage("El mapa de El Volador está disponible en la aventura",2.5);return;}
   if (!progression.world_map && !progression.map_gadget) {
     showMessage("Aún no tienes el mapa de El Volador", 2.5);
     return;
@@ -2858,7 +2945,8 @@ function closeWorldMap() {
 
 window.addEventListener("keydown", (event) => {
   // Reload into the independent dev save; never modify the normal player's progress.
-  if(event.code==="F2"&&!event.repeat&&!DEV_ENABLED&&titleScreenActive){
+  if(TUTORIAL_MODE&&event.target===tutorialSelect)return;
+  if(event.code==="F2"&&!event.repeat&&!TUTORIAL_MODE&&!DEV_ENABLED&&titleScreenActive){
     event.preventDefault();
     const url=new URL(window.location.href);
     url.searchParams.set("dev","1");url.searchParams.set("devStart","1");
@@ -2954,7 +3042,7 @@ document.addEventListener("fullscreenchange",()=>{
   fullscreenButton.textContent=titleFullscreenButton.textContent=text;
 });
 
-resetButton.addEventListener("click", () => rebootGame(true));
+resetButton.addEventListener("click", () => TUTORIAL_MODE?startTrainingLesson(0):rebootGame(true));
 
 document.querySelectorAll("[data-key]").forEach((button) => {
   const code = button.dataset.key;
@@ -3009,6 +3097,7 @@ function startTitleScreen() {
 }
 
 function returnToTitleScreen() {
+  if(TUTORIAL_MODE){navigateTutorial(false);return;}
   saveGame();
   devConsoleVisible = false;
   const devConsole=document.querySelector("#dev-console");
@@ -3026,7 +3115,7 @@ function returnToTitleScreen() {
 }
 
 async function enterGame(fromSave) {
-  if (resetPending || !saveSlot.isCurrent() || locked || loadingLevel) return;
+  if (TUTORIAL_MODE || resetPending || !saveSlot.isCurrent() || locked || loadingLevel) return;
   entryStarted=true;
   titleScreen.hidden = true;
   titleScreenActive = false;
@@ -3046,8 +3135,85 @@ async function enterGame(fromSave) {
   syncQuickActions();
 }
 
+function navigateTutorial(enter){
+  if(resetPending)return;
+  resetPending=true;paused=true;keys.clear();pressed.clear();campusAudio.stopEffects();
+  const url=new URL(window.location.href);
+  url.searchParams.delete("devStart");url.searchParams.delete("freshGame");
+  if(enter)url.searchParams.set("tutorial","1");else url.searchParams.delete("tutorial");
+  window.location.replace(url.href);
+}
+function showTrainingDialogue(){
+  const lesson=TRAINING_LESSONS[tutorialLessonIndex];
+  openDialogue({name:lesson.teacher.toUpperCase(),
+    portrait:lesson.teacher==="Xamantha"?"./src/assets/portraits/xamantha_portrait.png":"./src/assets/portraits/julian_excited.png",
+    portraitAlt:lesson.teacher,lines:lesson.lines,continueLabel:"¡A practicar!"});
+}
+function startTrainingLesson(index){
+  if(!TUTORIAL_MODE||locked||resetPending||!TRAINING_LESSONS[index])return;
+  if(activeDialogue)closeDialogue(false);
+  clearCombatVisuals();
+  tutorialLessonIndex=index;
+  const lesson=TRAINING_LESSONS[index];
+  currentArea="tutorial";activeLevel=createTrainingLevel(lesson);
+  WORLD_WIDTH=activeLevel.width;WORLD_HEIGHT=activeLevel.height;
+  levelEnemies=createTrainingDummy(lesson);securityCameras=[];professorFight=null;alcidesFight=null;
+  // These are temporary training capabilities, not campaign unlocks.
+  for(const flag of ["hasDash","backpack","backpack_second_pocket","copito_scent","suga","food","mouse_roster","mouse_split","mouse_charge","mouse_pogo","mouse_dash","misty_roster","misty_claw","misty_dash"])progression[flag]=true;
+  for(const id of GADGET_IDS)progression["gadget_owned_"+id]=true;
+  progression.tutorial_crate_open=false;progression.tutorial_circuit=false;
+  for(const id of Object.keys(objectHits))delete objectHits[id];
+  puzzleAnimations.clear();puzzleHold={};checkpointContacts.clear();
+  collectedUpgrades.clear();collectedCoins.clear();defeatedEnemies.clear();visited.clear();visited.add("tutorial");
+  scout=false;scoutZoom=scoutZoomTarget=ZOOM;scentGuideTime=0;scentGuide=null;focusMouse=false;
+  money=0;foodKills=lesson.foodReady?FOOD_KILLS:0;sugaCast=null;sugaCooldown=0;barrierCooldown=barrierTimer=pebbleCooldown=criticalTime=0;
+  equippedGadget=lesson.gadgets?.[0]||null;equippedGadget2=lesson.gadgets?.[1]||null;
+  mouseMode=lesson.pet==="mice";mistyMode=lesson.pet==="misty";split=mouseMode;partner=null;
+  setBody(mouseMode);
+  Object.assign(player,{hasDash:true,maxHealth:5,health:lesson.health??5,facing:1,speed:240,invulnerable:0,hurtTimer:0,knockback:0,attackTimer:0,attackCooldown:0,pogoTimer:0,strike:null});
+  placeAt(activeLevel.objects.spawn[0]);player.checkpointX=player.x;player.checkpointY=player.y;
+  saveCheckpointId=activeLevel.objects.checkpoint[0].id;
+  if(split)createPartner();
+  snapCamera();messageTimer=0;shake=0;
+  initialPetAnnouncement=false;titleScreenActive=false;titleScreen.hidden=true;introActive=false;paused=false;
+  gameMenu.hidden=true;inventoryBox.hidden=true;worldMapBox.hidden=true;shopMode=false;
+  pauseButton.textContent="Menu";saveButton.hidden=true;saveStatus.hidden=true;openWorldMapButton.hidden=true;
+  titleMenuButton.textContent="Salir del tutorial";resetButton.textContent="Reiniciar tutorial";
+  tutorialSelect.value=String(index);tutorialHint.textContent=lesson.teacher+" · "+lesson.hint;
+  tutorialPrev.disabled=index===0;tutorialNext.textContent=index===TRAINING_LESSONS.length-1?"Finalizar":"Siguiente";
+  showTrainingDialogue();syncQuickActions();
+}
+async function enterTutorial(){
+  if(locked||resetPending)return;
+  titleScreen.hidden=true;titleScreenActive=false;loadingLevel=true;
+  pauseButton.disabled=true;
+  if(!gadgetCatalog.length){
+    try{const response=await fetch("./src/assets/items/gadgets.json");if(response.ok)gadgetCatalog=(await response.json()).items.filter(i=>i.stock==="julian_shop");}catch{}
+  }
+  if(!gadgetCatalog.length){
+    gadgetCatalog=[
+      {id:"double_jump",name:"Botines de resorte",description:"Impulso extra en el aire."},
+      {id:"long_dash",name:"Micropropulsor",description:"Dash más largo."},
+      {id:"wall_grip",name:"Almohadillas gecko",description:"Adhesión a muros."},
+      {id:"pebble",name:"Morral de pedradas",description:"Ataque a distancia."},
+      {id:"barrier",name:"Emisor de barrera",description:"Escudo breve."}
+    ];
+  }
+  for(let i=0;i<TRAINING_LESSONS.length;i++){
+    const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+TRAINING_LESSONS[i].title;tutorialSelect.appendChild(option);
+  }
+  tutorialSelect.addEventListener("change",()=>{const i=Number(tutorialSelect.value);tutorialSelect.blur();startTrainingLesson(i);});
+  tutorialPrev.addEventListener("click",()=>startTrainingLesson(tutorialLessonIndex-1));
+  tutorialNext.addEventListener("click",()=>tutorialLessonIndex===TRAINING_LESSONS.length-1?navigateTutorial(false):startTrainingLesson(tutorialLessonIndex+1));
+  tutorialRepeat.addEventListener("click",()=>startTrainingLesson(tutorialLessonIndex));
+  tutorialExit.addEventListener("click",()=>navigateTutorial(false));
+  loadingLevel=false;pauseButton.disabled=false;startTrainingLesson(0);
+}
+tutorialButton?.addEventListener("click",()=>{
+  if(!locked&&!loadingLevel&&!resetPending)navigateTutorial(true);
+});
 newGameButton.addEventListener("click", () => {
-  if (locked || loadingLevel || resetPending) return;
+  if (TUTORIAL_MODE || locked || loadingLevel || resetPending) return;
   // A document that has never started a run is already fully clean.
   if(!bootHadSave&&!entryStarted&&!activeLevel&&saveSlot.isCurrent()&&!saveSlot.read()){
     void enterGame(false);
@@ -3075,13 +3241,12 @@ document.addEventListener("click",unlockAudio,{capture:true});
 document.addEventListener("visibilitychange",updateAudio);
 
 titleResetButton.addEventListener("click", () => {
-  if (locked || loadingLevel || resetPending) return;
+  if (TUTORIAL_MODE || locked || loadingLevel || resetPending) return;
   rebootGame(false);
 });
 
 
-loadSave();
-preloadAreaPortraits(currentArea);
+if(!TUTORIAL_MODE){loadSave();preloadAreaPortraits(currentArea);}
 introActive = true;
 updateUnlockScreen();
 startTitleScreen();
@@ -3543,7 +3708,8 @@ if (DEV_ENABLED) {
 
 // The restart's auto-start flag is one-shot: regular reloads return to the
 // title, and bookmarks cannot silently erase an existing save.
-if(FRESH_START){
+if(TUTORIAL_MODE){if(locked)navigateTutorial(false);else void enterTutorial();}
+else if(FRESH_START){
   const url=new URL(window.location.href);
   url.searchParams.delete("freshGame");
   window.history?.replaceState(null,"",url.href);

@@ -1,0 +1,12 @@
+/* Fits below the life HUD and leaves the game's quick actions and bottom controls free. */
+#tutorial-panel[hidden]{display:none}
+#tutorial-panel{position:absolute;z-index:12;top:24%;left:15px;width:min(252px,32%);padding:8px;background:#263d34f2;border:2px solid #aa9566;color:#fff2cf;box-shadow:0 3px 0 #1b3329;font:600 12px system-ui;box-sizing:border-box}
+#tutorial-panel label{display:block;font-size:11px;color:#d9c58e;margin-bottom:4px}
+#tutorial-panel select{display:block;width:100%;color:#fff2cf;background:#3a5143;border:1px solid #a8b49b;border-radius:2px;padding:4px;font:700 12px system-ui}
+#tutorial-panel p{line-height:1.35;margin:6px 0;color:#d9e5c5;font-size:11px}
+.training-navigation{display:flex;gap:3px;flex-wrap:wrap}
+.training-navigation button{color:#f9ebc9;background:#3a5143;border:1px solid #8e9f82;border-radius:2px;padding:4px 6px;font:700 11px system-ui;cursor:pointer}
+.training-navigation button:disabled{opacity:.4;cursor:default}
+.training-navigation button:focus-visible,.training-navigation button:hover:not(:disabled){outline:1px solid #ffd68a;background:#50694f}
+#tutorial-button{color:#fff5d5}
+@media(max-width:650px){#tutorial-panel{left:5px;top:25%;padding:4px;width:min(205px,42%)}#tutorial-panel label,#tutorial-panel p{font-size:9px;margin:2px 0}#tutorial-panel select{font-size:10px;padding:2px}.training-navigation{gap:2px}.training-navigation button{padding:2px 3px;font-size:9px}}
