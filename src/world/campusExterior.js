@@ -3,14 +3,14 @@
 export const CAMPUS_WIDTH=480,CAMPUS_HEIGHT=270;
 const building=(id,label,short,x,y,w,h,gate,reason,style)=>({id,label,short,x,y,w,h,door:{x:x+Math.floor(w/2),y:y+h+7},gate,reason,style});
 export const CAMPUS_BUILDINGS=[
-  building("bloque_19","Bloque 19","19",163,47,64,30,null,"","brick"),
-  building("bloque_16","Bloque 16","16",130,94,54,29,null,"Copito espera aquí. Rescata a Misty o a los ratones.","glass"),
-  building("bloque_14","Bloque 14","14",87,132,50,29,null,"","brick"),
-  building("bloque_20","Bloque 20","20",133,179,48,26,null,"","brick"),
-  building("bloque_21","Bloque 21","21",196,162,55,34,null,"","glass"),
+  building("bloque_19","Bloque 19","19",163,47,64,30,"b16_permit_b19","Consigue los permisos del Bloque 19","brick"),
+  building("bloque_16","Bloque 16","16",130,94,54,29,"b14_coliseo_clue","Encuentra la mochila de Xamantha en el Bloque 14","glass"),
+  building("bloque_14","Bloque 14","14",87,132,50,29,"b20_clue","Encuentra la manilla del Bloque 20","brick"),
+  building("bloque_20","Bloque 20","20",133,179,48,26,"b21_key","Consigue la llave del Bloque 20","brick"),
+  building("bloque_21","Bloque 21","21",196,162,55,34,"food","Desbloquea la comida en Ágora","glass"),
   building("agora","Ágora","ÁGORA",235,108,58,28,null,"","plaza"),
-  building("coliseo","Coliseo","COLISEO",359,167,70,39,null,"","arena"),
-  building("intercampus","Intercampus","BUS",254,210,53,20,null,"","bus"),
+  building("coliseo","Coliseo","COLISEO",359,167,70,39,"b14_coliseo_clue","Encuentra la mochila de Xamantha en el Bloque 14","arena"),
+  building("intercampus","Intercampus","BUS",254,210,53,20,"intercampus_unlocked","Habla con Julián en el Coliseo","bus"),
   building("bloque_24","Bloque 24","24",267,158,43,30,null,"","glass"),
   building("bloque_25","Bloque 25","25",316,207,35,21,null,"","brick"),
   building("biblioteca","Biblioteca","BIBLIO",299,91,50,32,null,"","library"),
@@ -19,10 +19,18 @@ export const CAMPUS_BUILDINGS=[
 ];
 const byId=new Map(CAMPUS_BUILDINGS.map(b=>[b.id,b]));
 export const campusBuilding=id=>byId.get(id);
-export function campusCanEnter(id,flags){
-  if(id==="piscina")return !!(flags.b19_alcides_defeated&&flags.story_b19_reunion);
-  if(id==="bloque_16")return !!(flags.misty_roster||flags.mouse_roster);
-  return byId.has(id);
+// The exterior paths remain open, but an entrance must honor its story flag.
+export function campusAccessReason(id,flags={}){
+  const building=byId.get(id);
+  if(!building)return "Entrada desconocida";
+  if(id==="piscina")return flags.b19_alcides_defeated&&flags.story_b19_reunion?"":building.reason;
+  if(building.gate&&!flags[building.gate])return building.reason;
+  if(id==="bloque_16"&&!flags.misty_roster&&!flags.mouse_roster)
+    return "Copito espera aquí. Rescata a Misty o a los ratones.";
+  return "";
+}
+export function campusCanEnter(id,flags={}){
+  return campusAccessReason(id,flags)==="";
 }
 const boundary=[[37,146],[62,91],[121,24],[251,22],[330,51],[399,111],[462,184],[467,222],[374,245],[196,244],[84,212],[39,180]];
 function inPolygon(x,y){
@@ -176,7 +184,7 @@ export function drawCampusMap(ctx,width,height,{flags={},visited=new Set(),walk=
   if(flags.story_b19_reunion&&flags.b19_alcides_defeated)dusk(ctx);
   const near=walk&&nearestCampusDoor(walk);
   for(const b of CAMPUS_BUILDINGS){
-    const accessible=campusCanEnter(b.id,flags,origin),color=!accessible?"#bac0b4":visited.has(b.id)?"#bce9a1":"#ffe39a";
+    const accessible=campusCanEnter(b.id,flags),color=!accessible?"#bac0b4":visited.has(b.id)?"#bce9a1":"#ffe39a";
     rect(ctx,b.x+Math.floor(b.w/2)-Math.max(8,b.short.length*2.2),b.y+Math.floor(b.h/2)-6,Math.max(16,b.short.length*4.4),12,"#304437");
     textLabel(ctx,b.short,b.x+b.w/2,b.y+b.h/2,color,7);
     const {x,y}=b.door;rect(ctx,x-5,y-3,10,7,"#304536");rect(ctx,x-3,y-2,6,4,color);
@@ -202,8 +210,8 @@ export function drawCampusMap(ctx,width,height,{flags={},visited=new Set(),walk=
   rect(ctx,0,0,480,18,"#243e34");textLabel(ctx,"EL VOLADOR · CAMPUS",7,9,"#fff1c9",8,"left");textLabel(ctx,"Verde: visitado   Dorado: abierto   Gris: cerrado",473,9,"#c5d7b4",6.5,"right");
   rect(ctx,0,249,480,21,"#243e34");
   if(walk){
-    const access=near&&campusCanEnter(near.id,flags,origin);
-    const detail=message||(near?(access?"E · Entrar a "+near.label:"Cerrado · "+near.reason):"WASD / flechas · Camina hacia una entrada · E para entrar");
+    const access=near&&campusCanEnter(near.id,flags);
+    const detail=message||(near?(access?"E · Entrar a "+near.label:"Cerrado · "+campusAccessReason(near.id,flags)):"WASD / flechas · Camina hacia una entrada · E para entrar");
     textLabel(ctx,detail,240,256,near&&!access?"#ffc3a4":"#fff2cd",7);
     textLabel(ctx,overview?"Vista del mapa · Cierra para seguir caminando":"P: menú   M: mapa   ·   Explora libremente los senderos",240,265,"#bcd5bd",6);
   }else textLabel(ctx,"Explora el campus. Usa el olfato para seguir las pistas.",240,259,"#fff2cd",7);

@@ -10,7 +10,7 @@ import {drawMissionAsset,drawMissionWorld,drawMissionMarkers,preloadMissionArt,d
 import {createRcCar,stepRcCar,RC_DAMAGE,RC_COOLDOWN} from "./postgame/rcCar.js?v=1";
 import {loadRunStats,rewardModifiers} from "./postgame/stats.js?v=2";
 import {startEntry,fillVictory} from "./postgame/presentation.js?v=3";
-import {CAMPUS_BUILDINGS,campusBuilding,campusCanEnter,makeCampusWalk,restoreCampusWalk,nearestCampusDoor,stepCampusWalk,drawCampusMap} from "./world/campusExterior.js?v=4";
+import {CAMPUS_BUILDINGS,campusBuilding,campusCanEnter,campusAccessReason,makeCampusWalk,restoreCampusWalk,nearestCampusDoor,stepCampusWalk,drawCampusMap} from "./world/campusExterior.js?v=5";
 import {TRAINING_LESSONS,TRAINING_DUMMY_KIND,TRAINING_FLOOR,createTrainingLevel,createTrainingDummy,drawTrainingArena,drawTrainingDummy} from "./tutorial/training.js?v=1";
 import {furnitureFor,loadFurnitureSprites,drawFurniture} from "./world/campusFurniture.js?v=3";
 import {rangedTactics,rangedCandidates} from "./combat/rangedTactics.js?v=2";
@@ -156,6 +156,7 @@ const modifiers=()=>rewardModifiers(completedMissions);
 const meleeCooldown=()=>MELEE_COOLDOWN*modifiers().melee;
 const pebbleRange=()=>PEBBLE_RANGE*modifiers().pebbleRange;
 const foodSprite=spriteAsset("food.webp","postgame"),rcSprite=spriteAsset("rc_car.webp","postgame");
+const blockKeySprite=spriteAsset("block_key.png","items");
 const sideBoard=document.querySelector("#side-board"),missionList=document.querySelector("#side-mission-list"),victoryPanel=document.querySelector("#victory-dashboard");
 const missionMenuButton=document.querySelector("#open-side-missions"),victoryMenuButton=document.querySelector("#open-victory"),quickRc=document.querySelector("#quick-rc-car");
 const postPanelOpen=()=>!sideBoard.hidden||!victoryPanel.hidden;
@@ -2299,7 +2300,7 @@ function interactMap(dt=1/60) {
     }
     if(activeActors().some(a=>actorNear(a,pos,20))){magnetCoins.delete(id);collectedCoins.add(id);money+=coin.properties.value||1;saveGame();}
   }
-  // Clue dependencies live at the pickup, so the campus stays open.
+  // Clue dependencies are checked at the pickup as well as at campus doors.
   if(pressed.has("KeyE")){
     for(const clue of activeLevel.objects.clue||[]){
       if(!clue.properties.sets || requirementsMet(clue.properties.sets) ||
@@ -2372,8 +2373,8 @@ function openCampusExterior(exit){
 }
 function chooseCampusEntry(building){
   if(!campusWalk||!building||loadingLevel||activeDialogue)return;
-  if(!campusCanEnter(building.id,progression,campusWalk.fromArea)){
-    showMessage(building.reason,3);return;
+  if(!campusCanEnter(building.id,progression)){
+    showMessage(campusAccessReason(building.id,progression),3);return;
   }
   const side=missionForArea(building.id);if(side){enterSideMission(side.id,true);return;}
   const route=campusWalk;
@@ -2382,7 +2383,7 @@ function chooseCampusEntry(building){
   const enter=()=>{
     if(!campusWalk||loadingLevel)return;
     // Recheck roster and race eligibility after dialogue.
-    if(!campusCanEnter(target,progression,campusWalk.fromArea)){showMessage(building.reason,3);return;}
+    if(!campusCanEnter(target,progression)){showMessage(campusAccessReason(building.id,progression),3);return;}
     if(target==="bloque_19"&&(mouseMode||mistyMode)){
       // The finale requires Copito. The group was already reunited at the
       // exit, but the suspended interior may no longer be next to a checkpoint.
@@ -2782,7 +2783,18 @@ function drawMapObjects() {
   }
   for(const o of activeLevel.objects.key||[]){
     if(requirementsMet(o.properties.grants))continue;
-    ctx.fillStyle=requirementsMet(o.properties.requires)?"#f5d278":"#68717a";ctx.fillRect(o.x-10,o.y-22,20,7);ctx.fillRect(o.x+4,o.y-22,5,14);label(o.x,o.y-28,"LLAVE B20");
+    const ready=requirementsMet(o.properties.requires),t=performance.now()/420;
+    const bob=ready?Math.round(Math.sin(t)*2):0;
+    ctx.save();ctx.globalAlpha=ready?1:.46;ctx.imageSmoothingEnabled=false;
+    if(blockKeySprite.complete&&blockKeySprite.naturalWidth)
+      ctx.drawImage(blockKeySprite,Math.round(o.x-19),Math.round(o.y-42+bob),38,38);
+    else{
+      // Minimal silhouette until the local sprite has decoded.
+      ctx.strokeStyle="#edb64e";ctx.lineWidth=3;ctx.beginPath();ctx.arc(o.x-6,o.y-23,6,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle="#edb64e";ctx.fillRect(o.x,o.y-24,13,4);ctx.fillRect(o.x+9,o.y-20,4,6);
+    }
+    ctx.restore();
+    label(o.x,o.y-46,ready?"LLAVE B20":"LLAVE B20 · CIRCUITO");
   }
   if(currentArea==="bloque_20"){
     for(const clue of activeLevel.objects.clue||[]){

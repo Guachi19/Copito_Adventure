@@ -51,11 +51,22 @@ assert(gadgetData.items.some(x=>x.id==="rc_car"&&x.stock==="mission_reward"));
 console.log("Postgame: maps, route actions, rewards, RC swept collisions, pebble range, prices, roster and saved stats OK.");
 
 import {advanceDoors,seesBarrier,raceStatus} from "../src/postgame/challenges.js";
-import {CAMPUS_BUILDINGS,campusCanEnter,campusWalkable} from "../src/world/campusExterior.js";
+import {CAMPUS_BUILDINGS,campusCanEnter,campusAccessReason,campusWalkable} from "../src/world/campusExterior.js";
 for(const m of MISSIONS){assert.equal(missionUnlocked(m,{}),m.id!=="pool");assert.equal(campusCanEnter(m.area,{}),m.id!=="pool");const b=CAMPUS_BUILDINGS.find(b=>b.id===m.area);assert(campusWalkable(b.door.x,b.door.y),"reachable door "+m.area);}
-for(const area of ["agora","bloque_21","bloque_20","bloque_14","bloque_19","coliseo","intercampus"])assert(campusCanEnter(area,{}));
+assert(campusCanEnter("agora",{}));
+for(const [area,flag] of Object.entries({bloque_21:"food",bloque_20:"b21_key",bloque_14:"b20_clue",bloque_19:"b16_permit_b19",coliseo:"b14_coliseo_clue",intercampus:"intercampus_unlocked"})){
+  assert(!campusCanEnter(area,{}),area+" needs its story item");
+  assert(!campusCanEnter(area,{},area),"even re-entering must respect the story flag");
+  assert(campusAccessReason(area,{}));
+  assert(campusCanEnter(area,{[flag]:true}),area+" unlocks with its original flag");
+  assert.equal(campusAccessReason(area,{[flag]:true}),"");
+}
 assert(!campusCanEnter("bloque_16",{}));
-for(const hero of ["misty_roster","mouse_roster"])assert(campusCanEnter("bloque_16",{[hero]:true}));
+assert(!campusCanEnter("bloque_16",{b14_coliseo_clue:true}));
+for(const hero of ["misty_roster","mouse_roster"]){
+  assert(!campusCanEnter("bloque_16",{[hero]:true}));
+  assert(campusCanEnter("bloque_16",{b14_coliseo_clue:true,[hero]:true}));
+}
 assert(!campusCanEnter("piscina",{story_b19_reunion:true}));assert(campusCanEnter("piscina",{story_b19_reunion:true,b19_alcides_defeated:true}));
 const library=createMissionLevel("library");
 assert.equal(library.objects.books.length,3);
